@@ -52,52 +52,52 @@ function A.default_data()
         },
         biomes = {
             desert = {
-                id = "desert", label = "Desert Planet", sky = "mars_dunes",
-                heat_mod = 0.70, water = nil, fog_density = 0.011, fog_color = { 0.84, 0.56, 0.34 },
-                ground = { 0.78, 0.54, 0.30, 1.0 }, tex = "stone_brick", sun = { 1.45, 1.24, 0.92 },
-                temp_c = 46.0, moisture = 0.12, gravity_g = 0.95, vox_col = { 0.82, 0.64, 0.42, 1.0 },
+                id = "desert", label = "Desert Planet", sky = "sunset_mountains",
+                heat_mod = 0.70, water = nil, fog_density = 0.015, fog_color = { 0.42, 0.24, 0.14 },
+                ground = { 0.56, 0.36, 0.20, 1.0 }, tex = "stone_brick", sun = { 1.15, 0.84, 0.54 },
+                temp_c = 46.0, moisture = 0.12, gravity_g = 0.95, vox_col = { 0.62, 0.46, 0.32, 1.0 },
             },
             horror_moon = {
                 id = "horror_moon", label = "Horror Moon", sky = "starry_night",
-                heat_mod = 1.25, water = nil, fog_density = 0.028, fog_color = { 0.16, 0.24, 0.22 },
-                ground = { 0.22, 0.24, 0.28, 1.0 }, tex = "cobble", sun = { 0.55, 0.72, 0.68 },
-                temp_c = -18.0, moisture = 0.40, gravity_g = 0.45, vox_col = { 0.34, 0.38, 0.42, 1.0 },
+                heat_mod = 1.25, water = nil, fog_density = 0.032, fog_color = { 0.06, 0.11, 0.10 },
+                ground = { 0.16, 0.18, 0.22, 1.0 }, tex = "cobble", sun = { 0.36, 0.52, 0.48 },
+                temp_c = -18.0, moisture = 0.40, gravity_g = 0.45, vox_col = { 0.24, 0.28, 0.32, 1.0 },
             },
             water = {
-                id = "water", label = "Water Planet", sky = "alpine_day",
-                heat_mod = 1.15, water = "coastal_clear", fog_density = 0.008, fog_color = { 0.56, 0.78, 0.92 },
-                ground = { 0.46, 0.52, 0.44, 1.0 }, tex = "water_caustics", sun = { 1.35, 1.32, 1.24 },
-                temp_c = 19.0, moisture = 0.95, gravity_g = 1.02, vox_col = { 0.58, 0.72, 0.78, 1.0 },
+                id = "water", label = "Water Planet", sky = "overcast_forest",
+                heat_mod = 1.15, water = "coastal_clear", fog_density = 0.014, fog_color = { 0.24, 0.38, 0.48 },
+                ground = { 0.32, 0.38, 0.34, 1.0 }, tex = "water_caustics", sun = { 0.98, 0.98, 0.92 },
+                temp_c = 19.0, moisture = 0.95, gravity_g = 1.02, vox_col = { 0.42, 0.54, 0.60, 1.0 },
             },
             megacity = {
                 id = "megacity", label = "Voxel Megacity", sky = "synthwave_city",
-                heat_mod = 0.95, water = nil, fog_density = 0.012, fog_color = { 0.44, 0.18, 0.46 },
-                ground = { 0.24, 0.26, 0.34, 1.0 }, tex = "sci_fi_panel", sun = { 1.22, 0.96, 1.32 },
-                temp_c = 24.0, moisture = 0.42, gravity_g = 1.00, vox_col = { 0.46, 0.54, 0.74, 1.0 },
+                heat_mod = 0.95, water = nil, fog_density = 0.018, fog_color = { 0.14, 0.06, 0.22 },
+                ground = { 0.16, 0.18, 0.24, 1.0 }, tex = "sci_fi_panel", sun = { 0.78, 0.58, 0.92 },
+                temp_c = 24.0, moisture = 0.42, gravity_g = 1.00, vox_col = { 0.32, 0.38, 0.54, 1.0 },
             },
             volcanic = {
                 id = "volcanic", label = "Volcanic Foundry", sky = "sunset_mountains",
-                heat_mod = 0.58, water = nil, fog_density = 0.015, fog_color = { 0.64, 0.26, 0.16 },
-                ground = { 0.28, 0.18, 0.16, 1.0 }, tex = "lava_cracks", sun = { 1.50, 0.88, 0.56 },
-                temp_c = 62.0, moisture = 0.08, gravity_g = 1.15, vox_col = { 0.40, 0.28, 0.26, 1.0 },
+                heat_mod = 0.58, water = nil, fog_density = 0.022, fog_color = { 0.28, 0.10, 0.07 },
+                ground = { 0.20, 0.12, 0.11, 1.0 }, tex = "lava_cracks", sun = { 1.10, 0.56, 0.32 },
+                temp_c = 62.0, moisture = 0.08, gravity_g = 1.15, vox_col = { 0.28, 0.20, 0.19, 1.0 },
             },
             glacial = {
-                id = "glacial", label = "Glacial Tundra", sky = "alpine_day",
-                heat_mod = 1.40, water = nil, fog_density = 0.010, fog_color = { 0.76, 0.86, 0.96 },
-                ground = { 0.82, 0.88, 0.95, 1.0 }, tex = "marble", sun = { 1.25, 1.32, 1.40 },
-                temp_c = -32.0, moisture = 0.55, gravity_g = 0.90, vox_col = { 0.72, 0.84, 0.94, 1.0 },
+                id = "glacial", label = "Glacial Tundra", sky = "overcast_forest",
+                heat_mod = 1.40, water = nil, fog_density = 0.015, fog_color = { 0.34, 0.44, 0.56 },
+                ground = { 0.58, 0.66, 0.74, 1.0 }, tex = "marble", sun = { 0.88, 0.96, 1.08 },
+                temp_c = -32.0, moisture = 0.55, gravity_g = 0.90, vox_col = { 0.52, 0.62, 0.72, 1.0 },
             },
             swamp = {
                 id = "swamp", label = "Acid Swamp", sky = "overcast_forest",
-                heat_mod = 1.05, water = "murky_swamp", fog_density = 0.022, fog_color = { 0.30, 0.44, 0.26 },
-                ground = { 0.26, 0.34, 0.22, 1.0 }, tex = "grass", sun = { 0.95, 1.08, 0.82 },
-                temp_c = 29.0, moisture = 0.92, gravity_g = 0.98, vox_col = { 0.42, 0.48, 0.34, 1.0 },
+                heat_mod = 1.05, water = "murky_swamp", fog_density = 0.028, fog_color = { 0.12, 0.20, 0.12 },
+                ground = { 0.18, 0.24, 0.16, 1.0 }, tex = "grass", sun = { 0.68, 0.80, 0.56 },
+                temp_c = 29.0, moisture = 0.92, gravity_g = 0.98, vox_col = { 0.28, 0.34, 0.24, 1.0 },
             },
             scrapyard = {
                 id = "scrapyard", label = "Scrapyard Moon", sky = "starry_night",
-                heat_mod = 1.10, water = nil, fog_density = 0.014, fog_color = { 0.34, 0.26, 0.22 },
-                ground = { 0.44, 0.34, 0.26, 1.0 }, tex = "rust_metal", sun = { 1.15, 0.96, 0.80 },
-                temp_c = -4.0, moisture = 0.15, gravity_g = 0.55, vox_col = { 0.56, 0.40, 0.30, 1.0 },
+                heat_mod = 1.10, water = nil, fog_density = 0.020, fog_color = { 0.14, 0.11, 0.10 },
+                ground = { 0.28, 0.22, 0.18, 1.0 }, tex = "rust_metal", sun = { 0.82, 0.66, 0.52 },
+                temp_c = -4.0, moisture = 0.15, gravity_g = 0.55, vox_col = { 0.38, 0.28, 0.22, 1.0 },
             },
         },
         weapons = {
@@ -679,15 +679,34 @@ end
 -- ---------------------------------------------------------------------------
 -- 6. Build Persistent Pockets: Orbital, Station, Shuttle, Jumpship, Dropship, Cockpit
 -- ---------------------------------------------------------------------------
-local function build_room_shell(pocket, name, w, h, d, floor_col, wall_col, tex, light_col)
+local function set_dark_indoor_sky(pocket)
+    eng.render.set_sky_fx({
+        pocket = pocket, reset = true,
+        zenith = { 0.004, 0.005, 0.010 }, horizon = { 0.008, 0.010, 0.016 }, ground = { 0.003, 0.003, 0.005 },
+        sun_color = { 0.0, 0.0, 0.0 }, sun_size = 0.0, sun_glow = 0.0,
+    })
+end
+
+local function spawn_pendant_lamp(pocket, name, x, y, z, ceil_y, bulb_em)
+    local cord_h = math.max(0.2, ceil_y - y)
+    spawn_box(pocket, nil, name .. "_cord", { x, y + cord_h * 0.5, z }, { 0.05, cord_h, 0.05 }, S.meshes.cyl,
+        { color = { 0.08, 0.08, 0.10, 1.0 }, metallic = 0.6, roughness = 0.5 }, false)
+    spawn_box(pocket, nil, name .. "_shade", { x, y, z }, { 0.52, 0.22, 0.52 }, S.meshes.cyl,
+        { color = { 0.12, 0.10, 0.10, 1.0 }, metallic = 0.55, roughness = 0.42 }, false)
+    spawn_box(pocket, nil, name .. "_bulb", { x, y - 0.12, z }, { 0.20, 0.14, 0.20 }, S.meshes.sph,
+        { color = { 1.0, 0.94, 0.80, 1.0 }, emissive = bulb_em, roughness = 0.12 }, false)
+end
+
+local function build_room_shell(pocket, name, w, h, d, floor_col, wall_col, tex)
     local bm = S.meshes.box
-    spawn_box(pocket, nil, name .. "_floor", { 0.0, -0.25, 0.0 }, { w, 0.5, d }, bm, { tex = tex, color = floor_col, roughness = 0.72 }, true)
-    spawn_box(pocket, nil, name .. "_ceil", { 0.0, h + 0.25, 0.0 }, { w, 0.5, d }, bm, { color = wall_col, roughness = 0.8 }, false)
-    spawn_box(pocket, nil, name .. "_n", { 0.0, h * 0.5, -d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, color = wall_col, roughness = 0.65 }, true)
-    spawn_box(pocket, nil, name .. "_s", { 0.0, h * 0.5,  d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, color = wall_col, roughness = 0.65 }, true)
-    spawn_box(pocket, nil, name .. "_w", { -w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, color = wall_col, roughness = 0.65 }, true)
-    spawn_box(pocket, nil, name .. "_e", {  w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, color = wall_col, roughness = 0.65 }, true)
-    eng.render.add_light({ type = "point", pocket = pocket, pos = { 0.0, h - 0.8, 0.0 }, color = light_col, range = math.max(w, d) * 1.4 })
+    set_dark_indoor_sky(pocket)
+    local ceil_col = { wall_col[1] * 0.55, wall_col[2] * 0.55, wall_col[3] * 0.60, 1.0 }
+    spawn_box(pocket, nil, name .. "_floor", { 0.0, -0.25, 0.0 }, { w, 0.5, d }, bm, { tex = tex, color = floor_col, roughness = 0.68 }, true)
+    spawn_box(pocket, nil, name .. "_ceil", { 0.0, h + 0.25, 0.0 }, { w, 0.5, d }, bm, { color = ceil_col, roughness = 0.88 }, false)
+    spawn_box(pocket, nil, name .. "_n", { 0.0, h * 0.5, -d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_s", { 0.0, h * 0.5,  d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_w", { -w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_e", {  w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
 end
 
 local function build_static_universe()
@@ -702,14 +721,14 @@ local function build_static_universe()
     -- POCKET 0: Orbital Space (Pure Deep Starfield — Station Hub, Jumpship Hull, Looming Planet, Drifting Debris, Steerable Shuttle)
     eng.render.set_sky_fx({
         pocket = S.pk.orbital, reset = true,
-        zenith = { 0.01, 0.02, 0.06 }, horizon = { 0.03, 0.05, 0.12 }, ground = { 0.01, 0.02, 0.05 },
-        sun_dir = { -0.4, -0.5, -0.75 }, sun_color = { 1.0, 0.92, 0.78 }, sun_size = 0.04, sun_glow = 0.85,
+        zenith = { 0.01, 0.02, 0.05 }, horizon = { 0.02, 0.03, 0.08 }, ground = { 0.01, 0.01, 0.03 },
+        sun_dir = { -0.45, -0.55, -0.70 }, sun_color = { 0.95, 0.85, 0.72 }, sun_size = 0.04, sun_glow = 0.75,
         stars = 1.0, star_scale = 175.0,
     })
-    eng.render.add_light({ type = "dir", pocket = S.pk.orbital, dir = { -0.4, -0.6, -0.7 }, color = { 1.35, 1.30, 1.20 }, shadow = true })
-    spawn_box(S.pk.orbital, nil, "orb_station_hub", { 0.0, 2.0, 96.0 }, { 26.0, 12.0, 18.0 }, bm, { tex = S.texs.panel, color = { 0.42, 0.48, 0.58, 1.0 }, metallic = 0.6, roughness = 0.35 }, false)
+    S.orb_sun_light = eng.render.add_light({ type = "dir", pocket = S.pk.orbital, dir = { -0.45, -0.55, -0.70 }, color = { 1.15, 1.05, 0.94 }, shadow = true })
+    spawn_box(S.pk.orbital, nil, "orb_station_hub", { 0.0, 2.0, 96.0 }, { 26.0, 12.0, 18.0 }, bm, { tex = S.texs.panel, color = { 0.34, 0.38, 0.48, 1.0 }, metallic = 0.6, roughness = 0.35 }, false)
     spawn_box(S.pk.orbital, nil, "orb_station_sign", { 0.0, 5.2, 86.8 }, { 10.0, 4.0, 0.3 }, bm, { tex = S.texs.sign_jens, color = { 1, 1, 1, 1 }, roughness = 0.4 }, false)
-    spawn_box(S.pk.orbital, nil, "orb_jumpship_hull", { 0.0, 3.0, -48.0 }, { 18.0, 14.0, 44.0 }, bm, { tex = S.texs.rivets, color = { 0.36, 0.44, 0.52, 1.0 }, metallic = 0.65, roughness = 0.32 }, false)
+    spawn_box(S.pk.orbital, nil, "orb_jumpship_hull", { 0.0, 3.0, -48.0 }, { 18.0, 14.0, 44.0 }, bm, { tex = S.texs.rivets, color = { 0.30, 0.36, 0.44, 1.0 }, metallic = 0.65, roughness = 0.32 }, false)
     spawn_box(S.pk.orbital, nil, "orb_kf_ring", { 0.0, 3.0, -56.0 }, { 32.0, 32.0, 2.2 }, cm, { color = { 0.25, 0.85, 1.0, 0.72 }, emissive = { 0.4, 1.4, 1.8 }, roughness = 0.15 }, false)
     spawn_box(S.pk.orbital, nil, "orb_js_hangar", { 0.0, 1.5, -25.5 }, { 12.0, 8.0, 0.8 }, bm, { color = { 0.18, 0.92, 0.85, 0.65 }, emissive = { 0.2, 1.2, 1.1 } }, false)
 
@@ -717,13 +736,13 @@ local function build_static_universe()
     eng.scene.set_pocket(S.orb_planet_ent, S.pk.orbital)
     eng.scene.set_pos(S.orb_planet_ent, 24.0, -14.0, -170.0)
     eng.scene.set_scale(S.orb_planet_ent, 1.0, 1.0, 1.0)
-    eng.scene.set_mesh(S.orb_planet_ent, eng.procgen.planet(42, 42.0, 8, 0.0), { color = { 0.85, 0.58, 0.36, 1.0 }, roughness = 0.78 })
+    eng.scene.set_mesh(S.orb_planet_ent, eng.procgen.planet(42, 42.0, 8, 0.0), { color = { 0.78, 0.50, 0.30, 1.0 }, roughness = 0.78 })
 
     S.orb_debris = {}
     for i = 1, 8 do
         local dx = ((i % 2 == 0) and 1 or -1) * (6.0 + (i % 3) * 4.5)
         local dz = 68.0 - i * 10.5
-        local de = spawn_box(S.pk.orbital, nil, "orb_debris_" .. i, { dx, 1.5 + (i % 3), dz }, { 2.6, 2.2, 2.6 }, sm, { tex = S.texs.rust, color = { 0.54, 0.44, 0.38, 1.0 }, roughness = 0.8 }, false)
+        local de = spawn_box(S.pk.orbital, nil, "orb_debris_" .. i, { dx, 1.5 + (i % 3), dz }, { 2.6, 2.2, 2.6 }, sm, { tex = S.texs.rust, color = { 0.48, 0.38, 0.32, 1.0 }, roughness = 0.8 }, false)
         S.orb_debris[i] = { ent = de, x = dx, y = 1.5 + (i % 3), z = dz }
     end
 
@@ -748,34 +767,46 @@ local function build_static_universe()
         mesh_id = bm,
     })
     S.pk.shuttle = S.shuttle.pocket_id
+    set_dark_indoor_sky(S.pk.shuttle)
     S.shuttle_dock = "station" -- "station" or "jumpship"
 
-    -- POCKET 1: "The Rusty Reactor" Space Station Mercenary Bar & Contract Office!
-    local mat_bar = { tex = S.texs.bar_trim, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.28, roughness = 0.44, cast_shadow = true }
-    local mat_cockpit = { tex = S.texs.cockpit_trim, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.48, roughness = 0.36, cast_shadow = true }
-    build_room_shell(S.pk.station, "station", 22.0, 5.8, 22.0, { 0.36, 0.28, 0.24, 1.0 }, { 0.26, 0.24, 0.26, 1.0 }, S.texs.biomes.wood_planks or S.texs.panel, { 1.25, 0.96, 0.68 })
-    eng.render.add_light({ type = "point", pocket = S.pk.station, pos = { 4.8, 3.8, -6.2 }, color = { 1.55, 1.05, 0.58 }, range = 16.0 })
-    eng.render.add_light({ type = "point", pocket = S.pk.station, pos = { -6.5, 3.4, -2.0 }, color = { 0.55, 0.95, 1.20 }, range = 14.0 })
-    -- Curved octagonal riveted bulkhead ribs + rotating 4-blade ceiling exhaust fans
+    -- POCKET 1: "The Rusty Reactor" Shady Noir Space Station Bar (Lit ONLY by Behind-Bar Neons & Table Spotlights!)
+    local mat_bar = { tex = S.texs.bar_trim, color = { 0.72, 0.68, 0.66, 1.0 }, metallic = 0.28, roughness = 0.44, cast_shadow = true }
+    local mat_rib = { tex = S.texs.bar_trim, color = { 0.28, 0.26, 0.30, 1.0 }, metallic = 0.38, roughness = 0.58 }
+    local mat_cockpit = { tex = S.texs.cockpit_trim, color = { 0.62, 0.65, 0.70, 1.0 }, metallic = 0.48, roughness = 0.36, cast_shadow = true }
+    build_room_shell(S.pk.station, "station", 22.0, 5.8, 22.0, { 0.13, 0.09, 0.08, 1.0 }, { 0.08, 0.07, 0.10, 1.0 }, S.texs.biomes.wood_planks or S.texs.panel)
+    -- Curved octagonal dark-iron bulkhead ribs + rotating 4-blade ceiling exhaust fans
     for _, rz in ipairs({ -8.0, -2.5, 3.0, 8.5 }) do
-        spawn_mesh(S.pk.station, nil, "st_rib_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.rib_arch, mat_bar, false)
+        spawn_mesh(S.pk.station, nil, "st_rib_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.rib_arch, mat_rib, false)
     end
     S.bar_fans = {
-        spawn_mesh(S.pk.station, nil, "st_fan_l", { -4.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_bar, false),
-        spawn_mesh(S.pk.station, nil, "st_fan_r", {  4.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_bar, false),
+        spawn_mesh(S.pk.station, nil, "st_fan_l", { -4.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_rib, false),
+        spawn_mesh(S.pk.station, nil, "st_fan_r", {  4.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_rib, false),
     }
     -- Sweeping L-Curved Mahogany & Chrome Bar Counter (front-right) + 5 Round Swivel Barstools
     spawn_mesh(S.pk.station, nil, "st_bar_counter", { 0.5, 0.0, -1.2 }, { 1.0, 1.0, 1.0 }, { 0.0, -90.0, 0.0 }, S.meshes.bar_counter, mat_bar, false)
-    spawn_box(S.pk.station, nil, "st_bar_col_a", { 3.1, 0.55, -6.5 }, { 1.1, 1.1, 6.2 }, bm, { color = { 0.25, 0.12, 0.08, 1.0 }, roughness = 0.5 }, true)
-    spawn_box(S.pk.station, nil, "st_bar_col_b", { 6.6, 0.55, -3.1 }, { 5.8, 1.1, 1.1 }, bm, { color = { 0.25, 0.12, 0.08, 1.0 }, roughness = 0.5 }, true)
+    spawn_box(S.pk.station, nil, "st_bar_col_a", { 3.1, 0.55, -6.5 }, { 1.1, 1.1, 6.2 }, bm, { color = { 0.14, 0.07, 0.05, 1.0 }, roughness = 0.5 }, true)
+    spawn_box(S.pk.station, nil, "st_bar_col_b", { 6.6, 0.55, -3.1 }, { 5.8, 1.1, 1.1 }, bm, { color = { 0.14, 0.07, 0.05, 1.0 }, roughness = 0.5 }, true)
     local stool_pts = { { 1.9, -8.0 }, { 1.9, -6.0 }, { 2.2, -4.0 }, { 4.2, -1.9 }, { 6.4, -1.9 } }
     for si = 1, #stool_pts do
         spawn_mesh(S.pk.station, nil, "st_stool_" .. si, { stool_pts[si][1], 0.0, stool_pts[si][2] }, { 1.0, 1.0, 1.0 }, nil, S.meshes.barstool, mat_bar, false)
     end
-    -- Backlit Glowing Liquor Shelves (emerald, ruby, gold, crystal bottles!) + Bartender
+    -- Backlit Glowing Liquor Shelves (colorful neon strips behind bottles!) + Bartender
     spawn_box(S.pk.station, nil, "st_shelf_lo", { 6.2, 1.55, -9.8 }, { 4.8, 0.12, 0.65 }, bm, mat_bar, false)
     spawn_box(S.pk.station, nil, "st_shelf_hi", { 6.2, 2.40, -9.8 }, { 4.8, 0.12, 0.65 }, bm, mat_bar, false)
-    local btl_mats = { eng.fx.material("emerald"), eng.fx.material("ruby"), eng.fx.material("gold"), eng.fx.material("crystal") }
+    -- Colorful physical neon tubes behind the bar & under the counter lip
+    spawn_box(S.pk.station, nil, "st_neon_bar_mag", { 6.2, 2.68, -10.15 }, { 4.6, 0.09, 0.09 }, bm, { color = { 1.0, 0.18, 0.68, 1.0 }, emissive = { 2.8, 0.35, 1.5 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_bar_cyn", { 6.2, 1.78, -10.15 }, { 4.6, 0.09, 0.09 }, bm, { color = { 0.18, 0.95, 1.0, 1.0 }, emissive = { 0.25, 2.2, 2.6 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_lip_a", { 2.52, 0.96, -6.5 }, { 0.07, 0.07, 5.8 }, bm, { color = { 1.0, 0.68, 0.18, 1.0 }, emissive = { 2.2, 1.2, 0.22 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_lip_b", { 6.5, 0.96, -2.52 }, { 5.4, 0.07, 0.07 }, bm, { color = { 0.18, 0.92, 1.0, 1.0 }, emissive = { 0.22, 1.8, 2.2 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_frame_l", { -0.4, 2.72, -10.38 }, { 5.9, 0.08, 0.08 }, bm, { color = { 1.0, 0.72, 0.18, 1.0 }, emissive = { 2.4, 1.3, 0.22 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_frame_r", { 6.2, 2.92, -10.38 }, { 4.7, 0.08, 0.08 }, bm, { color = { 1.0, 0.22, 0.32, 1.0 }, emissive = { 2.6, 0.28, 0.42 } }, false)
+    local btl_mats = {
+        eng.fx.material("emerald", { emissive = { 0.12, 0.95, 0.42 } }),
+        eng.fx.material("ruby",    { emissive = { 1.10, 0.14, 0.28 } }),
+        eng.fx.material("gold",    { emissive = { 1.05, 0.72, 0.12 } }),
+        eng.fx.material("crystal", { emissive = { 0.28, 0.88, 1.15 } }),
+    }
     for bi = 1, 4 do
         local bx = 4.5 + ((bi - 1) % 2) * 2.2
         local by = (bi <= 2) and 1.62 or 2.47
@@ -784,18 +815,21 @@ local function build_static_universe()
     local bartender = eng.scene.spawn("station_bartender")
     eng.scene.set_pocket(bartender, S.pk.station); eng.scene.set_pos(bartender, 5.6, 0.0, -6.4)
     eng.procgen.person(bartender, 404)
-    -- Cozy Tufted Red-Vinyl Diner Booths along Left Wall + Retro CRT Arcade Cabinet
+    -- Cozy Tufted Red-Vinyl Diner Booths along Left Wall + Hanging Tabletop Spotlight Pendants + Retro CRT Arcade Cabinet
     for di, dz in ipairs({ 0.4, 4.2, 8.0 }) do
         spawn_mesh(S.pk.station, nil, "st_booth_" .. di, { -8.3, 0.0, dz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.booth, mat_bar, false)
+        spawn_pendant_lamp(S.pk.station, "st_lamp_b" .. di, -7.8, 3.65, dz, 5.8, { 2.6, 1.45, 0.55 })
     end
-    spawn_box(S.pk.station, nil, "st_arcade_cab", { -9.4, 1.05, -7.8 }, { 1.1, 2.1, 1.1 }, bm, { color = { 0.18, 0.24, 0.42, 1.0 }, metallic = 0.4, roughness = 0.4 }, true)
-    spawn_box(S.pk.station, nil, "st_arcade_crt", { -8.82, 1.35, -7.8 }, { 0.08, 0.72, 0.78 }, bm, { color = { 0.25, 1.0, 0.78, 1.0 }, emissive = { 0.35, 1.4, 1.0 } }, false)
-    -- Glowing Bar Neon Signs ("J.E.N.S. COLD FUSION ON TAP" & "NO NUKES INDOORS!")
-    spawn_box(S.pk.station, nil, "st_jens_sign", { -0.4, 3.85, -10.5 }, { 5.8, 2.15, 0.18 }, bm, { tex = S.texs.neon_jens, color = { 1, 1, 1, 1 }, roughness = 0.28 }, false)
-    spawn_box(S.pk.station, nil, "st_nonuke_sign", { 6.2, 3.85, -10.5 }, { 4.6, 1.75, 0.18 }, bm, { tex = S.texs.neon_nonukes, color = { 1, 1, 1, 1 }, roughness = 0.28 }, false)
+    spawn_pendant_lamp(S.pk.station, "st_lamp_fixer", -0.3, 3.72, -6.2, 5.8, { 2.9, 1.85, 0.65 })
+    spawn_pendant_lamp(S.pk.station, "st_lamp_bar",    3.4, 3.72, -4.8, 5.8, { 2.8, 1.70, 0.62 })
+    spawn_box(S.pk.station, nil, "st_arcade_cab", { -9.4, 1.05, -7.8 }, { 1.1, 2.1, 1.1 }, bm, { color = { 0.14, 0.18, 0.34, 1.0 }, metallic = 0.4, roughness = 0.4 }, true)
+    spawn_box(S.pk.station, nil, "st_arcade_crt", { -8.82, 1.35, -7.8 }, { 0.08, 0.72, 0.78 }, bm, { color = { 0.25, 1.0, 0.78, 1.0 }, emissive = { 0.45, 1.9, 1.4 } }, false)
+    -- Bar Neon Signs ("J.E.N.S. COLD FUSION ON TAP" & "NO NUKES INDOORS!") lit sharply by close-range neon point lights
+    spawn_box(S.pk.station, nil, "st_jens_sign", { -0.4, 3.85, -10.5 }, { 5.8, 2.15, 0.18 }, bm, { tex = S.texs.neon_jens, color = { 1, 1, 1, 1 }, roughness = 0.24 }, false)
+    spawn_box(S.pk.station, nil, "st_nonuke_sign", { 6.2, 3.85, -10.5 }, { 4.6, 1.75, 0.18 }, bm, { tex = S.texs.neon_nonukes, color = { 1, 1, 1, 1 }, roughness = 0.24 }, false)
     -- Contact Fixer Booth/Desk (Center-Front), BLOODMAKER Refit Workbench (Front-Left), Round Iris Airlock (Right)
     spawn_mesh(S.pk.station, nil, "st_contact_desk", { -0.3, 0.0, -6.4 }, { 1.15, 1.0, 0.85 }, nil, S.meshes.booth, mat_bar, false)
-    spawn_box(S.pk.station, nil, "st_contact_col", { -0.3, 0.5, -6.4 }, { 2.4, 1.0, 1.3 }, bm, { color = { 0.35, 0.18, 0.12, 1.0 }, roughness = 0.4 }, true)
+    spawn_box(S.pk.station, nil, "st_contact_col", { -0.3, 0.5, -6.4 }, { 2.4, 1.0, 1.3 }, bm, { color = { 0.20, 0.10, 0.07, 1.0 }, roughness = 0.4 }, true)
     local contact_npc = eng.scene.spawn("station_contact")
     eng.scene.set_pocket(contact_npc, S.pk.station); eng.scene.set_pos(contact_npc, -0.3, 0.0, -7.7)
     eng.procgen.person(contact_npc, 707)
@@ -809,25 +843,24 @@ local function build_static_universe()
         eng.procgen.person(mate, 100 + ci * 17)
     end
 
-    -- POCKET 3: CoreUnit Jumpship Hangar & Bridge (with Rotating Brass Orrery + 3D System Holomap!)
-    build_room_shell(S.pk.jumpship, "jumpship", 26.0, 6.8, 30.0, { 0.25, 0.29, 0.35, 1.0 }, { 0.20, 0.24, 0.30, 1.0 }, S.texs.rivets, { 1.15, 1.25, 1.40 })
-    eng.render.add_light({ type = "point", pocket = S.pk.jumpship, pos = { 0.0, 4.8, -10.5 }, color = { 0.85, 1.10, 1.35 }, range = 20.0 })
-    spawn_box(S.pk.jumpship, nil, "js_banner", { 0.0, 4.6, -14.4 }, { 7.5, 2.8, 0.2 }, bm, { tex = S.texs.sign_coreunit, color = { 1, 1, 1, 1 }, roughness = 0.4 }, false)
-    spawn_box(S.pk.jumpship, nil, "js_shuttle_pad", { 0.0, 0.06, 11.2 }, { 6.5, 0.12, 6.5 }, bm, { color = { 0.88, 0.66, 0.18, 1.0 }, roughness = 0.5 }, false)
+    -- POCKET 3: CoreUnit Jumpship Hangar & Bridge (Shady Submarine Bridge Lit by Brass Orrery & Console Spots!)
+    build_room_shell(S.pk.jumpship, "jumpship", 26.0, 6.8, 30.0, { 0.11, 0.13, 0.17, 1.0 }, { 0.09, 0.11, 0.15, 1.0 }, S.texs.rivets)
+    spawn_box(S.pk.jumpship, nil, "js_banner", { 0.0, 4.6, -14.4 }, { 7.5, 2.8, 0.2 }, bm, { tex = S.texs.sign_coreunit, color = { 0.9, 0.9, 0.95, 1 }, roughness = 0.4 }, false)
+    spawn_box(S.pk.jumpship, nil, "js_shuttle_pad", { 0.0, 0.06, 11.2 }, { 6.5, 0.12, 6.5 }, bm, { color = { 0.62, 0.46, 0.14, 1.0 }, roughness = 0.5 }, false)
     spawn_box(S.pk.jumpship, nil, "js_jump_console", { -7.0, 0.65, -4.5 }, { 2.4, 1.3, 1.6 }, bm, mat_cockpit, true)
     spawn_box(S.pk.jumpship, nil, "js_eng_console", { 7.0, 0.65, -4.5 }, { 2.4, 1.3, 1.6 }, bm, mat_cockpit, true)
     spawn_mesh(S.pk.jumpship, nil, "js_dropship_dock", { 0.0, 0.0, -14.4 }, { 1.15, 1.15, 1.0 }, { 0.0, 90.0, 0.0 }, S.meshes.iris, mat_cockpit, false)
-    spawn_box(S.pk.jumpship, nil, "js_holo_sun", { 0.0, 1.8, -4.5 }, { 0.9, 0.9, 0.9 }, sm, { color = { 1.0, 0.90, 0.35, 1.0 }, emissive = { 1.8, 1.4, 0.4 } }, false)
+    spawn_box(S.pk.jumpship, nil, "js_holo_sun", { 0.0, 1.8, -4.5 }, { 0.9, 0.9, 0.9 }, sm, { color = { 1.0, 0.90, 0.35, 1.0 }, emissive = { 2.2, 1.6, 0.45 } }, false)
     S.orrery_ent = spawn_mesh(S.pk.jumpship, nil, "js_orrery_rings", { 0.0, 1.8, -4.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orrery, eng.fx.material("gold"), false)
     S.holo_orbs = {}
 
-    -- POCKET 4: Spheroid Union-Parody Dropship (Steerable Vehicle with 5 Sculpted Callsign Mechs!)
+    -- POCKET 4: Spheroid Union-Parody Dropship (Steerable Vehicle with 5 Sculpted Callsign Mechs Under Bay Spotlights!)
     local ds_hull = eng.scene.spawn("coreunit_dropship")
     eng.scene.set_pocket(ds_hull, S.pk.planet)
     eng.scene.set_pos(ds_hull, 0.0, 32.0, 56.0)
     spawn_mesh(S.pk.planet, ds_hull, "ds_dome", { 0.0, 0.0, 0.0 }, { 1.05, 1.0, 1.05 }, nil, S.meshes.dropship,
         { tex = S.texs.hulls.C6P, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.52, roughness = 0.38, cast_shadow = true }, false)
-    spawn_box(S.pk.planet, ds_hull, "ds_ramp", { 0.0, 0.25, -10.5 }, { 7.2, 0.4, 5.5 }, bm, { color = { 0.92, 0.72, 0.18, 1.0 }, metallic = 0.4, roughness = 0.5 }, false)
+    spawn_box(S.pk.planet, ds_hull, "ds_ramp", { 0.0, 0.25, -10.5 }, { 7.2, 0.4, 5.5 }, bm, { color = { 0.78, 0.58, 0.16, 1.0 }, metallic = 0.4, roughness = 0.5 }, false)
     S.dropship = eng.space.create_steerable_vehicle(eng, ds_hull, {
         pocket = "dropship",
         interior_size = { 22.0, 12.0, 26.0 },
@@ -843,9 +876,8 @@ local function build_static_universe()
         mesh_id = bm,
     })
     S.pk.dropship = S.dropship.pocket_id
-    spawn_box(S.pk.dropship, nil, "ds_roof_full", { 0.0, 12.2, 0.0 }, { 22.4, 0.4, 26.4 }, bm, { tex = S.texs.rivets, color = { 0.18, 0.21, 0.26, 1.0 }, roughness = 0.7 }, false)
-    eng.render.add_light({ type = "point", pocket = S.pk.dropship, pos = { 0.0, 9.8, 1.0 }, color = { 1.55, 1.35, 1.10 }, range = 36.0 })
-    eng.render.add_light({ type = "point", pocket = S.pk.dropship, pos = { 0.0, 5.0, 7.5 }, color = { 0.85, 1.05, 1.25 }, range = 22.0 })
+    set_dark_indoor_sky(S.pk.dropship)
+    spawn_box(S.pk.dropship, nil, "ds_roof_full", { 0.0, 12.2, 0.0 }, { 22.4, 0.4, 26.4 }, bm, { tex = S.texs.rivets, color = { 0.07, 0.08, 0.11, 1.0 }, roughness = 0.8 }, false)
     -- Five Gantry Mech Bays inside Dropship with Distinct Sculpted Silhouettes & Visible Callsigns!
     S.gantry_spots = {}
     for i = 1, 5 do
@@ -861,22 +893,31 @@ local function build_static_universe()
         S.gantry_spots[i] = { crew_idx = i, x = gx * 0.55, z = gz, callsign = c.callsign }
     end
 
-    -- POCKET 5: Curved 1st-Person Mech Cockpit (Roll-Cage Canopy, Nixie Dials, Brass Throttle Lever & Hinged Nuke Cover!)
+    -- POCKET 5: Curved 1st-Person Mech Cockpit (Dark Armored Cab Lit Only by Instrument Glow & Nuke Switch!)
     S.pk.cockpit = eng.scene.register_pocket("mech_cockpit")
-    build_room_shell(S.pk.cockpit, "cockpit", 4.2, 3.1, 4.4, { 0.12, 0.14, 0.18, 1.0 }, { 0.14, 0.17, 0.22, 1.0 }, S.texs.rivets, { 0.65, 0.90, 1.05 })
+    build_room_shell(S.pk.cockpit, "cockpit", 4.2, 3.1, 4.4, { 0.06, 0.07, 0.09, 1.0 }, { 0.06, 0.07, 0.10, 1.0 }, S.texs.rivets)
     spawn_mesh(S.pk.cockpit, nil, "cp_shell", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.cp_shell, mat_cockpit, false)
     S.cp_lever_ent = spawn_mesh(S.pk.cockpit, nil, "cp_lever", { -1.22, 0.92, -1.32 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.cp_lever, mat_cockpit, false)
     spawn_mesh(S.pk.cockpit, nil, "cp_nuke_btn", { 1.22, 1.04, -1.32 }, { 0.28, 0.16, 0.28 }, nil, sm,
-        { color = { 1.0, 0.14, 0.10, 1.0 }, emissive = { 1.8, 0.22, 0.14 }, roughness = 0.15 }, false)
+        { color = { 1.0, 0.14, 0.10, 1.0 }, emissive = { 2.0, 0.22, 0.14 }, roughness = 0.15 }, false)
     S.cp_nuke_lid = spawn_box(S.pk.cockpit, nil, "cp_nuke_lid", { 1.22, 1.16, -1.46 }, { 0.44, 0.05, 0.44 }, bm,
         eng.fx.material("glass", { color = { 0.85, 0.96, 1.0, 0.42 } }), false)
-    S.cockpit_light = eng.render.add_light({ type = "point", pocket = S.pk.cockpit, pos = { 0.0, 2.25, -1.0 }, color = { 0.45, 0.92, 1.15 }, range = 6.5 })
     S.cp_win_int = eng.scene.spawn("cp_win_int")
     eng.scene.set_pocket(S.cp_win_int, S.pk.cockpit); eng.scene.set_pos(S.cp_win_int, 0.0, 1.78, -1.96)
     S.cp_win_ext = eng.scene.spawn("cp_win_ext")
     eng.scene.set_pocket(S.cp_win_ext, S.pk.planet); eng.scene.set_pos(S.cp_win_ext, 0.0, 10.6, 40.0)
     eng.scene.set_rot_deg(S.cp_win_ext, 0.0, 180.0, 0.0)
     S.cp_portal = eng.portal.link(S.cp_win_int, S.cp_win_ext, 3.2, 1.45, 1.0, false, true)
+
+    -- Stage-Pooled Single-Source Practical Lights (4 point + 5 spot + 2 dir = 11 <= 16 C persist_lights cap!)
+    S.stage_pts = {}
+    for i = 1, 4 do
+        S.stage_pts[i] = eng.render.add_light({ type = "point", pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+    end
+    S.stage_spots = {}
+    for i = 1, 5 do
+        S.stage_spots[i] = eng.render.add_light({ type = "spot", pocket = S.pk.station, pos = { 0, -100, 0 }, dir = { 0, -1, 0 }, color = { 0, 0, 0 }, range = 0.1, cone = 0.84 })
+    end
 
     -- Shared Particle Emitters (Planck Blackbody Fire, Soot Smoke, Sparks)
     S.fx_fire = eng.fx.spawn(eng, "fire", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 1.4, size_end = 2.6, life = 1.35, speed = 5.5, spread = 1.4 })
@@ -927,13 +968,13 @@ function A.build_planet_surface(pl)
     eng.fx.sky(eng, b.sky, { pocket = pid })
     eng.render.set_retro({
         preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
-        ssao = 0.65, volumetric_fog = 0.48, fog_sun_scatter = 0.72,
-        fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = 0.40,
+        ssao = 0.78, volumetric_fog = 0.45, fog_sun_scatter = 0.65,
+        fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = 0.46,
     })
     if not S.planet_sun_light then
-        S.planet_sun_light = eng.render.add_light({ type = "dir", pocket = pid, dir = { -0.45, -0.82, -0.36 }, color = b.sun, shadow = true })
+        S.planet_sun_light = eng.render.add_light({ type = "dir", pocket = pid, dir = { -0.58, -0.50, -0.64 }, color = b.sun, shadow = true })
     else
-        eng.render.set_light(S.planet_sun_light, { pocket = pid, dir = { -0.45, -0.82, -0.36 }, color = b.sun })
+        eng.render.set_light(S.planet_sun_light, { pocket = pid, dir = { -0.58, -0.50, -0.64 }, color = b.sun })
     end
     if b.water then
         eng.fx.water(eng, b.water, { level = -0.25 })
@@ -1262,6 +1303,84 @@ end
 -- ---------------------------------------------------------------------------
 -- 9. Seamless First-Person Transitions (Zero-Shortcut State Machine)
 -- ---------------------------------------------------------------------------
+local function apply_stage_lighting(stage)
+    if not S.stage_pts or not S.stage_spots then return end
+    local function park_all()
+        for i = 1, #S.stage_pts do
+            eng.render.set_light(S.stage_pts[i], { pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+        end
+        for i = 1, #S.stage_spots do
+            eng.render.set_light(S.stage_spots[i], { pocket = S.pk.station, pos = { 0, -100, 0 }, dir = { 0, -1, 0 }, color = { 0, 0, 0 }, range = 0.1, cone = 0.85 })
+        end
+    end
+    local function set_pt(i, pk, pos, col, rng)
+        eng.render.set_light(S.stage_pts[i], { pocket = pk, pos = pos, color = col, range = rng })
+    end
+    local function set_sp(i, pk, pos, dir, col, rng, cone)
+        eng.render.set_light(S.stage_spots[i], { pocket = pk, pos = pos, dir = dir, color = col, range = rng, cone = cone })
+    end
+
+    park_all()
+    if stage == "station" then
+        eng.render.set_retro({
+            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            ssao = 0.85, volumetric_fog = 0.44, fog_sun_scatter = 0.0,
+            fog_density = 0.025, fog_color = { 0.022, 0.016, 0.032 }, fog_height = 5.5, bloom = 0.65,
+        })
+        -- Behind-the-bar colorful neon glow + amber J.E.N.S. neon + 5 tight downward table/bar/arcade spotlights!
+        set_pt(1, S.pk.station, { 6.2, 2.35, -9.1 }, { 3.6, 0.48, 1.75 }, 9.2)
+        set_pt(2, S.pk.station, { 4.2, 3.35, -9.5 }, { 0.28, 2.45, 3.10 }, 8.5)
+        set_pt(3, S.pk.station, { -0.4, 3.60, -9.5 }, { 2.9, 1.45, 0.30 }, 8.5)
+        set_sp(1, S.pk.station, { -0.3, 3.35, -6.2 }, { 0, -1, 0 }, { 5.2, 3.25, 1.25 }, 6.4, 0.86)
+        set_sp(2, S.pk.station, {  3.4, 3.35, -4.8 }, { 0, -1, 0 }, { 4.8, 2.85, 1.05 }, 6.8, 0.82)
+        set_sp(3, S.pk.station, { -7.8, 3.25,  0.4 }, { 0, -1, 0 }, { 4.8, 2.40, 0.90 }, 6.0, 0.86)
+        set_sp(4, S.pk.station, { -7.8, 3.25,  4.2 }, { 0, -1, 0 }, { 4.8, 2.40, 0.90 }, 6.0, 0.86)
+        set_sp(5, S.pk.station, { -7.6, 3.35, -4.4 }, { -0.1, -1, -0.1 }, { 0.42, 2.70, 1.95 }, 6.4, 0.80)
+    elseif stage == "jumpship" then
+        eng.render.set_retro({
+            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            ssao = 0.82, volumetric_fog = 0.36, fog_sun_scatter = 0.0,
+            fog_density = 0.016, fog_color = { 0.015, 0.020, 0.032 }, fog_height = 6.5, bloom = 0.56,
+        })
+        set_pt(1, S.pk.jumpship, {  0.0, 2.2,  -4.5 }, { 2.6, 1.85, 0.55 }, 11.0)
+        set_pt(2, S.pk.jumpship, {  0.0, 3.4, -13.2 }, { 0.35, 1.55, 2.30 }, 8.5)
+        set_sp(1, S.pk.jumpship, { -7.0, 4.4,  -4.5 }, { 0, -1, 0 }, { 0.35, 2.10, 2.60 }, 8.5, 0.82)
+        set_sp(2, S.pk.jumpship, {  7.0, 4.4,  -4.5 }, { 0, -1, 0 }, { 2.50, 1.35, 0.38 }, 8.5, 0.82)
+        set_sp(3, S.pk.jumpship, {  0.0, 5.2,  11.2 }, { 0, -1, 0 }, { 2.10, 1.35, 0.45 }, 9.0, 0.78)
+    elseif stage == "dropship_walk" or stage == "dropship_fly" then
+        eng.render.set_retro({
+            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            ssao = 0.86, volumetric_fog = 0.38, fog_sun_scatter = 0.0,
+            fog_density = 0.022, fog_color = { 0.014, 0.013, 0.020 }, fog_height = 9.0, bloom = 0.56,
+        })
+        set_pt(1, S.pk.dropship, {  0.0,  4.5,  9.5 }, { 1.8, 0.38, 0.16 }, 8.5)
+        set_pt(2, S.pk.dropship, {  0.0,  2.8, -9.5 }, { 0.28, 1.25, 1.65 }, 6.5)
+        set_sp(1, S.pk.dropship, { -6.5, 10.6,  0.5 }, { 0, -1, 0 }, { 3.2, 2.25, 1.25 }, 13.5, 0.82)
+        set_sp(2, S.pk.dropship, {  6.5, 10.6,  1.0 }, { 0, -1, 0 }, { 3.0, 2.05, 1.15 }, 13.5, 0.82)
+        set_sp(3, S.pk.dropship, {  0.0, 10.6, -4.0 }, { 0, -1, 0 }, { 1.2, 1.45, 1.85 }, 11.5, 0.85)
+    elseif stage == "shuttle_walk" or stage == "shuttle_fly" then
+        eng.render.set_retro({
+            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            ssao = 0.78, volumetric_fog = 0.25, fog_sun_scatter = 0.0,
+            fog_density = 0.008, fog_color = { 0.012, 0.016, 0.028 }, fog_height = 4.0, bloom = 0.52,
+        })
+        set_pt(1, S.pk.shuttle, { 0.0, 1.9, -3.1 }, { 0.35, 1.45, 1.85 }, 5.5)
+        set_sp(1, S.pk.shuttle, { 0.0, 3.1,  2.8 }, { 0, -1, 0 }, { 2.2, 1.35, 0.55 }, 5.5, 0.78)
+    else
+        local pl = S.solar and S.solar.planets[S.selected_planet]
+        local b = pl and pl.biome
+        if b then
+            eng.render.set_retro({
+                preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+                ssao = 0.78, volumetric_fog = 0.45, fog_sun_scatter = 0.65,
+                fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = 0.46,
+            })
+        end
+        set_pt(1, S.pk.cockpit, { 0.0, 1.55, -1.35 }, { 0.30, 1.05, 0.78 }, 3.2)
+        set_pt(2, S.pk.cockpit, { 1.22, 1.25, -1.30 }, { 1.55, 0.16, 0.12 }, 1.9)
+    end
+end
+
 function A.enter_stage(stage)
     S.stage = stage
     S.stage_t = 0.0
@@ -1303,6 +1422,7 @@ function A.enter_stage(stage)
         S.px, S.py, S.pz = pm.x, 1.65, pm.z - 4.2
         S.yaw, S.pitch = pm.leg_yaw, 0.0
     end
+    apply_stage_lighting(stage)
 end
 
 local function check_contract_completion()
@@ -1525,15 +1645,18 @@ local function handle_split_toggles()
     elseif act_pressed("split_4") then S.split_count = 4; eng.camera.set_split(4, "grid4") end
 end
 
+local function mobile_look_delta(dt)
+    local lx = (ui_down("look_r") and 1.0 or 0.0) - (ui_down("look_l") and 1.0 or 0.0)
+    local ly = (ui_down("look_d") and 1.0 or 0.0) - (ui_down("look_u") and 1.0 or 0.0)
+    local mul = ui_down("look_fast") and 2.35 or 1.0
+    return lx * 115.0 * mul * dt, ly * 78.0 * mul * dt
+end
+
 local function walk_fp(dt, speed)
     local ny, np, dx, dz = eng.camera.fps_steer(S.yaw, S.pitch, speed, dt)
-    S.yaw, S.pitch = ny, np
-    local st = (ui_down("strafe_r") and 1.0 or 0.0) - (ui_down("strafe_l") and 1.0 or 0.0)
-    if st ~= 0.0 then
-        local rad = S.yaw * (math.pi / 180.0)
-        dx = dx + math.cos(rad) * st * speed * dt
-        dz = dz - math.sin(rad) * st * speed * dt
-    end
+    local myaw, mpitch = mobile_look_delta(dt)
+    S.yaw = ny - myaw
+    S.pitch = eng.math.clamp(np - mpitch, -80.0, 80.0)
     local nx, nz = eng.physics.slide_move(S.pocket, S.px, S.py - 0.85, S.pz, dx, dz, 0.40)
     S.px, S.pz = nx, nz
     eng.fun.record_position(S.fun, S.px, S.pz, 3.0)
@@ -1583,6 +1706,9 @@ local function emit_ui_telemetry()
         zones_pct_csv(tgt),
         clean_pipe(S.act_pri),
         clean_pipe(S.act_sub),
+        tostring(math.floor(S.yaw + 0.5)),
+        tostring(math.floor(S.pitch + 0.5)),
+        string.format("%.1f,%.1f", S.px, S.pz),
     }
     local payload = table.concat(fields, "|")
     if payload ~= S.last_ui_telemetry then
@@ -1631,9 +1757,7 @@ function update(dt)
     local tab = act_pressed("switch_crew")
     local fire = act_pressed("fire")
     local nuke_btn = act_pressed("jump")
-    if ui_pressed("nuke") then nuke_btn = true end
     local sub_btn = nuke_btn
-    if ui_pressed("sub") then sub_btn = true end
     local cam_btn = act_pressed("toggle_cam")
 
     if ui_pressed("demo_combat") then
@@ -1642,13 +1766,13 @@ function update(dt)
         local dm = S.squad[2]; dm.startup_stage = 3; dm.x, dm.z, dm.torso_yaw = -14.0, 18.0, 14.0
         dm.throttle_step = 2; dm.heat = 18.0; S.target_zone_idx = 6
         A.apply_zone_damage(S.enemies[1], "LA", 90.0); A.apply_zone_damage(S.enemies[1], "RA", 20.0)
-        A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet); dm.nuke_cd = 0.0
-        A.fire_mech_nuke(dm, -8.0, -18.0, S.pk.planet); A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
+        A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet)
+        A.fire_mech_nuke(dm, -8.0, -18.0, S.pk.planet); dm.nuke_cd = 0.0; A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
     end
 
     if S.stage == "station" then
         walk_fp(dt, 5.5)
-        if tab or ui_pressed("crew") then
+        if tab then
             S.career.active_crew = (S.career.active_crew % 5) + 1
             say("Selected CoreUnit Pilot: " .. S.data.crew[S.career.active_crew].name .. " (" .. S.data.crew[S.career.active_crew].callsign .. ")", 3.0)
         end
@@ -1716,8 +1840,9 @@ function update(dt)
 
     elseif S.stage == "shuttle_fly" then
         local mdx, mdy = eng.input.mouse_delta()
-        S.yaw = eng.math.clamp(S.yaw - mdx * 0.14, -32.0, 32.0)
-        S.pitch = eng.math.clamp(S.pitch - mdy * 0.14, -20.0, 20.0)
+        local myaw, mpitch = mobile_look_delta(dt)
+        S.yaw = eng.math.clamp(S.yaw - mdx * 0.14 - myaw * 0.65, -32.0, 32.0)
+        S.pitch = eng.math.clamp(S.pitch - mdy * 0.14 - mpitch * 0.65, -20.0, 20.0)
         local fwd = eng.input.down("up") and 1.0 or (eng.input.down("down") and -0.4 or 0.45)
         if eng.input.down("jump") then fwd = 1.35 end
         local turn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0)
@@ -1745,7 +1870,7 @@ function update(dt)
             S.prompt = "[Tab] Cycle Planet (" .. pl.name .. " - " .. pl.biome.label .. ") | [E] Pull Parody Hyper-Jump Lever"
             S.act_pri = "HYPER-JUMP"
             S.act_sub = "NEXT PLANET"
-            if tab or ui_pressed("sub") then S.selected_planet = (S.selected_planet % #S.solar.planets) + 1 end
+            if tab or sub_btn then S.selected_planet = (S.selected_planet % #S.solar.planets) + 1 end
             if use then
                 S.jumpship_at_planet = not S.jumpship_at_planet
                 if S.jumpship_at_planet then A.build_planet_surface(pl) end
@@ -1846,6 +1971,7 @@ function update(dt)
             if ui_pressed("th_3")  then pm.throttle_step = 3 end
 
             local mdx, mdy = eng.input.mouse_delta()
+            local myaw, mpitch = mobile_look_delta(dt)
             local lturn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0)
             local center_t = false
             if ui_pressed("align") then
@@ -1865,8 +1991,8 @@ function update(dt)
                 throttle_up = act_pressed("up"),
                 throttle_down = act_pressed("down"),
                 leg_turn = lturn,
-                torso_dyaw = -mdx * 0.22,
-                arm_dpitch = -mdy * 0.16,
+                torso_dyaw = -mdx * 0.22 - myaw,
+                arm_dpitch = -mdy * 0.16 - mpitch,
                 center_torso = center_t,
                 pocket = S.pk.planet,
             }, pl.biome.heat_mod, wen and wy > -0.4)

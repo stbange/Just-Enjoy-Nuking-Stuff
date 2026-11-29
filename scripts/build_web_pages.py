@@ -136,6 +136,13 @@ PLAYER_HTML = """<!DOCTYPE html>
       pointer-events:none; opacity:0.94; display:none;
     }
     #comms-banner.show { display:block; }
+    #look-hint {
+      position:absolute; left:50%; top:38px; transform:translateX(-50%);
+      padding:3px 10px; border-radius:12px; font-size:10px; font-weight:800;
+      color:#b8ffea; background:rgba(9,16,22,0.72); border:1px solid rgba(56,242,184,0.4);
+      pointer-events:none; transition:opacity 0.35s ease; letter-spacing:0.4px;
+    }
+    #look-hint.hidden { opacity:0; }
 
     .deck-mode {
       position:absolute; left:8px; right:8px; bottom:8px;
@@ -144,9 +151,9 @@ PLAYER_HTML = """<!DOCTYPE html>
     }
     .deck-mode.active { display:flex; }
 
-    /* MODE 1: On-Foot Bar / Hangar / EVA */
-    #walk-pad {
-      pointer-events:auto; width:124px; height:124px; border-radius:50%; padding:8px;
+    /* MODE 1: On-Foot Bar / Hangar / EVA (Dual-Stick WALK + LOOK & Context Actions) */
+    .gimbal-pad {
+      pointer-events:auto; width:120px; height:120px; border-radius:50%; padding:8px;
       position:relative; display:flex; align-items:center; justify-content:center;
       touch-action:none; flex-shrink:0;
     }
@@ -156,31 +163,38 @@ PLAYER_HTML = """<!DOCTYPE html>
     }
     .walk-lbl { position:absolute; font-size:9px; color:#778496; font-weight:800; pointer-events:none; }
     .wl-n { top:4px; } .wl-s { bottom:4px; } .wl-w { left:6px; } .wl-e { right:6px; }
-    #walk-knob {
-      width:46px; height:46px; border-radius:50%;
+    .gimbal-knob {
+      width:44px; height:44px; border-radius:50%;
       background:radial-gradient(circle at 35% 30%, #ffd275 0%, #b87924 72%, #6e4410 100%);
       border:2px solid #ffe6a6; box-shadow:0 4px 10px rgba(0,0,0,0.65);
       display:flex; align-items:center; justify-content:center;
       font-size:10px; font-weight:900; color:#231303; pointer-events:none;
     }
+    #look-knob {
+      background:radial-gradient(circle at 35% 30%, #72ffda 0%, #1c9e79 72%, #0c4d3b 100%);
+      border-color:#b8ffea; color:#042016;
+    }
+    .foot-right {
+      pointer-events:none; display:flex; flex-direction:column; align-items:flex-end; gap:7px;
+    }
     .foot-cluster {
-      pointer-events:auto; padding:8px; border-radius:12px; width:196px;
-      display:flex; flex-direction:column; gap:6px;
+      pointer-events:auto; padding:7px; border-radius:12px; width:178px;
+      display:flex; flex-direction:column; gap:5px;
     }
     #btn-foot-pri {
-      padding:12px 8px; font-size:12px; background:linear-gradient(180deg, #42f5be 0%, #1ca87d 100%);
+      padding:10px 7px; font-size:11px; background:linear-gradient(180deg, #42f5be 0%, #1ca87d 100%);
       color:#052117; border-color:#9effdf; text-align:center;
     }
     #btn-foot-pri.idle {
       background:linear-gradient(180deg, #2b3340 0%, #1b2029 100%);
       color:#93a1b3; border-color:#495569;
     }
-    .foot-sub-row { display:flex; gap:6px; }
+    .foot-sub-row { display:flex; gap:5px; }
     #btn-foot-crew {
       flex:1; background:linear-gradient(180deg, #ffc043 0%, #cc8314 100%);
-      color:#211202; border-color:#ffe094; padding:8px 6px;
+      color:#211202; border-color:#ffe094; padding:7px 5px; font-size:10px;
     }
-    #btn-foot-sub { flex:1; padding:8px 6px; color:#bfe8ff; display:none; }
+    #btn-foot-sub { flex:1; padding:7px 5px; color:#bfe8ff; display:none; font-size:10px; }
 
     /* MODE 2: Flight Helm */
     .yoke-box {
@@ -220,7 +234,7 @@ PLAYER_HTML = """<!DOCTYPE html>
     /* MODE 4: Live 14m Mech Combat Deck */
     .combat-left { pointer-events:auto; display:flex; align-items:flex-end; gap:6px; }
     #throttle-rail {
-      padding:6px; border-radius:11px; width:64px; display:flex; flex-direction:column; gap:4px;
+      padding:6px; border-radius:11px; width:62px; display:flex; flex-direction:column; gap:4px;
       touch-action:none;
     }
     .rail-lbl { font-size:9px; text-align:center; color:var(--muted); font-weight:800; }
@@ -234,9 +248,10 @@ PLAYER_HTML = """<!DOCTYPE html>
       color:#042016; border-color:#9effdf;
     }
     .rudder-col { display:flex; flex-direction:column; gap:5px; }
-    #btn-align { color:var(--phos); padding:7px 8px; font-size:10px; }
-    .rudder-pair { padding:5px; border-radius:10px; display:grid; grid-template-columns:1fr 1fr; gap:5px; }
-    .rudder-pair .deck-btn { padding:11px 8px; font-size:10px; }
+    #btn-align { color:var(--phos); padding:6px 8px; font-size:10px; }
+    .rudder-pair { padding:4px; border-radius:10px; display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+    .rudder-pair .deck-btn { padding:9px 7px; font-size:10px; }
+    .torso-pair .deck-btn { color:var(--phos); border-color:#357d67; padding:7px 6px; font-size:9px; }
 
     .combat-right { pointer-events:auto; display:flex; align-items:flex-end; gap:6px; }
     .weapons-col { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
@@ -247,7 +262,7 @@ PLAYER_HTML = """<!DOCTYPE html>
     }
     #btn-eva { color:#9be8ff; }
     #btn-nuke {
-      width:104px; padding:7px 6px; text-align:center;
+      width:104px; padding:6px 6px; text-align:center;
       background:linear-gradient(180deg, #6e1b1b 0%, #3d0e0e 100%);
       border-color:#d95850; color:#ffe6a3;
     }
@@ -256,10 +271,11 @@ PLAYER_HTML = """<!DOCTYPE html>
       border-color:#fff0a6; color:#fff; box-shadow:0 0 14px rgba(255,60,48,0.75);
     }
     #btn-fire {
-      width:104px; height:54px; border-radius:27px; font-size:14px; letter-spacing:1px;
+      width:104px; height:48px; border-radius:24px; font-size:13px; letter-spacing:1px;
       background:linear-gradient(180deg, #e04a2d 0%, #8f2310 100%);
       border:2px solid #ffa38f; color:#fff;
     }
+    .pd-col { display:flex; flex-direction:column; align-items:stretch; gap:5px; }
 
     /* Interactive 8-Zone Phosphor Paper-Doll */
     #paper-doll {
@@ -289,22 +305,24 @@ PLAYER_HTML = """<!DOCTYPE html>
     .z-btn.dead { background:#181214; border-color:#3d282c; color:#6e5055; text-decoration:line-through; }
     .z-btn.locked { outline:2px solid #ffd466; outline-offset:0; color:#fff; }
 
-    /* Portrait & Narrow Phone Compaction (zero wrapping, wide-open 3D view!) */
+    /* Portrait & Narrow Phone Compaction (zero wrapping, zero overlap, wide-open 3D view!) */
     @media (max-width: 640px) {
       #hud-cbills { display:none; }
       #compass-pill { display:none; }
       .heat-track { width:36px; }
-      #walk-pad { width:108px; height:108px; }
-      .foot-cluster { width:168px; padding:6px; }
-      #throttle-rail { width:52px; padding:4px; }
+      .gimbal-pad { width:104px; height:104px; padding:6px; }
+      .gimbal-knob { width:38px; height:38px; font-size:9px; }
+      .foot-cluster { width:156px; padding:6px; }
+      #throttle-rail { width:50px; padding:4px; }
       .th-btn { padding:5px 1px; font-size:9px; }
-      .rudder-pair .deck-btn { padding:9px 5px; font-size:9px; }
+      .rudder-pair .deck-btn { padding:8px 5px; font-size:9px; }
       #btn-align { padding:6px 5px; font-size:9px; }
       #btn-nuke, #btn-fire { width:84px; }
-      #btn-fire { height:46px; font-size:12px; }
+      #btn-fire { height:42px; font-size:12px; }
       #paper-doll { width:92px; padding:4px; }
       .z-arm { width:15px; } .z-tor { width:17px; } .z-leg { width:24px; }
       #comms-banner { top:8px; font-size:10px; }
+      #look-hint { top:34px; font-size:9px; }
     }
   </style>
 </head>
@@ -350,23 +368,35 @@ PLAYER_HTML = """<!DOCTYPE html>
 
     <div id="touch-hud">
       <div id="comms-banner" class="phos-box"></div>
+      <div id="look-hint">&ltrif; SWIPE VIEW OR DRAG LOOK PAD TO TURN &rtrif;</div>
 
-      <!-- MODE 1: On-Foot Bar / Jumpship / Dropship / EVA -->
+      <!-- MODE 1: On-Foot Bar / Jumpship / Dropship / EVA (Dual-Stick WALK + LOOK) -->
       <div id="deck-foot" class="deck-mode active">
-        <div id="walk-pad" class="steel-panel">
+        <div id="walk-pad" class="gimbal-pad steel-panel">
           <div class="walk-well">
             <span class="walk-lbl wl-n">FWD</span>
             <span class="walk-lbl wl-s">BACK</span>
             <span class="walk-lbl wl-w">L</span>
             <span class="walk-lbl wl-e">R</span>
-            <div id="walk-knob">WALK</div>
+            <div id="walk-knob" class="gimbal-knob">WALK</div>
           </div>
         </div>
-        <div class="foot-cluster bakelite-panel">
-          <button id="btn-foot-pri" class="deck-btn idle">EXPLORE HUB</button>
-          <div class="foot-sub-row">
-            <button id="btn-foot-crew" class="deck-btn">PILOT: XRAY &orarr;</button>
-            <button id="btn-foot-sub" class="deck-btn">NEXT WORLD</button>
+        <div class="foot-right">
+          <div class="foot-cluster bakelite-panel">
+            <button id="btn-foot-pri" class="deck-btn idle">WALK TO MARKER</button>
+            <div class="foot-sub-row">
+              <button id="btn-foot-crew" class="deck-btn">PILOT: XRAY &orarr;</button>
+              <button id="btn-foot-sub" class="deck-btn">NEXT WORLD</button>
+            </div>
+          </div>
+          <div id="look-pad" class="gimbal-pad steel-panel">
+            <div class="walk-well">
+              <span class="walk-lbl wl-n">&utrif;</span>
+              <span class="walk-lbl wl-s">&dtrif;</span>
+              <span class="walk-lbl wl-w">&ltrif;</span>
+              <span class="walk-lbl wl-e">&rtrif;</span>
+              <div id="look-knob" class="gimbal-knob">LOOK</div>
+            </div>
           </div>
         </div>
       </div>
@@ -416,8 +446,8 @@ PLAYER_HTML = """<!DOCTYPE html>
           <div class="rudder-col">
             <button id="btn-align" class="deck-btn steel-panel">ALIGN TORSO</button>
             <div class="rudder-pair steel-panel">
-              <button class="deck-btn" data-hold="left">&ltrif; LEGS</button>
-              <button class="deck-btn" data-hold="right">LEGS &rtrif;</button>
+              <button id="btn-leg-l" class="deck-btn" data-hold="left">&ltrif; LEGS</button>
+              <button id="btn-leg-r" class="deck-btn" data-hold="right">LEGS &rtrif;</button>
             </div>
           </div>
         </div>
@@ -430,31 +460,37 @@ PLAYER_HTML = """<!DOCTYPE html>
             </div>
             <div class="hazard-wrap">
               <button id="btn-nuke" class="deck-btn">
-                <div id="nuke-arm-lbl">ARM NUKE</div>
+                <div id="nuke-arm-lbl">ARM LID</div>
                 <div>&#9762; NUKE &times;<span id="nuke-cnt">2</span></div>
               </button>
             </div>
             <button id="btn-fire" class="deck-btn">FIRE</button>
           </div>
 
-          <div id="paper-doll" class="phos-box">
-            <div class="pd-hdr">
-              <span id="pd-tgt">CORP-1</span>
-              <button id="btn-next-tgt" type="button">NEXT</button>
+          <div class="pd-col">
+            <div id="paper-doll" class="phos-box">
+              <div class="pd-hdr">
+                <span id="pd-tgt">CORP-1</span>
+                <button id="btn-next-tgt" type="button">NEXT</button>
+              </div>
+              <div class="pd-row">
+                <button class="z-btn z-hd" data-zone="HD">HD</button>
+              </div>
+              <div class="pd-row">
+                <button class="z-btn z-arm" data-zone="LA">LA</button>
+                <button class="z-btn z-tor" data-zone="LT">LT</button>
+                <button class="z-btn z-tor locked" data-zone="CT">CT</button>
+                <button class="z-btn z-tor" data-zone="RT">RT</button>
+                <button class="z-btn z-arm" data-zone="RA">RA</button>
+              </div>
+              <div class="pd-row">
+                <button class="z-btn z-leg" data-zone="LL">LL</button>
+                <button class="z-btn z-leg" data-zone="RL">RL</button>
+              </div>
             </div>
-            <div class="pd-row">
-              <button class="z-btn z-hd" data-zone="HD">HD</button>
-            </div>
-            <div class="pd-row">
-              <button class="z-btn z-arm" data-zone="LA">LA</button>
-              <button class="z-btn z-tor" data-zone="LT">LT</button>
-              <button class="z-btn z-tor locked" data-zone="CT">CT</button>
-              <button class="z-btn z-tor" data-zone="RT">RT</button>
-              <button class="z-btn z-arm" data-zone="RA">RA</button>
-            </div>
-            <div class="pd-row">
-              <button class="z-btn z-leg" data-zone="LL">LL</button>
-              <button class="z-btn z-leg" data-zone="RL">RL</button>
+            <div class="rudder-pair torso-pair steel-panel">
+              <button id="btn-torso-l" class="deck-btn" data-look-hold="l">&ltrif; AIM</button>
+              <button id="btn-torso-r" class="deck-btn" data-look-hold="r">AIM &rtrif;</button>
             </div>
           </div>
         </div>
@@ -496,7 +532,51 @@ PLAYER_HTML = """<!DOCTYPE html>
     let currentStage = 'station';
     let nukeArmed = false;
     let nukeTimer = null;
-    let virtX = 320, virtY = 240, virtPrimed = false;
+    const lookHintEl = document.getElementById('look-hint');
+
+    // Unified WASM-safe look state combining Viewport Drag + LOOK Thumbstick + Mech AIM Buttons
+    const lookSrc = {
+      drag: { l: false, r: false, u: false, d: false, fast: false },
+      pad:  { l: false, r: false, u: false, d: false, fast: false },
+      btn:  { l: false, r: false, u: false, d: false, fast: false },
+    };
+    let dragDecayTimer = null;
+    function flushLookActions() {
+      if (!injectFn) return;
+      const l = lookSrc.drag.l || lookSrc.pad.l || lookSrc.btn.l;
+      const r = lookSrc.drag.r || lookSrc.pad.r || lookSrc.btn.r;
+      const u = lookSrc.drag.u || lookSrc.pad.u || lookSrc.btn.u;
+      const d = lookSrc.drag.d || lookSrc.pad.d || lookSrc.btn.d;
+      const fast = lookSrc.drag.fast || lookSrc.pad.fast || lookSrc.btn.fast;
+      injectFn('ui_look_l', l ? 1 : 0);
+      injectFn('ui_look_r', r ? 1 : 0);
+      injectFn('ui_look_u', u ? 1 : 0);
+      injectFn('ui_look_d', d ? 1 : 0);
+      injectFn('ui_look_fast', fast ? 1 : 0);
+      if ((l || r || u || d) && lookHintEl) lookHintEl.classList.add('hidden');
+    }
+    let dragSeq = 0;
+    function clearDragLook() {
+      dragSeq++;
+      lookSrc.drag.l = lookSrc.drag.r = lookSrc.drag.u = lookSrc.drag.d = lookSrc.drag.fast = false;
+      if (dragDecayTimer) { clearTimeout(dragDecayTimer); dragDecayTimer = null; }
+      flushLookActions();
+    }
+    function feedDragLook(dx, dy) {
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+      const seq = ++dragSeq;
+      lookSrc.drag.l = dx < -1.0;
+      lookSrc.drag.r = dx > 1.0;
+      lookSrc.drag.u = dy < -1.4;
+      lookSrc.drag.d = dy > 1.4;
+      lookSrc.drag.fast = (Math.abs(dx) > 7.0 || Math.abs(dy) > 7.0);
+      flushLookActions();
+      if (dragDecayTimer) { clearTimeout(dragDecayTimer); dragDecayTimer = null; }
+      requestAnimationFrame(() => {
+        if (dragSeq !== seq) return;
+        dragDecayTimer = setTimeout(() => { if (dragSeq === seq) clearDragLook(); }, 110);
+      });
+    }
 
     function setTouchMode(on) {
       touchEnabled = !!on;
@@ -504,13 +584,10 @@ PLAYER_HTML = """<!DOCTYPE html>
       touchBtn.classList.toggle('active', touchEnabled);
       document.body.classList.toggle('touch-on', touchEnabled);
       if (injectFn) injectFn('ui_deck_active', touchEnabled ? 1 : 0);
-      if (touchEnabled && window.Module && Module._eng_web_set_mouse_lock_state) {
-        if (!virtPrimed) {
-          virtPrimed = true;
-          Module._eng_web_set_mouse_lock_state(0);
-          Module.canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: virtX, clientY: virtY, bubbles: true }));
+      if (touchEnabled) {
+        if (window.Module && window.Module._eng_web_set_mouse_lock_state) {
+          window.Module._eng_web_set_mouse_lock_state(1);
         }
-        Module._eng_web_set_mouse_lock_state(1);
         lockHintEl.style.display = 'none';
       }
     }
@@ -530,33 +607,19 @@ PLAYER_HTML = """<!DOCTYPE html>
     function setAct(act, down) {
       if (injectFn) injectFn(act, down ? 1 : 0);
     }
-    const pulseTimers = {};
+    const pulseSeq = {};
     function pulseAction(act) {
       if (!injectFn) return;
+      const seq = (pulseSeq[act] || 0) + 1;
+      pulseSeq[act] = seq;
       injectFn(act, 1);
-      if (pulseTimers[act]) clearTimeout(pulseTimers[act]);
-      pulseTimers[act] = setTimeout(() => { injectFn(act, 0); delete pulseTimers[act]; }, 55);
-    }
-
-    function sendLookDelta(dx, dy) {
-      if (!window.Module || !Module.canvas) return;
-      if (!virtPrimed) {
-        virtPrimed = true;
-        Module._eng_web_set_mouse_lock_state?.(0);
-        Module.canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: virtX, clientY: virtY, bubbles: true }));
-      }
-      Module._eng_web_set_mouse_lock_state?.(1);
-      const sx = Math.round(dx * 1.35);
-      const sy = Math.round(dy * 1.35);
-      if (sx === 0 && sy === 0) return;
-      virtX += sx;
-      virtY += sy;
-      Module.canvas.dispatchEvent(new MouseEvent('mousemove', {
-        clientX: virtX, clientY: virtY, movementX: sx, movementY: sy, bubbles: true
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (pulseSeq[act] === seq) injectFn(act, 0);
       }));
     }
 
     // Parse live deduplicated @JENS_UI| & @JENS_MSG| telemetry from game/scripts/main.lua
+    window._jensState = null;
     function applyJensTelemetry(raw) {
       const f = raw.split('|');
       if (f.length < 20) return;
@@ -564,8 +627,27 @@ PLAYER_HTML = """<!DOCTYPE html>
         stage, callsign, cbills, planet, phase,
         thrPct, legYaw, torsoYaw, heatStr, ovStr, shStr, waterStr,
         nukesStr, startupStr, extCamStr,
-        tgtCall, tgtZone, tgtZonesCsv, actPri, actSub
+        tgtCall, tgtZone, tgtZonesCsv, actPri, actSub,
+        yawStr, pitchStr, posCsv
       ] = f;
+      const [pxStr, pzStr] = String(posCsv || '0,0').split(',');
+      window._jensState = {
+        stage, callsign, cbills: parseInt(cbills || '0', 10), planet, phase,
+        thrPct: parseInt(thrPct || '0', 10),
+        legYaw: parseInt(legYaw || '0', 10),
+        torsoYaw: parseInt(torsoYaw || '0', 10),
+        heat: parseInt(heatStr || '0', 10),
+        override: ovStr === '1', shutdown: shStr === '1', water: waterStr === '1',
+        nukes: parseInt(nukesStr || '0', 10),
+        startup: parseInt(startupStr || '0', 10),
+        extCam: extCamStr === '1',
+        tgtCall, tgtZone, actPri, actSub,
+        yaw: parseInt(yawStr || '0', 10),
+        pitch: parseInt(pitchStr || '0', 10),
+        px: parseFloat(pxStr || '0'),
+        pz: parseFloat(pzStr || '0'),
+        nukeArmed,
+      };
 
       currentStage = stage;
       document.getElementById('hud-pilot').textContent = callsign;
@@ -663,11 +745,10 @@ PLAYER_HTML = """<!DOCTYPE html>
           else if (pct < 65) zb.classList.add('warn');
         }
       });
-
     }
     function applyJensMsg(raw) {
       const banner = document.getElementById('comms-banner');
-      const msg = String(raw || '').replace(/\[[^\]]+\]\s*/g, '').replace(/\s*\/\s*$/, '').trim();
+      const msg = String(raw || '').replace(/\\[[^\\]]+\\]\\s*/g, '').replace(/\\s*\\/\\s*$/, '').trim();
       banner.textContent = msg;
       banner.classList.toggle('show', msg.length > 0);
     }
@@ -795,7 +876,7 @@ PLAYER_HTML = """<!DOCTYPE html>
       injectFn = Module.cwrap('eng_web_inject_action', null, ['string', 'number']);
       if (touchEnabled) setTouchMode(true);
 
-      // 1. Clean Touch-Look Drag Zone (zero bottom-right nuke/fire misfire!)
+      // 1. Clean Touch-Look Drag Zone (100% WASM-safe across iOS Safari, Android Chrome & Desktop!)
       const lookZone = document.getElementById('look-zone');
       let lookPid = null, lx = 0, ly = 0;
       lookZone.addEventListener('pointerdown', (e) => {
@@ -807,35 +888,37 @@ PLAYER_HTML = """<!DOCTYPE html>
       lookZone.addEventListener('pointermove', (e) => {
         if (e.pointerId !== lookPid) return;
         e.preventDefault();
-        sendLookDelta(e.clientX - lx, e.clientY - ly);
+        feedDragLook(e.clientX - lx, e.clientY - ly);
         lx = e.clientX; ly = e.clientY;
       });
-      const endLook = (e) => { if (e.pointerId === lookPid) lookPid = null; };
+      const endLook = (e) => {
+        if (e.pointerId === lookPid) { lookPid = null; clearDragLook(); }
+      };
       lookZone.addEventListener('pointerup', endLook);
       lookZone.addEventListener('pointercancel', endLook);
 
-      // 2. Riveted Analog Walk + Strafe Gimbal
+      // 2. Riveted Analog Walk + Strafe Gimbal (Left Thumb)
       const walkPad = document.getElementById('walk-pad');
       const walkKnob = document.getElementById('walk-knob');
       let walkPid = null, wcx = 0, wcy = 0;
       const updateWalk = (cx, cy) => {
         const dx = cx - wcx, dy = cy - wcy;
         const dist = Math.hypot(dx, dy);
-        const maxR = 32;
+        const maxR = 28;
         const kx = dist > maxR ? (dx / dist) * maxR : dx;
         const ky = dist > maxR ? (dy / dist) * maxR : dy;
         walkKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
-        setAct('up', dy < -12);
-        setAct('down', dy > 12);
-        setAct('ui_strafe_l', dx < -12);
-        setAct('ui_strafe_r', dx > 12);
+        setAct('up', dy < -10);
+        setAct('down', dy > 10);
+        setAct('left', dx < -10);
+        setAct('right', dx > 10);
       };
       const stopWalk = (e) => {
         if (walkPid === null || (e && e.pointerId !== walkPid)) return;
         walkPid = null;
         walkKnob.style.transform = 'translate(0px, 0px)';
         setAct('up', false); setAct('down', false);
-        setAct('ui_strafe_l', false); setAct('ui_strafe_r', false);
+        setAct('left', false); setAct('right', false);
       };
       walkPad.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -849,7 +932,44 @@ PLAYER_HTML = """<!DOCTYPE html>
       walkPad.addEventListener('pointerup', stopWalk);
       walkPad.addEventListener('pointercancel', stopWalk);
 
-      // 3. Momentary Hold Controls (Flight yoke, Afterburner, Leg rudder)
+      // 2b. Riveted Analog LOOK / TURN Thumbstick (Right Thumb in Mode 1 On-Foot!)
+      const lookPad = document.getElementById('look-pad');
+      const lookKnob = document.getElementById('look-knob');
+      let lpadPid = null, lpcx = 0, lpcy = 0;
+      const updateLookPad = (cx, cy) => {
+        const dx = cx - lpcx, dy = cy - lpcy;
+        const dist = Math.hypot(dx, dy);
+        const maxR = 28;
+        const kx = dist > maxR ? (dx / dist) * maxR : dx;
+        const ky = dist > maxR ? (dy / dist) * maxR : dy;
+        lookKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
+        lookSrc.pad.l = dx < -9;
+        lookSrc.pad.r = dx > 9;
+        lookSrc.pad.u = dy < -11;
+        lookSrc.pad.d = dy > 11;
+        lookSrc.pad.fast = dist > 23;
+        flushLookActions();
+      };
+      const stopLookPad = (e) => {
+        if (lpadPid === null || (e && e.pointerId !== lpadPid)) return;
+        lpadPid = null;
+        lookKnob.style.transform = 'translate(0px, 0px)';
+        lookSrc.pad.l = lookSrc.pad.r = lookSrc.pad.u = lookSrc.pad.d = lookSrc.pad.fast = false;
+        flushLookActions();
+      };
+      lookPad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const r = lookPad.getBoundingClientRect();
+        lpcx = r.left + r.width * 0.5; lpcy = r.top + r.height * 0.5;
+        lpadPid = e.pointerId;
+        try { lookPad.setPointerCapture(lpadPid); } catch (_) {}
+        updateLookPad(e.clientX, e.clientY);
+      });
+      lookPad.addEventListener('pointermove', (e) => { if (e.pointerId === lpadPid) { e.preventDefault(); updateLookPad(e.clientX, e.clientY); } });
+      lookPad.addEventListener('pointerup', stopLookPad);
+      lookPad.addEventListener('pointercancel', stopLookPad);
+
+      // 3. Momentary Hold Controls (Flight yoke, Afterburner, Leg rudder & Mech AIM left/right)
       document.querySelectorAll('[data-hold]').forEach((btn) => {
         const act = btn.getAttribute('data-hold');
         const dn = (e) => { e.preventDefault(); btn.classList.add('held'); setAct(act, true); };
@@ -859,12 +979,21 @@ PLAYER_HTML = """<!DOCTYPE html>
         btn.addEventListener('pointercancel', up);
         btn.addEventListener('pointerleave', up);
       });
+      document.querySelectorAll('[data-look-hold]').forEach((btn) => {
+        const dir = btn.getAttribute('data-look-hold');
+        const dn = (e) => { e.preventDefault(); btn.classList.add('held'); lookSrc.btn[dir] = true; flushLookActions(); };
+        const up = (e) => { e.preventDefault(); btn.classList.remove('held'); lookSrc.btn[dir] = false; flushLookActions(); };
+        btn.addEventListener('pointerdown', dn);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', up);
+      });
 
       // 4. Context Buttons, Flight Dock & 3-Switch Startup Rack
       const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
       tap(document.getElementById('btn-foot-pri'), () => pulseAction('interact'));
-      tap(document.getElementById('btn-foot-crew'), () => pulseAction('ui_crew'));
-      tap(document.getElementById('btn-foot-sub'), () => pulseAction('ui_sub'));
+      tap(document.getElementById('btn-foot-crew'), () => pulseAction('switch_crew'));
+      tap(document.getElementById('btn-foot-sub'), () => pulseAction('jump'));
       tap(document.getElementById('btn-dock'), () => pulseAction('interact'));
       document.querySelectorAll('.ign-sw').forEach((sw) => tap(sw, () => pulseAction('interact')));
 
@@ -905,6 +1034,7 @@ PLAYER_HTML = """<!DOCTYPE html>
       const nukeBtn = document.getElementById('btn-nuke');
       const disarmNuke = () => {
         nukeArmed = false;
+        if (window._jensState) window._jensState.nukeArmed = false;
         nukeBtn.classList.remove('armed');
         document.getElementById('nuke-arm-lbl').textContent = 'ARM LID';
         if (nukeTimer) { clearTimeout(nukeTimer); nukeTimer = null; }
@@ -912,13 +1042,14 @@ PLAYER_HTML = """<!DOCTYPE html>
       tap(nukeBtn, () => {
         if (!nukeArmed) {
           nukeArmed = true;
+          if (window._jensState) window._jensState.nukeArmed = true;
           nukeBtn.classList.add('armed');
           document.getElementById('nuke-arm-lbl').textContent = 'TAP TO NUKE!';
           if (nukeTimer) clearTimeout(nukeTimer);
           nukeTimer = setTimeout(disarmNuke, 4000);
         } else {
           disarmNuke();
-          pulseAction('ui_nuke');
+          pulseAction('jump');
         }
       });
 
@@ -934,7 +1065,7 @@ PLAYER_HTML = """<!DOCTYPE html>
       fireBtn.addEventListener('pointermove', (e) => {
         if (e.pointerId !== firePid) return;
         e.preventDefault();
-        sendLookDelta(e.clientX - fx, e.clientY - fy);
+        feedDragLook(e.clientX - fx, e.clientY - fy);
         fx = e.clientX; fy = e.clientY;
       });
       const stopFire = (e) => {
@@ -942,6 +1073,7 @@ PLAYER_HTML = """<!DOCTYPE html>
         firePid = null;
         fireBtn.classList.remove('held');
         setAct('fire', false);
+        clearDragLook();
       };
       fireBtn.addEventListener('pointerup', stopFire);
       fireBtn.addEventListener('pointercancel', stopFire);

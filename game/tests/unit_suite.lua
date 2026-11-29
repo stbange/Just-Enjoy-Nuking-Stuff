@@ -430,17 +430,20 @@ draw() -- draws VIP sprite
 pm.x, pm.z = S.vip.x, S.vip.z; update(0.016)
 assert(S.contract_phase == "EXTRACT")
 
--- 6. Phase 2: J.E.N.S. Pocket Deck Mobile Controls, Arcing Warheads, 3D Beams & @JENS_UI Telemetry
+-- 6. Phase 2: J.E.N.S. Pocket Deck Mobile Controls, WASM Turning, Arcing Warheads, 3D Beams & @JENS_UI Telemetry
 A.enter_stage("station"); S.px, S.pz = 0.0, -5.2
-local c0 = S.career.active_crew
-reset_inputs(); down_map.ui_crew = true; update(0.016)
+local c0, y0, p0 = S.career.active_crew, S.yaw, S.pitch
+reset_inputs(); down_map.switch_crew = true; update(0.016)
 assert(S.career.active_crew == (c0 % 5) + 1, "WASM down-only rising edge triggered once")
 update(0.016)
 assert(S.career.active_crew == (c0 % 5) + 1, "WASM held action did not re-trigger on 2nd frame")
-reset_inputs(); down_map.ui_strafe_l = true; pressed_map.ui_crew = true; pressed_map.ui_sub = true; update(0.05)
-reset_inputs(); down_map.ui_strafe_r = true; update(0.05)
+reset_inputs(); down_map.ui_look_r = true; down_map.ui_look_u = true; down_map.ui_look_fast = true; update(0.10)
+assert(S.yaw < y0 - 15.0 and S.pitch > p0 + 10.0, "mobile look_r + look_u + look_fast turned camera right and pitched up")
+local y1 = S.yaw
+reset_inputs(); down_map.ui_look_l = true; down_map.ui_look_d = true; update(0.10)
+assert(S.yaw > y1 + 8.0, "mobile look_l turned camera back left")
 A.enter_stage("jumpship"); S.px, S.pz = -7.0, -4.5
-reset_inputs(); pressed_map.ui_sub = true; update(0.016)
+reset_inputs(); pressed_map.jump = true; update(0.016)
 
 -- Quick-drop demo_combat + full mobile combat deck controls
 reset_inputs(); pressed_map.ui_demo_combat = true; update(0.016)
@@ -450,6 +453,9 @@ for _, th_act in ipairs({ "ui_th_m1", "ui_th_1", "ui_th_2", "ui_th_3", "ui_th_0"
     reset_inputs(); pressed_map[th_act] = true; update(0.016)
 end
 assert(pm.throttle_step == 0, "ui_th_0 zeroed throttle")
+local ty0 = pm.torso_yaw
+reset_inputs(); down_map.ui_look_r = true; update(0.10)
+assert(pm.torso_yaw < ty0 - 5.0, "mobile look_r twisted mech torso")
 pm.torso_yaw = 32.0
 reset_inputs()
 pressed_map.ui_align = true; pressed_map.ui_cam = true; pressed_map.ui_override = true
@@ -459,7 +465,7 @@ assert(pm.torso_yaw == 0.0 and S.ext_cam and pm.override and S.target_zone_idx =
 -- Step arcing Mini-Nuke warhead mid-flight and through impact detonation
 local nukes_before = S.nukes_detonated
 pm.nuke_cd = 0.0; pm.nukes = 2
-reset_inputs(); pressed_map.ui_nuke = true; down_map.ui_deck_active = true; update(0.20); draw()
+reset_inputs(); pressed_map.jump = true; down_map.ui_deck_active = true; update(0.20); draw()
 reset_inputs(); update(0.30)
 assert(S.nukes_detonated > nukes_before, "ballistic arcing Mini-Nuke warhead detonated on arrival")
 pm.nuke_cd = 0.0

@@ -26,9 +26,16 @@ Primary weapons and `FOENX`'s Nano-Weld tool SHALL spawn visible 3D beam/tracer 
 - **WHEN** a player fires a J.E.N.S. Tactical Mini-Nuke toward a target point
 - **THEN** a 3D warhead entity travels along a parabolic trajectory and triggers `detonate_mini_nuke` upon ground/target arrival
 
-### Requirement: Context-Adaptive "J.E.N.S. Pocket Deck" Mobile UI with Full Control Parity
-The Web/Mobile player SHALL render a bakelite-and-phosphor touch deck morphing across On-Foot, Flight, Mech Startup, and Mech Combat modes in Landscape and Portrait, providing a 5-notch detented throttle rail (`-33%` to `100%` plus `STOP`), leg rudder, `ALIGN TORSO`, `1P/3P CAM`, 2-tap flip-cover `J.E.N.S. NUKE`, independent `OVERRIDE` and `EVA` buttons, tappable 8-zone limb paper-doll, and a zero-misfire touch-look layer.
+### Requirement: Shady Single-Source Noir Lighting Across Bar, Ships, and Planets
+Indoor pockets (Space Station Bar, Jumpship, Dropship, Shuttle, and Mech Cockpit) SHALL disable daytime sky IBL and outdoor fog bleed, eliminate broad ceiling floodlights, and illuminate scenes exclusively through practical localized light sources (`point` and downward `spot` lights) such as behind-the-bar colorful neon tubes, glowing liquor shelves, and tight tabletop/gantry spotlights, while planetary biomes SHALL use moody angled directional sunlight and atmospheric depth contrast.
 
-#### Scenario: Mobile UI actions drive throttle detents, torso alignment, override, and limb lock
-- **WHEN** the mobile deck injects `ui_th_0`, `ui_align`, `ui_override`, `ui_eva`, or `ui_z_RA` into the running game
-- **THEN** the mech zeroes throttle, snaps torso yaw to `0`, toggles Heat Override independently of EVA, and locks target zone `RA` while emitting updated `@JENS_UI|` telemetry
+#### Scenario: Space Station Bar is lit exclusively by behind-the-bar neons and localized table spotlights
+- **WHEN** the player spawns in "The Rusty Reactor" Space Station Bar
+- **THEN** the station pocket uses a pitch-black indoor sky, dark smoky bar fog, colorful behind-the-bar neon lights, and downward tabletop spotlights with visible pendant fixtures rather than a bright global ceiling floodlight
+
+### Requirement: Context-Adaptive "J.E.N.S. Pocket Deck" Mobile UI and Turning
+The Web/Mobile player SHALL render a bakelite-and-phosphor touch deck across On-Foot, Flight, Mech Startup, and Mech Combat modes with WASM-safe turning (open-viewport swipe plus visible `LOOK` / `AIM` controls), 5-notch throttle rail, leg rudder, `ALIGN TORSO`, `1P/3P CAM`, 2-tap `NUKE`, independent `OVR` and `EVA`, and a tappable 8-zone paper-doll verified by automated browser UI tests.
+
+#### Scenario: Mobile touch inputs turn the camera, move on foot, and operate all mech combat controls
+- **WHEN** automated headless Chrome UI tests drag the open viewport, drag the `LOOK` and `WALK` pads, and tap combat deck controls (`THRTL`, `LEGS`, `TORSO`, `ALIGN`, `OVR`, `1P/3P CAM`, 2-tap `NUKE`, paper-doll zones, and `EVA`)
+- **THEN** the live Emscripten/Lua simulation updates player yaw/pitch, world position, torso twist, throttle detent, leg heading, heat override, nuke ammo, target limb lock, and stage transitions as reported in `@JENS_UI|` telemetry with zero control overlap or console errors

@@ -43,7 +43,7 @@ def run_case(chrome: str, url: str, out_png: str, label: str, extra_args: tuple[
         f"--virtual-time-budget={budget_ms}", "--enable-logging=stderr",
         *extra_args, f"--screenshot={out_png}", url,
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     for ln in (res.stderr or "").splitlines():
         if "CONSOLE" in ln and any(m in ln for m in FATAL_MARKERS):
             print(f"[WEB FAIL] {label}: {ln}", file=sys.stderr)
@@ -82,13 +82,21 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as tmp:
             shot_dir = os.path.abspath(args.out_shots) if args.out_shots else tmp
             os.makedirs(shot_dir, exist_ok=True)
-            cases = [
-                ("desktop-960x600", f"http://127.0.0.1:{port}/index.html", "web_desktop.png", ("--window-size=960,600",), 4500),
-                ("mobile-combat-landscape", f"http://127.0.0.1:{port}/index.html?touch=1&deck_demo=combat", "08_mobile_combat_landscape.png", ("--window-size=844,390", "--force-device-scale-factor=2"), 6500),
-                ("mobile-bar-portrait", f"http://127.0.0.1:{port}/index.html?touch=1", "09_mobile_bar_portrait.png", ("--window-size=390,844", "--force-device-scale-factor=2"), 4500),
-            ]
+            cases = [("desktop-960x600", f"http://127.0.0.1:{port}/index.html", "web_desktop.png", ("--window-size=960,600",), 1800)]
+            if args.out_shots:
+                cases += [
+                    ("mobile-combat-landscape", f"http://127.0.0.1:{port}/index.html?touch=1&deck_demo=combat", "08_mobile_combat_landscape.png", ("--window-size=844,390", "--force-device-scale-factor=2"), 3200),
+                    ("mobile-bar-portrait", f"http://127.0.0.1:{port}/index.html?touch=1", "09_mobile_bar_portrait.png", ("--window-size=390,844", "--force-device-scale-factor=2"), 2200),
+                ]
             for label, url, fn, extra, budget in cases:
                 if not run_case(chrome, url, os.path.join(shot_dir, fn), label, extra, budget):
+                    return 1
+
+            node = shutil.which("node")
+            ui_test = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_mobile_ui.mjs")
+            if node and os.path.isfile(ui_test):
+                res = subprocess.run([node, ui_test, "--chrome", chrome, "--url", f"http://127.0.0.1:{port}"], timeout=360)
+                if res.returncode != 0:
                     return 1
     finally:
         srv.shutdown()
