@@ -1,0 +1,199 @@
+-- Quantitative Game Fun Evaluator Harness (Novice, Human-Proxy @ 200ms, Optimal, SpamBot)
+local S = game.state
+local A = game.api
+
+local function run_episode(persona, seed)
+    S.selected_planet = 1
+    S.career.active_crew = 2 -- C6P (4 Mini-Nukes)
+    S.dropship_landed = true
+    A.build_planet_surface(S.solar.planets[1])
+    A.enter_stage("mech_cockpit")
+    local pm = S.squad[2]
+    pm.startup_stage = 3
+    -- Solo combat duel benchmark (disable AI wingmen so bot skill directly governs outcome!)
+    for i = 1, 5 do if i ~= 2 then S.squad[i].alive = false end end
+
+    local dt = 1.0 / 30.0
+    local actions_used = { primary = 0, nuke = 0, turn = 0, throttle = 0, override = 0 }
+    local inputs_total, inputs_accepted = 0, 0
+    local tensions = {}
+    local near_misses = 0
+    local delay_q = {}
+    local won = false
+
+    eng.math.seed(seed)
+    for f = 1, 450 do -- 15s combat episode per run at 30 Hz
+        local cmd = { pocket = S.pk.planet }
+        local want_fire, want_nuke, want_override = false, false, false
+        local tgt = nil
+        for i = 1, #S.enemies do if S.enemies[i].alive then tgt = S.enemies[i]; break end end
+        if not tgt then won = true; break end
+        if not pm.alive then break end
+
+        local dist = eng.math.dist3(pm.x, 0, pm.z, tgt.x, 0, tgt.z)
+        local desired_yaw = math.atan2(-(tgt.x - pm.x), -(tgt.z - pm.z)) * (180.0 / math.pi)
+        local dy = ((desired_yaw - pm.leg_yaw + 540.0) % 360.0) - 180.0
+
+        if persona == "novice" then
+            if f % 9 == 0 then
+                local r = eng.math.rand()
+                if r < 0.25 then cmd.throttle_up = true; actions_used.throttle = actions_used.throttle + 1
+                elseif r < 0.50 then cmd.leg_turn = (r < 0.37) and -1.0 or 1.0; actions_used.turn = actions_used.turn + 1
+                elseif r < 0.75 then want_fire = true
+                else cmd.throttle_down = true; actions_used.throttle = actions_used.throttle + 1 end
+            end
+        elseif persona == "spam" then
+            -- Degenerate SpamBot: stands still, only mashes primary fire without heat management or movement
+            want_fire = true
+        elseif persona == "human" then
+            -- 200ms (6-frame @ 30Hz) human reaction buffer + classic torso-twist oblique strafe & heat/nuke cadence
+            if f % 6 == 0 then
+                local strafe_off = ((math.floor(f / 60) % 2 == 0) and 38.0 or -38.0)
+                local target_leg_dy = ((desired_yaw + strafe_off - pm.leg_yaw + 540.0) % 360.0) - 180.0
+                table.insert(delay_q, {
+                    turn = eng.math.clamp(-target_leg_dy / 30.0, -1, 1),
+                    fire = (pm.heat < 72.0 and (f % 90) < 60),
+                    nuke = (pm.nukes > 0 and dist < 64.0 and pm.heat < 70.0 and f % 36 == 0),
+                    thr_up = (pm.throttle_step < 3 and (f % 30 == 0)),
+                    thr_dn = (pm.throttle_step >= 3 and dist < 24.0 and (f % 30 == 0)),
+                    ov = (pm.heat > 84.0),
+                    discrete = true,
+                })
+            end
+            local act = delay_q[1]
+            if act then
+                if #delay_q > 1 then table.remove(delay_q, 1) end
+                cmd.leg_turn = act.turn
+                if act.discrete then
+                    act.discrete = false
+                    if math.abs(act.turn) > 0.15 then actions_used.turn = actions_used.turn + 1 end
+                    if act.thr_up then cmd.throttle_up = true; actions_used.throttle = actions_used.throttle + 1 end
+                    if act.thr_dn then cmd.throttle_down = true; actions_used.throttle = actions_used.throttle + 1 end
+                end
+                want_fire = act.fire
+                want_nuke = act.nuke
+                want_override = act.ov
+            end
+        elseif persona == "optimal" then
+            -- Oracle bot: instant leg/torso alignment, optimal nuke + CT focus + heat discipline
+            cmd.leg_turn = eng.math.clamp(-dy / 22.0, -1, 1)
+            if f % 12 == 0 and math.abs(cmd.leg_turn) > 0.1 then actions_used.turn = actions_used.turn + 1 end
+            if dist > 30.0 and pm.throttle_step < 3 then cmd.throttle_up = true; actions_used.throttle = actions_used.throttle + 1 end
+            if dist < 20.0 and pm.throttle_step > 1 then cmd.throttle_down = true; actions_used.throttle = actions_used.throttle + 1 end
+            want_nuke = (pm.nukes > 0 and pm.nuke_cd <= 0.0 and pm.heat < 72.0)
+            want_fire = (pm.fire_cd <= 0.0 and pm.heat < 86.0)
+            if pm.heat > 94.0 then want_override = true end
+        end
+
+        if want_override and not pm.override then pm.override = true; actions_used.override = actions_used.override + 1 end
+        A.step_mech_sim(pm, dt, cmd, S.solar.planets[1].biome.heat_mod, false)
+        if want_nuke then
+            inputs_total = inputs_total + 1
+            if A.fire_mech_nuke(pm, tgt.x, tgt.z, S.pk.planet) then
+                inputs_accepted = inputs_accepted + 1
+                actions_used.nuke = actions_used.nuke + 1
+            end
+        end
+        if want_fire then
+            inputs_total = inputs_total + 1
+            local zone = (persona == "optimal") and "CT" or ((f % 2 == 0) and "CT" or "LA")
+            if A.fire_mech_primary(pm, tgt, zone, S.pk.planet) then
+                inputs_accepted = inputs_accepted + 1
+                actions_used.primary = actions_used.primary + 1
+            end
+        end
+
+        -- Step hostiles (wave salvo rhythm + real near-miss evasion against fast-moving mechs!)
+        local before_nm = S.fun.near_misses
+        for i = 1, #S.enemies do
+            local em = S.enemies[i]
+            if em.alive then
+                local ed = eng.math.dist3(em.x, 0, em.z, pm.x, 0, pm.z)
+                local ey = math.atan2(-(pm.x - em.x), -(pm.z - em.z)) * (180.0 / math.pi)
+                local edy = ((ey - em.leg_yaw + 540.0) % 360.0) - 180.0
+                em.throttle_step = (ed > 22.0) and 2 or 1
+                A.step_mech_sim(em, dt, { leg_turn = eng.math.clamp(-edy / 30.0, -1, 1), pocket = S.pk.planet }, 0.7, false)
+                local salvo_window = ((f + i * 30) % 180) < 110
+                if salvo_window and ed < 65.0 and em.fire_cd <= 0.0 then
+                    em.telegraph_t = em.telegraph_t + dt
+                    if em.telegraph_t >= 0.42 then
+                        em.telegraph_t = 0.0
+                        A.fire_mech_primary(em, pm, "CT", S.pk.planet)
+                    end
+                end
+            end
+        end
+        near_misses = near_misses + (S.fun.near_misses - before_nm)
+
+        if f % 30 == 0 then
+            local alive_e = 0
+            for i = 1, #S.enemies do if S.enemies[i].alive then alive_e = alive_e + 1 end end
+            local hp_frac = (pm.zones.CT.a + pm.zones.CT.i) / (pm.zones.CT.max_a + pm.zones.CT.max_i)
+            tensions[#tensions + 1] = 0.4 * (alive_e / 3.0) + 0.3 * (pm.heat / 100.0) + 0.3 * (1.0 - hp_frac)
+        end
+    end
+
+    local alive_e = 0
+    for i = 1, #S.enemies do if S.enemies[i].alive then alive_e = alive_e + 1 end end
+    local progress = won and 1.0 or ((3 - alive_e) / 3.0) * 0.65
+    return { win = progress, won = won, actions = actions_used, in_tot = inputs_total, in_acc = inputs_accepted, tensions = tensions, near_misses = near_misses }
+end
+
+local results = {}
+local personas = { "novice", "human", "optimal", "spam" }
+local N_EP = 6
+local accum = {}
+for _, p in ipairs(personas) do
+    accum[p] = { sum_w = 0, wins = 0, nm = 0, tot_in = 0, acc_in = 0, acts = { primary = 0, nuke = 0, turn = 0, throttle = 0, override = 0 }, tens = {} }
+end
+
+function playtest_frame(f)
+    local total = #personas * N_EP
+    if f <= total then
+        local pi = math.floor((f - 1) / N_EP) + 1
+        local ep = ((f - 1) % N_EP) + 1
+        local p = personas[pi]
+        local r = run_episode(p, 1000 + ep * 37)
+        local ac = accum[p]
+        ac.sum_w = ac.sum_w + r.win
+        if r.won then ac.wins = ac.wins + 1 end
+        ac.nm = ac.nm + r.near_misses
+        ac.tot_in = ac.tot_in + r.in_tot
+        ac.acc_in = ac.acc_in + r.in_acc
+        for k, v in pairs(r.actions) do ac.acts[k] = ac.acts[k] + v end
+        for i = 1, #r.tensions do ac.tens[#ac.tens + 1] = r.tensions[i] end
+    else
+        for _, p in ipairs(personas) do
+            local ac = accum[p]
+            results[p] = { w = ac.sum_w / N_EP, wins = ac.wins / N_EP, nm = ac.nm / N_EP, acc = (ac.tot_in > 0) and (ac.acc_in / ac.tot_in) or 1.0, acts = ac.acts, tens = ac.tens }
+        end
+        S.playtest_done = true
+    end
+end
+
+function playtest_verify()
+    local r_n, r_h, r_o, r_s = results.novice, results.human, results.optimal, results.spam
+    local skill_gap = r_o.w - r_n.w
+    -- Strategic entropy across human voluntary combat tools
+    local tot_a = 0
+    for _, v in pairs(r_h.acts) do tot_a = tot_a + v end
+    local H, K = 0.0, 0
+    for _, v in pairs(r_h.acts) do
+        if v > 0 then K = K + 1; local p = v / tot_a; H = H - p * math.log(p) end
+    end
+    local h_norm = (K > 1) and (H / math.log(K)) or 0.0
+    -- Tension CV
+    local mu = 0.0
+    for i = 1, #r_h.tens do mu = mu + r_h.tens[i] end
+    mu = mu / math.max(1, #r_h.tens)
+    local var = 0.0
+    for i = 1, #r_h.tens do var = var + (r_h.tens[i] - mu) ^ 2 end
+    local cv = (mu > 0.001) and (math.sqrt(var / math.max(1, #r_h.tens)) / mu) or 0.0
+
+    eng.log.info(string.format("FUN_AUDIT | Novice=%.2f Human=%.2f Optimal=%.2f Spam=%.2f | SkillGap=%.2f | H_norm=%.2f | TensionCV=%.2f | NearMiss=%.1f/ep",
+        r_n.w, r_h.w, r_o.w, r_s.w, skill_gap, h_norm, cv, r_h.nm))
+    eng.test.assert_true(eng, r_o.w >= 0.70, "Optimal bot must win reliably (>=0.70), got " .. tostring(r_o.w))
+    eng.test.assert_true(eng, r_n.w <= 0.45, "Novice random bot must not trivialize combat (<=0.45), got " .. tostring(r_n.w))
+    eng.test.assert_true(eng, skill_gap >= 0.45, "Clear skill gap required (>=0.45), got " .. tostring(skill_gap))
+    eng.test.assert_true(eng, h_norm >= 0.55, "Meaningful choice entropy required (>=0.55), got " .. tostring(h_norm))
+end

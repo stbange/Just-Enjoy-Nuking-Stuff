@@ -1,0 +1,27 @@
+{
+  "id": "just_enjoy_nuking_stuff",
+  "title": "Just Enjoy Nuking Stuff (J.E.N.S.)",
+  "description": "Seamless 1st-person action-MechWarrior parody: lead CoreUnit (XRAY, C6P, DRDOOM, BLOODMAKER, FOENX) across Station, Shuttle, Jumpship, Dropship, and 14m Mechs on 5-10 procedural worlds.",
+  "genre": "mech_action",
+  "flagship": true,
+  "primitives": ["mesh", "voxel", "sprite", "particles", "sdf_text"],
+  "engine_version": "0.2.0",
+  "entry_script": "scripts/main.lua",
+  "pipeline": "forward",
+  "touch_preset": "dual_stick",
+  "xr_mode": "cockpit",
+  "retro": {
+    "preset": "lowres_realism",
+    "pixel_height": 360,
+    "sharp_upscale": 1,
+    "dither_bayer": true,
+    "ssao": 0.65,
+    "volumetric_fog": 0.45,
+    "fog_sun_scatter": 0.72,
+    "fog_density": 0.010,
+    "fog_color": [0.46, 0.56, 0.72],
+    "fog_height": 4.0,
+    "bloom": 0.38
+  },
+  "default_locale": "en"
+}

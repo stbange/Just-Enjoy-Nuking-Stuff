@@ -1,0 +1,9 @@
+schema: spec-driven
+
+context: |
+  Just Enjoy Nuking Stuff (J.E.N.S.) is a tongue-in-cheek action-MechWarrior mercenary game built on unmodified stbange/engine (C11 + SDL3 + OpenGL 3.3 / WebGL2 + Lua 5.1 / LuaJIT 2.1).
+  Code is MIT-licensed (LICENSE); game art/assets/locales are CC BY 4.0 (LICENSE-ART.md).
+  Apply Ponytail discipline: smallest complete implementation reusing eng.gen.*, eng.space.*, eng.fx.*, eng.physics.*, eng.mp.*, and eng.sim.*.
+  All game scripts and assets live unbaked beside the binary in game/ and mods/.
+  Targets: Windows, Linux, macOS, Emscripten Web (auto mobile touch controls), and WebXR, deployed to GitHub Pages from main.
+  Quality gate: OpenSpec strict validation, engine conformity --strict, >= 95.0% Lua line coverage, deterministic automated playtests, and Fun Audit.

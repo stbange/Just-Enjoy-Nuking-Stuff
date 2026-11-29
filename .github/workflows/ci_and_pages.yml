@@ -1,0 +1,141 @@
+name: CI & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "jens-ci-pages-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  specs-tests-coverage:
+    name: OpenSpec, Conformity, >=95% Coverage & Playtests (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Build, Coverage & OpenSpec Tooling
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=20
+          sudo apt-get install -y --no-install-recommends ninja-build lcov xvfb mesa-utils \
+            libgl-dev libegl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev \
+            libasound2-dev libpulse-dev libluajit-5.1-dev
+          npm install -g @fission-ai/openspec@latest --no-fund --no-audit
+
+      - name: Validate OpenSpec Living Specifications
+        env:
+          OPENSPEC_TELEMETRY: "0"
+        run: openspec validate --specs --strict
+
+      - name: Run Engine Conformity Check (--strict)
+        run: python3 engine/.agents/skills/engine-conformity-check/scripts/check_conformity.py --strict game
+
+      - name: Run Game Lua Unit Tests & >= 95% Coverage Gate
+        run: python3 scripts/check_game_coverage.py
+
+      - name: Build Native Engine Runner & Run Automated Game Tests + Fun Audit
+        env:
+          SDL_AUDIODRIVER: dummy
+        run: |
+          cmake -S engine -B engine/build -GNinja -DCMAKE_BUILD_TYPE=Release
+          cmake --build engine/build -j
+          ./engine/build/engine --repo-root engine --headless --doctor --fuzz-seeds 5 --game game
+          ./engine/build/engine --repo-root engine --headless --game game --test tests/playtest.lua --seed 42 --max-frames 1800
+          ./engine/build/engine --repo-root engine --headless --game game --test tests/mp_playtest.lua --seed 42 --max-frames 200
+          ./engine/build/engine --repo-root engine --headless --game game --mod mods/big_bada_boom --test tests/playtest.lua --seed 42 --max-frames 1800
+          ./engine/build/engine --repo-root engine --headless --game game --test tests/fun_audit.lua --seed 42 --max-frames 40
+
+  cross-platform-build:
+    name: Native Build & Playtest (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Linux Dev Headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev \
+            libgl-dev libegl-dev libasound2-dev libpulse-dev libluajit-5.1-dev
+
+      - name: Build Native Engine
+        run: |
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build engine/build --config Release -j
+
+      - name: Run Headless End-to-End Playtest
+        shell: bash
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          BIN="engine/build/engine"
+          [ -f "engine/build/Release/engine.exe" ] && BIN="engine/build/Release/engine.exe"
+          "$BIN" --repo-root engine --headless --game game --test tests/playtest.lua --seed 42 --max-frames 1800
+
+  web-build:
+    name: Build Emscripten Web & WebXR Bundle (GitHub Pages)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Compile Emscripten WASM & Package Direct Fullscreen Player
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+          emcmake cmake -S engine -B build-web -GNinja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web -j
+          python3 scripts/build_web_pages.py --wasm-dir build-web --out-dir dist
+
+      - name: Verify Unbaked Web Bundle Integrity
+        run: |
+          test -f dist/index.html
+          test -f dist/engine.js
+          test -f dist/engine.wasm
+          test -f dist/manifests/just_enjoy_nuking_stuff.json
+          test -f dist/games/just_enjoy_nuking_stuff/scripts/main.lua
+
+      - name: Upload Pages Artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy-pages:
+    name: Deploy J.E.N.S. to GitHub Pages (main)
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [specs-tests-coverage, web-build]
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
