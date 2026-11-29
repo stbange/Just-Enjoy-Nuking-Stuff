@@ -43,11 +43,14 @@ local locale_tbl = {
     quips_extract = "ext", quips_payout = "pay", quips_repair = "rep",
 }
 
+local gp_count, gp_mx, gp_my, gp_lx, gp_ly, xr_active_flag = 0, 0.0, 0.0, 0.0, 0.0, false
+local cur_lang = "en"
+local kicked_ids = {}
 local telemetry_logs = {}
 eng = {
     log = {
         info = function(msg)
-            if type(msg) == "string" and msg:find("@JENS_UI|", 1, true) then
+            if type(msg) == "string" and (msg:find("@JENS_UI|", 1, true) or msg:find("@JENS_UI2|", 1, true) or msg:find("@JENS_RADAR|", 1, true)) then
                 telemetry_logs[#telemetry_logs + 1] = msg
             end
         end,
@@ -68,8 +71,12 @@ eng = {
         pressed = function(a) return pressed_map[a] == true end,
         set_mouse_lock = function() return true end,
         mouse_delta = function() return mouse_dx, mouse_dy end,
+        gamepad_count = function() return gp_count end,
+        player_has_gamepad = function() return gp_count > 0 end,
+        player_move = function() return gp_mx, gp_my end,
+        player_look = function() return gp_lx, gp_ly end,
     },
-    xr = { set_mode = function() end },
+    xr = { set_mode = function() end, is_active = function() return xr_active_flag end },
     scene = {
         spawn = function() next_ent = next_ent + 1; pos_map[next_ent] = { 0, 0, 0 }; return next_ent end,
         despawn = function() return true end,
@@ -139,7 +146,7 @@ eng = {
         write = function(slot, data) saved_slots[slot] = data; return true end,
         read = function(slot) return saved_slots[slot] end,
     },
-    i18n = { t = function(k) return locale_tbl[k] or k end },
+    i18n = { t = function(k) return locale_tbl[k] or k end, set_lang = function(l) cur_lang = l end },
     mod = {
         on = function(ev, fn) mod_hooks[ev] = mod_hooks[ev] or {}; mod_hooks[ev][#mod_hooks[ev] + 1] = fn end,
         emit = function(ev, payload) for _, fn in ipairs(mod_hooks[ev] or {}) do fn(payload) end end,
@@ -152,6 +159,7 @@ eng = {
         send = function() return true end,
         send_to = function() return true end,
         broadcast = function() return true end,
+        kick = function(cid) kicked_ids[#kicked_ids + 1] = cid; return true end,
         poll_event = function(role)
             local q = (role == "server") and srv_events or cli_events
             if #q == 0 then return nil end
@@ -476,3 +484,164 @@ assert(S.stage == "planet_eva", "ui_eva exited mech")
 
 assert(#telemetry_logs >= 8, "emitted deduplicated @JENS_UI| telemetry packets")
 assert(#ui_labels > 0 and sprites_drawn > 0, "HUD labels & billboard sprites exercised")
+
+-- 7. Phase 3: Settings, Multi-Slot Saves, Upgrades, Commendations, Failure/Retry, Lobby, Objectives, Radar, Gamepad & Web Commands
+assert(A.format_num(1234567, "en") == "1,234,567" and A.format_num(1234567, "de") == "1.234.567" and A.format_num(-4500, "en") == "-4,500")
+-- Settings persistence, live apply, and reset
+local cfg0 = A.default_settings()
+cfg0.lang = "de"; cfg0.difficulty = "hardcore"; cfg0.pixel_height = 480; cfg0.brightness = 1.25
+cfg0.reduced_motion = true; cfg0.invert_y = true; cfg0.assist_heat = true; cfg0.assist_dmg = true; cfg0.muted = true
+assert(A.save_settings(cfg0))
+local cfg1 = A.load_settings()
+assert(cfg1.lang == "de" and cfg1.difficulty == "hardcore" and cfg1.pixel_height == 480 and cfg1.reduced_motion and cfg1.muted)
+S.settings = cfg1; A.apply_settings_live(); assert(cur_lang == "de")
+local cfg_rst = A.reset_settings()
+assert(cfg_rst.lang == "en" and cfg_rst.difficulty == "mercenary" and not cfg_rst.muted)
+
+-- Multi-slot saves, legacy slot-1 migration, corrupt recovery, export/import, refit upgrade tracks & commendations
+saved_slots = { jens_career = "cbills=n:77000;contracts_done=n:2;heatsink_lvl=n:1;system_seed=n:5555;active_crew=n:3" }
+local mig, mig_corrupt = A.load_career(4242, 1)
+assert(mig.cbills == 77000 and mig.slot == 1 and not mig_corrupt, "migrated legacy jens_career into slot 1")
+saved_slots["jens_slot_2"] = "corrupt!!!no_equals"
+local rec, was_corrupt = A.load_career(4242, 2)
+assert(was_corrupt and rec.cbills == 45000 and rec.slot == 2, "corrupt slot recovered cleanly")
+local exp_str = A.export_career(mig)
+local imp_c = A.import_career(exp_str, 3)
+assert(imp_c and imp_c.cbills == 77000 and imp_c.slot == 3, "export/import round-trip succeeded")
+assert(A.import_career("bad_blob", 3) == nil and A.import_career(123, 3) == nil)
+local slots_info = A.list_save_slots()
+assert(#slots_info == 3 and slots_info[3].exists and slots_info[3].cbills == 77000)
+
+-- All 4 refit upgrade tracks + commendations + system cleared
+saved_slots = {}; local up_c = A.load_career(4242, 1); up_c.cbills = 90000
+local sq = { A.create_mech_state(1, false, 0, 0, 0, d, 0, up_c) }
+for _, tr in ipairs({ "armor", "gyro", "nuke_rack", "full" }) do
+    local ok_u = A.service_repair_and_restock(up_c, sq, d, tr)
+    assert(ok_u, "upgrade track " .. tr .. " succeeded")
+end
+assert(up_c.armor_lvl == 1 and up_c.gyro_lvl == 1 and up_c.nuke_rack_lvl == 1 and up_c.heatsink_lvl == 1)
+-- Test insufficient-funds guard on each upgrade track too
+local poor_c = A.load_career(4242, 2); poor_c.cbills = 100
+for _, tr in ipairs({ "armor", "gyro", "nuke_rack", "full" }) do
+    assert(not A.service_repair_and_restock(poor_c, sq, d, tr))
+end
+up_c.contracts_done = 5; up_c.nukes_launched = 3; up_c.limbs_severed = 1; up_c.total_collateral = 20000; up_c.systems_cleared = 1
+A.check_commendations(up_c)
+assert(up_c.commendations:find("first_payday", 1, true) and up_c.commendations:find("nuke_happy", 1, true) and up_c.commendations:find("system_clear", 1, true))
+
+-- Chain fire mode, difficulty & assist modifiers
+S.settings.difficulty = "action"; S.settings.assist_heat = true; S.settings.assist_dmg = true
+A.enter_stage("mech_cockpit")
+pm = S.squad[S.career.active_crew]; pm.startup_stage = 3; pm.fire_mode = "chain"; pm.fire_cd = 0; pm.heat = 0
+S.enemies[1].alive = true; S.enemies[1].x, S.enemies[1].z = pm.x, pm.z - 25.0
+assert(A.fire_mech_primary(pm, S.enemies[1], "CT", S.pk.planet), "chain fire shot 1")
+pm.fire_cd = 0
+assert(A.fire_mech_primary(pm, S.enemies[1], "CT", S.pk.planet), "chain fire shot 2")
+pm.fire_mode = "alpha"
+S.settings.difficulty = "mercenary"; S.settings.assist_heat = false; S.settings.assist_dmg = false
+
+-- Contract Failure (mech & VIP), Retry, Abort, and System Cleared Debrief
+S.contract_phase = "ACTIVE"
+pm.alive = false
+update(0.016)
+assert(S.ui_mode == "failed" and S.fail_reason == "mech", "player mech death triggered failure modal")
+draw()
+reset_inputs(); pressed_map.interact = true; update(0.016) -- Retry from failed overlay!
+assert(S.ui_mode == "playing" and S.stage == "mech_cockpit" and S.squad[S.career.active_crew].alive, "retry restored contract")
+A.trigger_contract_failure("vip"); assert(S.ui_mode == "failed" and S.fail_reason == "vip")
+reset_inputs(); pressed_map.jump = true; update(0.016) -- Abort from failed overlay!
+assert(S.ui_mode == "playing" and S.stage == "station" and S.contract_phase == "NONE", "abort returned to station")
+-- VIP death check inside check_contract_completion
+S.solar.planets[1].contract.kind = "rescue"; S.selected_planet = 1
+A.build_planet_surface(S.solar.planets[1]); A.enter_stage("mech_cockpit")
+S.squad[S.career.active_crew].startup_stage = 3; S.vip.hp = 0.0; S.contract_phase = "ACTIVE"
+update(0.016); assert(S.ui_mode == "failed" and S.fail_reason == "vip"); S.ui_mode = "playing"
+-- All contracts done -> System Cleared debrief!
+for pi = 1, #S.solar.planets do S.solar.planets[pi].contract.done = true end
+S.contract_phase = "READY_PAYOUT"; A.enter_stage("station"); S.px, S.pz = 0.0, -5.0
+reset_inputs(); pressed_map.interact = true; update(0.016)
+assert(S.debrief and S.debrief.system_cleared, "all planets done set system_cleared debrief")
+S.ui_mode = "debrief"; reset_inputs(); pressed_map.interact = true; update(0.016); assert(S.ui_mode == "playing")
+
+-- Co-op Lobby: hello (ok + mod/proto mismatch), unregistered guard, pick_crew (ok + conflict), ready, rate limit, quick_comm, chat, disconnect + reconnect token, host mute & kick
+local lob = A.lobby_create(4242, S.mod_checksum)
+assert(A.lobby_handle_packet(lob, 10, { t = "ready", val = true }, 1.0).reason == "unregistered")
+local r_bad_p = A.lobby_handle_packet(lob, 10, { t = "hello", proto = 999, checksum = S.mod_checksum }, 1.0)
+assert(r_bad_p.t == "reject" and r_bad_p.reason == "mod_mismatch")
+local r_bad_m = A.lobby_handle_packet(lob, 10, { t = "hello", proto = A.PROTO_VERSION, checksum = 12345 }, 1.0)
+assert(r_bad_m.t == "reject" and r_bad_m.reason == "mod_mismatch")
+local r_ok1 = A.lobby_handle_packet(lob, 1, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum, token = "tok_alice" }, 1.0)
+local r_ok2 = A.lobby_handle_packet(lob, 2, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum, token = "tok_bob" }, 1.0)
+assert(r_ok1.t == "lobby_ok" and r_ok2.t == "lobby_ok" and r_ok1.crew ~= r_ok2.crew)
+assert(A.lobby_handle_packet(lob, 2, { t = "pick_crew", crew = r_ok1.crew }, 1.1).t == "crew_taken")
+assert(A.lobby_handle_packet(lob, 2, { t = "pick_crew", crew = 4 }, 1.2).crew == 4)
+assert(A.lobby_handle_packet(lob, 2, { t = "ready", val = true }, 1.3).ready == true)
+assert(A.lobby_handle_packet(lob, 2, { t = "quick_comm", idx = 2 }, 1.4).t == "chat_bc")
+assert(A.lobby_handle_packet(lob, 2, { t = "chat", msg = "Nuke em!" }, 1.5).msg == "Nuke em!")
+assert(A.lobby_handle_packet(lob, 2, { t = "ping" }, 1.6).t == "ack")
+-- Rate limit > 30 packets/sec
+local rate_hit = false
+for i = 1, 35 do
+    if A.lobby_handle_packet(lob, 2, { t = "ready", val = (i % 2 == 0) }, 2.0).t == "rate_limited" then rate_hit = true end
+end
+assert(rate_hit, "server rate-limiter rejected >30 pkt/s spam")
+-- Host mute + kick + invalid action/slot guards
+assert(A.lobby_moderate(lob, 2, "mute"))
+assert(A.lobby_handle_packet(lob, 2, { t = "chat", msg = "muted!" }, 4.0).t == "muted")
+assert(not A.lobby_moderate(lob, 2, "bogus") and not A.lobby_moderate(lob, 999, "mute"))
+assert(A.lobby_moderate(lob, 2, "kick") and #kicked_ids >= 1)
+-- Disconnect AI takeover + reconnect token handback
+assert(not A.lobby_disconnect(lob, 999, 10.0))
+assert(A.lobby_disconnect(lob, 1, 10.0) and lob.slots[1].ai_takeover)
+local rc = A.lobby_handle_packet(lob, 9, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum, token = "tok_alice" }, 25.0)
+assert(rc.t == "lobby_ok" and rc.rejoined and rc.crew == r_ok1.crew)
+
+-- Objectives across all 12 legs & 360-degree Radar CSV
+for _, stg in ipairs({ "station", "shuttle_walk", "shuttle_fly", "jumpship", "dropship_walk", "dropship_fly", "mech_cockpit", "planet_eva" }) do
+    S.stage = stg
+    local ok_key = A.get_current_objective()
+    assert(type(ok_key) == "string" and #ok_key > 0)
+end
+S.contract_phase = "BRIEFED"; S.stage = "station"; assert(A.get_current_objective() == "obj_board_shuttle")
+S.stage = "shuttle_walk"; S.shuttle_dock = "jumpship"; assert(A.get_current_objective() == "obj_exit_shuttle")
+S.stage = "jumpship"; S.jumpship_at_planet = true; assert(A.get_current_objective() == "obj_board_dropship")
+S.contract_phase = "READY_PAYOUT"; assert(A.get_current_objective() == "obj_return_jumpship")
+S.jumpship_at_planet = false; assert(A.get_current_objective() == "obj_return_station")
+S.stage = "dropship_walk"; S.dropship_landed = true; assert(A.get_current_objective() == "obj_return_bridge")
+S.dropship_landed = false; assert(A.get_current_objective() == "obj_return_jumpship")
+S.contract_phase = "ACTIVE"; S.dropship_landed = true; assert(A.get_current_objective() == "obj_climb_gantry")
+S.stage = "mech_cockpit"; S.squad[S.career.active_crew].startup_stage = 1; assert(A.get_current_objective() == "obj_startup")
+S.squad[S.career.active_crew].startup_stage = 3; S.contract_phase = "EXTRACT"; assert(A.get_current_objective() == "obj_extract")
+S.contract_phase = "ACTIVE"; S.solar.planets[1].contract.kind = "patrol"; S.beacons = { { x = 10, z = -10, scanned = false } }; assert(A.get_current_objective() == "obj_patrol")
+S.solar.planets[1].contract.kind = "rescue"; S.vip.rescued = false; assert(A.get_current_objective() == "obj_rescue")
+S.solar.planets[1].contract.kind = "fight"; assert(A.get_current_objective() == "obj_fight")
+local rcsv = A.build_radar_csv(S.squad[S.career.active_crew])
+assert(rcsv:find("D:", 1, true), "radar CSV includes dropship blip")
+
+-- 5-bit Web->Lua Command Bus (cmds 1..31), ESC Pause, Gamepad Disconnect Auto-Pause, WebXR Comfort & Overlays
+S.ui_mode = "playing"
+for _, cmd in ipairs({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31 }) do
+    A.dispatch_web_cmd(cmd)
+end
+S.ui_mode = "playing"
+-- Exercise bitmask decoder via p3_up/p3_down/p3_left/p3_right/p3_act (bits = 1+2+4+8+16 = 31)
+S.split_count = 1; reset_inputs()
+down_map.p3_up = true; down_map.p3_down = true; down_map.p3_left = true; down_map.p3_right = true; down_map.p3_act = true
+update(0.016)
+reset_inputs()
+-- ESC (_unlock_mouse) pause & resume + draw overlays
+pressed_map._unlock_mouse = true; update(0.016); assert(S.ui_mode == "paused"); draw()
+reset_inputs(); pressed_map.down = true; update(0.016)
+reset_inputs(); pressed_map.up = true; update(0.016)
+reset_inputs(); pressed_map.interact = true; update(0.016); assert(S.ui_mode == "playing")
+S.ui_mode = "credits"; draw(); S.ui_mode = "playing"
+-- Gamepad input + disconnect auto-pause + WebXR active comfort
+reset_inputs()
+S.mp_cli = nil
+gp_count = 1; gp_mx = 0.5; gp_my = 0.5; gp_lx = 0.2; gp_ly = 0.2
+A.enter_stage("station"); update(0.016); assert(S.active_dev == "gamepad")
+A.enter_stage("mech_cockpit"); S.squad[S.career.active_crew].startup_stage = 3; S.squad[S.career.active_crew].alive = true; update(0.016)
+gp_count = 0; gp_mx = 0; gp_my = 0; gp_lx = 0; gp_ly = 0
+update(0.016); assert(S.ui_mode == "paused", "gamepad disconnect auto-paused single-player")
+S.ui_mode = "playing"; xr_active_flag = true; update(0.016); assert(S.active_dev == "xr"); xr_active_flag = false
+

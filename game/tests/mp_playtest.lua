@@ -84,6 +84,18 @@ function playtest_frame(f)
                 mp_ok.rescue_done = (S.contract_phase == "EXTRACT")
             end
         end
+        -- 5. Verify Co-op Lobby protocol, mod checksum rejection, quick-comms & disconnect AI takeover + reconnect
+        local lob = A.lobby_create(S.career.system_seed, S.mod_checksum)
+        local r_bad = A.lobby_handle_packet(lob, 9, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum + 7 }, 1.0)
+        local r1 = A.lobby_handle_packet(lob, 1, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum, token = "T_P1" }, 1.0)
+        local r2 = A.lobby_handle_packet(lob, 2, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum, token = "T_P2" }, 1.0)
+        local qc = A.lobby_handle_packet(lob, 2, { t = "quick_comm", idx = 1 }, 1.2)
+        A.lobby_disconnect(lob, 1, 5.0)
+        local r1_re = A.lobby_handle_packet(lob, 3, { t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum, token = "T_P1" }, 15.0)
+        mp_ok.lobby_ok = (r_bad.t == "reject" and r_bad.reason == "mod_mismatch"
+            and r1.t == "lobby_ok" and r2.t == "lobby_ok" and r1.crew ~= r2.crew
+            and qc.t == "chat_bc" and r1_re.t == "lobby_ok" and r1_re.rejoined and r1_re.crew == r1.crew)
+
         S.playtest_done = true
     end
 end
@@ -95,4 +107,5 @@ function playtest_verify()
     eng.test.assert_true(eng, mp_ok.override_ok, "Heat Override bypasses thermal shutdown at CT scorch cost")
     eng.test.assert_true(eng, mp_ok.patrol_done, "Patrol contract completed via beacon sweep")
     eng.test.assert_true(eng, mp_ok.rescue_done, "Rescue contract completed via VIP extraction")
+    eng.test.assert_true(eng, mp_ok.lobby_ok, "Co-op Lobby validated mod checksum, quick-comms, AI takeover & reconnect")
 end

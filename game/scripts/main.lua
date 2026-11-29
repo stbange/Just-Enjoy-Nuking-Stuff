@@ -7,6 +7,94 @@ game.api = A
 
 local ZONES = { "HD", "CT", "LT", "RT", "LA", "RA", "LL", "RL" }
 local THROTTLE_FRACS = { [-1] = -0.33, [0] = 0.0, [1] = 0.33, [2] = 0.66, [3] = 1.0 }
+A.VERSION = "0.3.0"
+A.ENGINE_VERSION = "0.2.0"
+A.SAVE_VERSION = 2
+A.PROTO_VERSION = 3
+
+local DIFFICULTY_MODS = {
+    action    = { enemy_dmg = 0.70, enemy_hp = 0.85, payout = 0.90 },
+    mercenary = { enemy_dmg = 1.00, enemy_hp = 1.00, payout = 1.00 },
+    hardcore  = { enemy_dmg = 1.35, enemy_hp = 1.25, payout = 1.25 },
+}
+local COMMENDATIONS = {
+    { id = "first_payday",  label = "Invoice Settled",           check = function(c) return c.contracts_done >= 1 end },
+    { id = "nuke_happy",    label = "Unscheduled Parking Lot",   check = function(c) return (c.nukes_launched or 0) >= 1 end },
+    { id = "osha_fine",     label = "OSHA Violation of the Month", check = function(c) return (c.total_collateral or 0) >= 15000 end },
+    { id = "disarming",     label = "Disarming Personality",     check = function(c) return (c.limbs_severed or 0) >= 1 end },
+    { id = "system_clear",  label = "Sector Liquidated",         check = function(c) return (c.systems_cleared or 0) >= 1 end },
+    { id = "upgrade_junkie", label = "Voided Warranty",          check = function(c) return (c.heatsink_lvl or 0) + (c.armor_lvl or 0) + (c.gyro_lvl or 0) + (c.nuke_rack_lvl or 0) >= 1 end },
+}
+local QUICK_COMMS = {
+    "NUKING TARGET!", "NEED NANO-WELD!", "INCOMING!", "MY LEG!", "FOLLOW ME!", "PAYDAY!"
+}
+
+function A.format_num(n, lang)
+    local neg = (n or 0) < 0
+    local s = tostring(math.floor(math.abs(n or 0) + 0.5))
+    local sep = (lang == "de") and "." or ","
+    local out = s:reverse():gsub("(%d%d%d)", "%1" .. sep):reverse()
+    if out:sub(1, 1) == sep then out = out:sub(2) end
+    return (neg and "-" or "") .. out
+end
+
+function A.default_settings()
+    return {
+        pixel_height = 360,
+        brightness = 1.0,
+        master_vol = 0.85,
+        music_vol = 0.55,
+        sfx_vol = 0.90,
+        voice_vol = 0.90,
+        muted = false,
+        mouse_sens = 1.0,
+        touch_sens = 1.0,
+        invert_y = false,
+        haptics = true,
+        difficulty = "mercenary",
+        lang = "en",
+        hud_scale = 1.0,
+        head_bob = 1.0,
+        reduced_motion = false,
+        colorblind = "none",
+        sub_size = 1.0,
+        hold_fire_toggle = false,
+        left_handed_deck = false,
+        assist_heat = false,
+        assist_dmg = false,
+        guided_on = false,
+    }
+end
+
+function A.save_settings(cfg)
+    return eng.save.write("jens_settings", eng.mp.pack(cfg or A.default_settings()))
+end
+
+function A.load_settings()
+    local def = A.default_settings()
+    local ok, raw = pcall(eng.save.read, "jens_settings")
+    if not ok or not raw or raw == "" then return def end
+    local ok2, t = pcall(eng.mp.unpack, raw)
+    if not ok2 or type(t) ~= "table" then return def end
+    for k, v in pairs(def) do
+        if type(t[k]) == type(v) then def[k] = t[k] end
+    end
+    if not DIFFICULTY_MODS[def.difficulty] then def.difficulty = "mercenary" end
+    if def.lang ~= "de" then def.lang = "en" end
+    def.pixel_height = (def.pixel_height == 240 or def.pixel_height == 480) and def.pixel_height or 360
+    def.brightness = eng.math.clamp(def.brightness, 0.7, 1.5)
+    def.mouse_sens = eng.math.clamp(def.mouse_sens, 0.4, 2.2)
+    def.touch_sens = eng.math.clamp(def.touch_sens, 0.5, 2.0)
+    def.hud_scale = eng.math.clamp(def.hud_scale, 0.85, 1.4)
+    return def
+end
+
+function A.reset_settings()
+    S.settings = A.default_settings()
+    A.save_settings(S.settings)
+    if A.apply_settings_live then A.apply_settings_live() end
+    return S.settings
+end
 
 -- ---------------------------------------------------------------------------
 -- 1. Moddable Game Data Tables (overridable via eng.mod.on("jens:init_data"))
@@ -140,12 +228,14 @@ local KIND_TO_BIOME = {
 local CONTRACT_KINDS = { "fight", "patrol", "rescue" }
 local CORP_TAGS = { "MegaHOA Corp", "JensTek Legal", "SpaceTax Inc.", "Orbital Bureaucracy", "Periphery Coffee Co." }
 
-function A.generate_solar_system(seed, data)
+function A.generate_solar_system(seed, data, sys_tier)
+    local tier = math.max(1, math.floor(sys_tier or 1))
     local sys_raw = eng.gen.star_system({ seed = seed })
     local count = math.max(5, math.min(10, #sys_raw.planets))
     if #sys_raw.planets < 5 then count = 5 + (seed % 4) end
     local planets = {}
     local must_have = { "desert", "horror_moon", "water", "megacity" }
+    local dmod = DIFFICULTY_MODS[S.settings and S.settings.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
 
     for i = 1, count do
         local src = sys_raw.planets[i]
@@ -165,7 +255,7 @@ function A.generate_solar_system(seed, data)
         end
         local ckind = CONTRACT_KINDS[((i + seed - 1) % #CONTRACT_KINDS) + 1]
         local client = CORP_TAGS[((i + seed) % #CORP_TAGS) + 1]
-        local payout = 30000 + (i * 5000)
+        local payout = math.floor((30000 + (i * 5000)) * (1.0 + 0.20 * (tier - 1)) * dmod.payout)
         local title_map = {
             fight  = "Aggressive Restructuring on " .. pname,
             patrol = "Armed Neighborhood Watch on " .. pname,
@@ -179,6 +269,7 @@ function A.generate_solar_system(seed, data)
             biome = b,
             orbit_au = src and src.orbit_au or (0.6 + i * 0.55),
             gravity_g = b.gravity_g,
+            threat_tier = tier + math.floor((i - 1) / 3),
             contract = {
                 id = i,
                 kind = ckind,
@@ -191,6 +282,7 @@ function A.generate_solar_system(seed, data)
     end
     return {
         seed = seed,
+        tier = tier,
         name = sys_raw.name or eng.gen.name(seed, "place"),
         stars = sys_raw.stars,
         planets = planets,
@@ -198,40 +290,119 @@ function A.generate_solar_system(seed, data)
 end
 
 -- ---------------------------------------------------------------------------
--- 3. Persistent Mercenary Career (Save / Load / Repairs / Upgrades / Payout)
+-- 3. Persistent Mercenary Career (Multi-Slot Saves, Versioning, Refits, Stats)
 -- ---------------------------------------------------------------------------
-function A.new_career(seed)
+function A.new_career(seed, slot)
     return {
+        save_version = A.SAVE_VERSION,
+        slot = math.max(1, math.min(3, slot or 1)),
         system_seed = seed or 4242,
         cbills = 45000,
         contracts_done = 0,
         systems_cleared = 0,
         heatsink_lvl = 0,
+        armor_lvl = 0,
+        gyro_lvl = 0,
+        nuke_rack_lvl = 0,
         nuke_reserve = 6,
         total_collateral = 0,
+        kills = 0,
+        limbs_severed = 0,
+        nukes_launched = 0,
+        commendations = "",
+        guided_done = false,
         active_crew = 1,
     }
 end
 
-function A.save_career(career)
-    return eng.save.write("jens_career", eng.mp.pack(career))
+local function slot_key(slot)
+    return "jens_slot_" .. tostring(math.max(1, math.min(3, slot or 1)))
 end
 
-function A.load_career(seed)
-    local raw = eng.save.read("jens_career")
-    if not raw or raw == "" then return A.new_career(seed) end
-    local t = eng.mp.unpack(raw)
-    if not t.cbills then return A.new_career(seed) end
-    return {
-        system_seed = t.system_seed or seed or 4242,
-        cbills = t.cbills or 45000,
-        contracts_done = t.contracts_done or 0,
-        systems_cleared = t.systems_cleared or 0,
-        heatsink_lvl = t.heatsink_lvl or 0,
-        nuke_reserve = t.nuke_reserve or 6,
-        total_collateral = t.total_collateral or 0,
-        active_crew = math.max(1, math.min(5, t.active_crew or 1)),
-    }
+function A.save_career(career, slot)
+    local sl = math.max(1, math.min(3, slot or (career and career.slot) or 1))
+    career.slot = sl
+    career.save_version = A.SAVE_VERSION
+    local packed = eng.mp.pack(career)
+    local ok = eng.save.write(slot_key(sl), packed)
+    if sl == 1 then eng.save.write("jens_career", packed) end
+    S.saving_t = 2.0
+    return ok
+end
+
+function A.load_career(seed, slot)
+    local sl = math.max(1, math.min(3, slot or 1))
+    local okr, raw = pcall(eng.save.read, slot_key(sl))
+    if (not okr or not raw or raw == "") and sl == 1 then
+        okr, raw = pcall(eng.save.read, "jens_career")
+    end
+    if not okr or not raw or raw == "" then return A.new_career(seed, sl), false end
+    local oku, t = pcall(eng.mp.unpack, raw)
+    if not oku or type(t) ~= "table" or type(t.cbills) ~= "number" or (t.save_version and t.save_version > A.SAVE_VERSION) then
+        return A.new_career(seed, sl), true -- corrupt/incompatible recovered cleanly
+    end
+    local c = A.new_career(seed, sl)
+    for k, v in pairs(c) do
+        if type(t[k]) == type(v) then c[k] = t[k] end
+    end
+    c.save_version = A.SAVE_VERSION
+    c.slot = sl
+    c.active_crew = math.max(1, math.min(5, math.floor(c.active_crew or 1)))
+    return c, false
+end
+
+function A.list_save_slots()
+    local out = {}
+    for sl = 1, 3 do
+        local raw = eng.save.read(slot_key(sl))
+        if (not raw or raw == "") and sl == 1 then raw = eng.save.read("jens_career") end
+        local t = (raw and raw ~= "") and eng.mp.unpack(raw) or nil
+        if t and type(t.cbills) == "number" then
+            out[sl] = {
+                slot = sl, exists = true, cbills = t.cbills,
+                contracts_done = t.contracts_done or 0,
+                active_crew = math.max(1, math.min(5, t.active_crew or 1)),
+                system_seed = t.system_seed or 4242,
+            }
+        else
+            out[sl] = { slot = sl, exists = false, cbills = 0, contracts_done = 0, active_crew = 1, system_seed = 4242 }
+        end
+    end
+    return out
+end
+
+function A.export_career(career)
+    return eng.mp.pack(career or A.new_career(4242, 1))
+end
+
+function A.import_career(raw, slot)
+    if type(raw) ~= "string" or raw == "" then return nil, false end
+    local ok, t = pcall(eng.mp.unpack, raw)
+    if not ok or type(t) ~= "table" or type(t.cbills) ~= "number" or (t.save_version and t.save_version > A.SAVE_VERSION) then
+        return nil, false
+    end
+    local c = A.new_career(t.system_seed or 4242, slot or 1)
+    for k, v in pairs(c) do
+        if type(t[k]) == type(v) then c[k] = t[k] end
+    end
+    c.save_version = A.SAVE_VERSION
+    c.slot = math.max(1, math.min(3, slot or 1))
+    A.save_career(c, c.slot)
+    return c, true
+end
+
+function A.check_commendations(career)
+    local unlocked = {}
+    local cur = "," .. tostring(career.commendations or "") .. ","
+    for i = 1, #COMMENDATIONS do
+        local cm = COMMENDATIONS[i]
+        if not cur:find("," .. cm.id .. ",", 1, true) and cm.check(career) then
+            career.commendations = (career.commendations == "" and cm.id) or (career.commendations .. "," .. cm.id)
+            cur = cur .. cm.id .. ","
+            unlocked[#unlocked + 1] = cm.label
+        end
+    end
+    return unlocked
 end
 
 function A.settle_payout(career, gross, collateral)
@@ -240,10 +411,38 @@ function A.settle_payout(career, gross, collateral)
     career.cbills = career.cbills + net
     career.contracts_done = career.contracts_done + 1
     career.total_collateral = career.total_collateral + (collateral or 0)
+    A.check_commendations(career)
     return net, fine
 end
 
-function A.service_repair_and_restock(career, squad, data)
+function A.service_repair_and_restock(career, squad, data, upgrade_kind)
+    local kind = upgrade_kind or "full"
+    if kind == "armor" then
+        if career.cbills < 10000 or (career.armor_lvl or 0) >= 3 then
+            return false, "Armor Plating requires 10,000 C-B (max Lv3)!"
+        end
+        career.cbills = career.cbills - 10000
+        career.armor_lvl = (career.armor_lvl or 0) + 1
+        A.check_commendations(career)
+        return true, "BLOODMAKER: Bubble-Steel Armor Plating upgraded to Lv" .. career.armor_lvl .. "!"
+    elseif kind == "gyro" then
+        if career.cbills < 10000 or (career.gyro_lvl or 0) >= 3 then
+            return false, "Gyro Stabilizers require 10,000 C-B (max Lv3)!"
+        end
+        career.cbills = career.cbills - 10000
+        career.gyro_lvl = (career.gyro_lvl or 0) + 1
+        A.check_commendations(career)
+        return true, "BLOODMAKER: Gyro Stabilizers tuned to Lv" .. career.gyro_lvl .. "!"
+    elseif kind == "nuke_rack" then
+        if career.cbills < 12000 or (career.nuke_rack_lvl or 0) >= 2 then
+            return false, "Dorsal Nuke Rack requires 12,000 C-B (max Lv2)!"
+        end
+        career.cbills = career.cbills - 12000
+        career.nuke_rack_lvl = (career.nuke_rack_lvl or 0) + 1
+        A.check_commendations(career)
+        return true, "C6P: Dorsal Mini-Nuke Rack expanded to Lv" .. career.nuke_rack_lvl .. " (+1 warhead/drop)!"
+    end
+
     local cost = 8000
     if career.cbills < cost then return false, "Need 8,000 C-Bills for full CoreUnit refit!" end
     career.cbills = career.cbills - cost
@@ -252,44 +451,61 @@ function A.service_repair_and_restock(career, squad, data)
         career.cbills = career.cbills - 12000
         career.heatsink_lvl = career.heatsink_lvl + 1
     end
+    local am_bonus = 1.0 + 0.12 * (career.armor_lvl or 0)
     for i = 1, #(squad or {}) do
         local m = squad[i]
-        local mult = data.crew[m.crew_idx].armor_mult
+        local mult = data.crew[m.crew_idx].armor_mult * am_bonus
         for z = 1, #ZONES do
             local zn = ZONES[z]
             local zb = data.zone_base[zn]
             m.zones[zn].a = math.floor(zb.a * mult)
+            m.zones[zn].max_a = math.floor(zb.a * mult)
             m.zones[zn].i = math.floor(zb.i * mult)
+            m.zones[zn].max_i = math.floor(zb.i * mult)
             m.zones[zn].lost = false
         end
         m.alive = true
         m.heat = 0.0
         m.shutdown_t = 0.0
-        m.nukes = data.crew[m.crew_idx].start_nukes
+        m.nukes = data.crew[m.crew_idx].start_nukes + (career.nuke_rack_lvl or 0)
     end
+    A.check_commendations(career)
     return true, eng.i18n.t("quips_repair")
 end
 
 -- ---------------------------------------------------------------------------
 -- 4. Classic MechWarrior Model: 8-Zone Health, Heat, Torso-Twist, Nukes
 -- ---------------------------------------------------------------------------
-function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_lvl)
-    local spec = is_enemy and {
+function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_lvl, upgrades, sys_tier)
+    local up = upgrades or {}
+    local tier = math.max(1, math.floor(sys_tier or 1))
+    local dmod = DIFFICULTY_MODS[S.settings and S.settings.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
+    local enemy_scale = (1.0 + 0.18 * (tier - 1)) * dmod.enemy_hp
+    local base_spec = is_enemy and {
         id = 0, name = "Corporate Enforcer", callsign = "CORP-" .. tostring(crew_idx),
         chassis = "ENF-60 Taxman", perk = "none", speed = 8.4, turn = 48.0,
-        heatsinks = 12.0, start_nukes = 0, armor_mult = 0.72,
+        heatsinks = 12.0, start_nukes = 0, armor_mult = 0.72 * enemy_scale,
         color = { 0.42, 0.40, 0.44, 1.0 }, accent = { 0.95, 0.25, 0.22, 1.0 },
         plate = "assets/textures/sign_jens.png",
     } or data.crew[crew_idx]
+    local gyro_mul = is_enemy and 1.0 or (1.0 + 0.12 * (up.gyro_lvl or 0))
+    local armor_mul = base_spec.armor_mult * (is_enemy and 1.0 or (1.0 + 0.12 * (up.armor_lvl or 0)))
+    local spec = {
+        id = base_spec.id, name = base_spec.name, callsign = base_spec.callsign,
+        chassis = base_spec.chassis, perk = base_spec.perk,
+        speed = base_spec.speed * gyro_mul, turn = base_spec.turn * gyro_mul,
+        heatsinks = base_spec.heatsinks, start_nukes = base_spec.start_nukes,
+        armor_mult = armor_mul, color = base_spec.color, accent = base_spec.accent, plate = base_spec.plate,
+    }
     local zones = {}
     for z_i = 1, #ZONES do
         local zn = ZONES[z_i]
         local zb = data.zone_base[zn]
         zones[zn] = {
-            a = math.floor(zb.a * spec.armor_mult),
-            max_a = math.floor(zb.a * spec.armor_mult),
-            i = math.floor(zb.i * spec.armor_mult),
-            max_i = math.floor(zb.i * spec.armor_mult),
+            a = math.floor(zb.a * armor_mul),
+            max_a = math.floor(zb.a * armor_mul),
+            i = math.floor(zb.i * armor_mul),
+            max_i = math.floor(zb.i * armor_mul),
             lost = false,
         }
     end
@@ -305,6 +521,7 @@ function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_l
         throttle_step = 0,
         speed = 0.0,
         step_phase = 0.0,
+        last_step_half = 0,
         heat = 0.0,
         max_heat = 100.0,
         heatsinks = spec.heatsinks + (is_enemy and 0.0 or (heatsink_lvl or 0) * 2.5),
@@ -313,7 +530,9 @@ function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_l
         startup_stage = is_enemy and 3 or 0,
         fire_cd = 0.0,
         nuke_cd = 0.0,
-        nukes = spec.start_nukes,
+        fire_mode = "alpha", -- alpha | chain
+        chain_arm = 0,
+        nukes = spec.start_nukes + (is_enemy and 0 or (up.nuke_rack_lvl or 0)),
         in_water = false,
         telegraph_t = 0.0,
         alive = true,
@@ -671,9 +890,23 @@ function A.step_projectiles(dt)
     end
 end
 
+local function emit_sfx(kind, clip, x, y, z, pocket, voice_txt)
+    local cfg = S.settings
+    if not (cfg and cfg.muted) then
+        if clip then eng.audio.play(clip, x or 0, y or 1.5, z or 0, pocket or S.pocket) end
+        eng.log.info("@JENS_SFX|" .. tostring(kind) .. "|" .. tostring(voice_txt or ""))
+    end
+end
+
 local function say(msg, dur)
     S.comms_msg = msg
     S.comms_t = dur or 4.5
+    S.comms_log = S.comms_log or {}
+    S.comms_log[#S.comms_log + 1] = string.format("[%02d:%02d] %s", math.floor((S.t or 0) / 60), math.floor((S.t or 0) % 60), tostring(msg))
+    if #S.comms_log > 40 then table.remove(S.comms_log, 1) end
+    if tostring(msg):find("Bitchin' Jensy", 1, true) then
+        emit_sfx("voice", S.sfx and S.sfx.radio, 0, 1.5, 0, S.pocket, tostring(msg):gsub("|", "/"))
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1056,7 +1289,7 @@ function A.build_planet_surface(pl)
     for i = 1, 5 do
         local ox = (i - 3) * 8.2
         local oz = 34.0 + math.abs(i - 3) * 2.5
-        local m = A.create_mech_state(i, false, ox, oz, 0.0, S.data, S.career.heatsink_lvl)
+        local m = A.create_mech_state(i, false, ox, oz, 0.0, S.data, S.career.heatsink_lvl, S.career, 1)
         m.startup_stage = (i == S.career.active_crew) and 0 or 3
         spawn_mech_visual(m, pid, S.meshes, S.texs, "cu_" .. m.callsign)
         sync_mech_visual(m)
@@ -1065,11 +1298,13 @@ function A.build_planet_surface(pl)
 
     -- 7. Spawn Enemy Mechs + Contract-Specific Objectives (Fight / Patrol / Rescue)
     S.enemies = {}
-    local n_foes = (pl.contract.kind == "fight") and 3 or 2
+    local tier = pl.threat_tier or 1
+    local base_foes = (pl.contract.kind == "fight") and 3 or 2
+    local n_foes = math.min(5, base_foes + math.floor((tier - 1) / 2))
     for i = 1, n_foes do
-        local ex = (i - 2) * 16.0
-        local ez = -26.0 - (i * 8.0)
-        local em = A.create_mech_state(i, true, ex, ez, 180.0, S.data, 0)
+        local ex = (i - (n_foes + 1) * 0.5) * 14.0
+        local ez = -26.0 - (i * 7.5)
+        local em = A.create_mech_state(i, true, ex, ez, 180.0, S.data, 0, nil, tier)
         spawn_mech_visual(em, pid, S.meshes, S.texs, "foe_" .. i)
         sync_mech_visual(em)
         S.enemies[i] = em
@@ -1087,9 +1322,10 @@ function A.build_planet_surface(pl)
         local vp = spawn_box(pid, nil, "vip_pod", { 0.0, 1.5, -42.0 }, { 3.4, 3.0, 3.4 }, S.meshes.box,
             { color = { 0.22, 0.94, 0.48, 1.0 }, emissive = { 0.25, 1.1, 0.45 } }, false)
         S.planet_ents[#S.planet_ents + 1] = vp
-        S.vip = { ent = vp, x = 0.0, z = -42.0, rescued = false }
+        S.vip = { ent = vp, x = 0.0, z = -42.0, rescued = false, hp = 60.0 }
     end
 
+    S.mission_stats = { kills = 0, limbs = 0, nukes = 0, start_t = S.t or 0.0 }
     S.target_idx = 1
     S.target_zone_idx = 2 -- Default CT; Tab cycles zones/targets
     S.contract_phase = "ACTIVE"
@@ -1103,12 +1339,15 @@ end
 function A.detonate_mini_nuke(x, z, pocket)
     local nw = S.data.weapons.mini_nuke
     local rad = nw.blast_radius
-    eng.audio.play(S.sfx.nuke, x, 2.0, z, pocket)
+    local rm = S.settings and S.settings.reduced_motion
+    emit_sfx("nuke", S.sfx and S.sfx.nuke, x, 2.0, z, pocket)
     eng.physics.blast(pocket, x, 2.0, z, rad * 1.4, 36.0)
-    eng.particles.set_pos(S.fx_fire, x, 2.0, z, pocket); eng.particles.burst(S.fx_fire, 64)
-    eng.particles.set_pos(S.fx_smoke, x, 4.5, z, pocket); eng.particles.burst(S.fx_smoke, 48)
-    eng.particles.set_pos(S.fx_sparks, x, 2.5, z, pocket); eng.particles.burst(S.fx_sparks, 42)
-    S.flashes[#S.flashes + 1] = { x = x, y = 4.5, z = z, pocket = pocket, t = 1.4, max_t = 1.4, size = 14.0, tex = S.texs.sp_expl }
+    eng.particles.set_pos(S.fx_fire, x, 2.0, z, pocket); eng.particles.burst(S.fx_fire, rm and 16 or 64)
+    eng.particles.set_pos(S.fx_smoke, x, 4.5, z, pocket); eng.particles.burst(S.fx_smoke, rm and 18 or 48)
+    eng.particles.set_pos(S.fx_sparks, x, 2.5, z, pocket); eng.particles.burst(S.fx_sparks, rm and 12 or 42)
+    if not rm then
+        S.flashes[#S.flashes + 1] = { x = x, y = 4.5, z = z, pocket = pocket, t = 1.4, max_t = 1.4, size = 14.0, tex = S.texs.sp_expl }
+    end
 
     -- Fracture every destructible voxel building inside blast radius (carves craters + topples 6-DOF chunks!)
     local buildings_hit = 0
@@ -1131,7 +1370,7 @@ function A.detonate_mini_nuke(x, z, pocket)
         eng.sim.ignite(3, 1, 3, pocket)
     end
 
-    -- Splash damage across enemies
+    -- Splash damage across enemies (and unprotected VIP if nuked directly!)
     local kills = 0
     for i = 1, #(S.enemies or {}) do
         local em = S.enemies[i]
@@ -1144,7 +1383,19 @@ function A.detonate_mini_nuke(x, z, pocket)
             end
         end
     end
+    if S.vip and not S.vip.rescued and eng.math.dist3(x, 0, z, S.vip.x, 0, S.vip.z) <= rad * 0.75 then
+        S.vip.hp = math.max(0.0, (S.vip.hp or 60.0) - nw.damage)
+    end
     S.nukes_detonated = (S.nukes_detonated or 0) + 1
+    if S.career then
+        S.career.nukes_launched = (S.career.nukes_launched or 0) + 1
+        S.career.kills = (S.career.kills or 0) + kills
+        A.check_commendations(S.career)
+    end
+    if S.mission_stats then
+        S.mission_stats.nukes = S.mission_stats.nukes + 1
+        S.mission_stats.kills = S.mission_stats.kills + kills
+    end
     say(eng.i18n.t("quips_nuke"), 4.2)
     return buildings_hit, kills
 end
@@ -1156,13 +1407,20 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
     local w_online = A.mech_weapons_online(shooter)
     if w_online <= 0 then return false end
     local pw = S.data.weapons.primary
-    shooter.fire_cd = pw.cooldown
-    shooter.heat = shooter.heat + pw.heat * (w_online * 0.5 + 0.5)
-    eng.audio.play(shooter.is_enemy and S.sfx.laser or S.sfx.cannon, shooter.x, 7.5, shooter.z, pocket)
+    local cfg = S.settings
+    local is_chain = (not shooter.is_enemy) and (shooter.fire_mode == "chain")
+    local dmod = DIFFICULTY_MODS[cfg and cfg.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
+    local heat_mul = (not shooter.is_enemy and cfg and cfg.assist_heat) and 0.55 or 1.0
+
+    shooter.fire_cd = pw.cooldown * (is_chain and 0.62 or 1.0)
+    shooter.heat = shooter.heat + pw.heat * (is_chain and 0.48 or (w_online * 0.5 + 0.5)) * heat_mul
+    if is_chain then shooter.chain_arm = 1 - (shooter.chain_arm or 0) end
+    emit_sfx(shooter.is_enemy and "laser" or "cannon", shooter.is_enemy and (S.sfx and S.sfx.laser) or (S.sfx and S.sfx.cannon), shooter.x, 7.5, shooter.z, pocket)
 
     local rad = (shooter.leg_yaw + shooter.torso_yaw) * (math.pi / 180.0)
-    local mx = shooter.x + math.cos(rad) * 2.4 - math.sin(rad) * 2.2
-    local mz = shooter.z - math.sin(rad) * 2.4 - math.cos(rad) * 2.2
+    local side = is_chain and ((shooter.chain_arm == 0) and -2.4 or 2.4) or 2.4
+    local mx = shooter.x + math.cos(rad) * side - math.sin(rad) * 2.2
+    local mz = shooter.z - math.sin(rad) * side - math.cos(rad) * 2.2
     local bcol = shooter.is_enemy and { 1.0, 0.25, 0.20, 1.0 } or { 0.35, 0.95, 1.0, 1.0 }
     local bem  = shooter.is_enemy and { 1.8, 0.30, 0.22 } or { 0.50, 1.55, 1.80 }
 
@@ -1181,7 +1439,8 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
     local zx = target.x + ((zn == "LA" or zn == "LL") and -2.1 or ((zn == "RA" or zn == "RL") and 2.1 or 0.0))
     spawn_beam(pocket, mx, 7.4, mz, zx, zy, target.z, bcol, bem, 0.26, 0.15)
 
-    local dmg = pw.damage * (shooter.is_enemy and 0.62 or 1.0) * (w_online * 0.55 + 0.45)
+    local dmg = pw.damage * (shooter.is_enemy and (0.62 * dmod.enemy_dmg) or 1.0) * (is_chain and 0.62 or (w_online * 0.55 + 0.45))
+    if shooter.is_enemy and cfg and cfg.assist_dmg then dmg = dmg * 0.50 end
     if shooter.is_enemy and math.abs(target.speed) >= 5.5 and eng.math.rand() < 0.35 then
         if S.fun then eng.fun.record_near_miss(S.fun) end
         return true
@@ -1190,16 +1449,30 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
     local lost, killed = A.apply_zone_damage(target, zn, dmg)
     eng.particles.set_pos(S.fx_sparks, zx, zy, target.z, pocket)
     eng.particles.burst(S.fx_sparks, 14)
-    S.flashes[#S.flashes + 1] = { x = zx, y = zy, z = target.z, pocket = pocket, t = 0.28, max_t = 0.28, size = 3.2, tex = S.texs.sp_expl }
+    if not (cfg and cfg.reduced_motion) then
+        S.flashes[#S.flashes + 1] = { x = zx, y = zy, z = target.z, pocket = pocket, t = 0.28, max_t = 0.28, size = 3.2, tex = S.texs.sp_expl }
+    end
+    if shooter.is_enemy and target == S.squad[S.career.active_crew] then
+        emit_sfx("hit", S.sfx and S.sfx.shear, target.x, 6.0, target.z, pocket)
+    end
     if lost and (zn == "LA" or zn == "RA") then
         spawn_severed_limb(pocket, target.x + (zn == "LA" and -2.6 or 2.6), 7.5, target.z, target.spec.accent)
-        if not shooter.is_enemy then say(eng.i18n.t("quips_limb_lost"), 3.5) end
+        emit_sfx("limb", S.sfx and S.sfx.shear, target.x, 7.5, target.z, pocket)
+        if not shooter.is_enemy then
+            if S.career then S.career.limbs_severed = (S.career.limbs_severed or 0) + 1; A.check_commendations(S.career) end
+            if S.mission_stats then S.mission_stats.limbs = S.mission_stats.limbs + 1 end
+            say(eng.i18n.t("quips_limb_lost"), 3.5)
+        end
     end
     if killed then
-        eng.audio.play(S.sfx.boom, target.x, 6.0, target.z, pocket)
+        emit_sfx("boom", S.sfx and S.sfx.boom, target.x, 6.0, target.z, pocket)
         eng.particles.set_pos(S.fx_fire, target.x, 6.5, target.z, pocket); eng.particles.burst(S.fx_fire, 34)
         eng.physics.blast(pocket, target.x, 4.0, target.z, 10.0, 18.0)
         sync_mech_visual(target)
+        if not shooter.is_enemy then
+            if S.career then S.career.kills = (S.career.kills or 0) + 1 end
+            if S.mission_stats then S.mission_stats.kills = S.mission_stats.kills + 1 end
+        end
     end
     if not shooter.is_enemy and S.fun then eng.fun.record_action(S.fun, true) end
     return true
@@ -1212,11 +1485,12 @@ function A.fire_mech_nuke(shooter, aim_x, aim_z, pocket, instant)
     local nw = S.data.weapons.mini_nuke
     shooter.nukes = shooter.nukes - 1
     shooter.nuke_cd = nw.cooldown
-    shooter.heat = shooter.heat + nw.heat
+    local heat_mul = (S.settings and S.settings.assist_heat) and 0.55 or 1.0
+    shooter.heat = shooter.heat + nw.heat * heat_mul
     if instant or not S.meshes or not S.meshes.proj_nuke then
         A.detonate_mini_nuke(aim_x, aim_z, pocket)
     else
-        eng.audio.play(S.sfx.cannon, shooter.x, 9.8, shooter.z, pocket)
+        emit_sfx("nuke_launch", S.sfx and S.sfx.cannon, shooter.x, 9.8, shooter.z, pocket)
         local we = spawn_mesh(pocket, nil, "mini_nuke_warhead", { shooter.x, 10.2, shooter.z }, { 1.45, 1.45, 1.45 }, nil,
             S.meshes.proj_nuke, { tex = S.texs.hulls.C6P, color = { 1, 1, 1, 1 }, metallic = 0.45, roughness = 0.32, cast_shadow = true }, false)
         S.warheads = S.warheads or {}
@@ -1305,6 +1579,10 @@ end
 -- ---------------------------------------------------------------------------
 local function apply_stage_lighting(stage)
     if not S.stage_pts or not S.stage_spots then return end
+    local cfg = S.settings
+    local ph = (cfg and cfg.pixel_height) or 360
+    local br = (cfg and cfg.brightness) or 1.0
+    local rm = cfg and cfg.reduced_motion
     local function park_all()
         for i = 1, #S.stage_pts do
             eng.render.set_light(S.stage_pts[i], { pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
@@ -1314,18 +1592,18 @@ local function apply_stage_lighting(stage)
         end
     end
     local function set_pt(i, pk, pos, col, rng)
-        eng.render.set_light(S.stage_pts[i], { pocket = pk, pos = pos, color = col, range = rng })
+        eng.render.set_light(S.stage_pts[i], { pocket = pk, pos = pos, color = { col[1] * br, col[2] * br, col[3] * br }, range = rng })
     end
     local function set_sp(i, pk, pos, dir, col, rng, cone)
-        eng.render.set_light(S.stage_spots[i], { pocket = pk, pos = pos, dir = dir, color = col, range = rng, cone = cone })
+        eng.render.set_light(S.stage_spots[i], { pocket = pk, pos = pos, dir = dir, color = { col[1] * br, col[2] * br, col[3] * br }, range = rng, cone = cone })
     end
 
     park_all()
     if stage == "station" then
         eng.render.set_retro({
-            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
             ssao = 0.85, volumetric_fog = 0.44, fog_sun_scatter = 0.0,
-            fog_density = 0.025, fog_color = { 0.022, 0.016, 0.032 }, fog_height = 5.5, bloom = 0.65,
+            fog_density = 0.025, fog_color = { 0.022, 0.016, 0.032 }, fog_height = 5.5, bloom = rm and 0.30 or 0.65,
         })
         -- Behind-the-bar colorful neon glow + amber J.E.N.S. neon + 5 tight downward table/bar/arcade spotlights!
         set_pt(1, S.pk.station, { 6.2, 2.35, -9.1 }, { 3.6, 0.48, 1.75 }, 9.2)
@@ -1338,9 +1616,9 @@ local function apply_stage_lighting(stage)
         set_sp(5, S.pk.station, { -7.6, 3.35, -4.4 }, { -0.1, -1, -0.1 }, { 0.42, 2.70, 1.95 }, 6.4, 0.80)
     elseif stage == "jumpship" then
         eng.render.set_retro({
-            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
             ssao = 0.82, volumetric_fog = 0.36, fog_sun_scatter = 0.0,
-            fog_density = 0.016, fog_color = { 0.015, 0.020, 0.032 }, fog_height = 6.5, bloom = 0.56,
+            fog_density = 0.016, fog_color = { 0.015, 0.020, 0.032 }, fog_height = 6.5, bloom = rm and 0.28 or 0.56,
         })
         set_pt(1, S.pk.jumpship, {  0.0, 2.2,  -4.5 }, { 2.6, 1.85, 0.55 }, 11.0)
         set_pt(2, S.pk.jumpship, {  0.0, 3.4, -13.2 }, { 0.35, 1.55, 2.30 }, 8.5)
@@ -1349,9 +1627,9 @@ local function apply_stage_lighting(stage)
         set_sp(3, S.pk.jumpship, {  0.0, 5.2,  11.2 }, { 0, -1, 0 }, { 2.10, 1.35, 0.45 }, 9.0, 0.78)
     elseif stage == "dropship_walk" or stage == "dropship_fly" then
         eng.render.set_retro({
-            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
             ssao = 0.86, volumetric_fog = 0.38, fog_sun_scatter = 0.0,
-            fog_density = 0.022, fog_color = { 0.014, 0.013, 0.020 }, fog_height = 9.0, bloom = 0.56,
+            fog_density = 0.022, fog_color = { 0.014, 0.013, 0.020 }, fog_height = 9.0, bloom = rm and 0.28 or 0.56,
         })
         set_pt(1, S.pk.dropship, {  0.0,  4.5,  9.5 }, { 1.8, 0.38, 0.16 }, 8.5)
         set_pt(2, S.pk.dropship, {  0.0,  2.8, -9.5 }, { 0.28, 1.25, 1.65 }, 6.5)
@@ -1360,9 +1638,9 @@ local function apply_stage_lighting(stage)
         set_sp(3, S.pk.dropship, {  0.0, 10.6, -4.0 }, { 0, -1, 0 }, { 1.2, 1.45, 1.85 }, 11.5, 0.85)
     elseif stage == "shuttle_walk" or stage == "shuttle_fly" then
         eng.render.set_retro({
-            preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+            preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
             ssao = 0.78, volumetric_fog = 0.25, fog_sun_scatter = 0.0,
-            fog_density = 0.008, fog_color = { 0.012, 0.016, 0.028 }, fog_height = 4.0, bloom = 0.52,
+            fog_density = 0.008, fog_color = { 0.012, 0.016, 0.028 }, fog_height = 4.0, bloom = rm and 0.26 or 0.52,
         })
         set_pt(1, S.pk.shuttle, { 0.0, 1.9, -3.1 }, { 0.35, 1.45, 1.85 }, 5.5)
         set_sp(1, S.pk.shuttle, { 0.0, 3.1,  2.8 }, { 0, -1, 0 }, { 2.2, 1.35, 0.55 }, 5.5, 0.78)
@@ -1371,14 +1649,20 @@ local function apply_stage_lighting(stage)
         local b = pl and pl.biome
         if b then
             eng.render.set_retro({
-                preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
+                preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
                 ssao = 0.78, volumetric_fog = 0.45, fog_sun_scatter = 0.65,
-                fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = 0.46,
+                fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = rm and 0.22 or 0.46,
             })
         end
         set_pt(1, S.pk.cockpit, { 0.0, 1.55, -1.35 }, { 0.30, 1.05, 0.78 }, 3.2)
         set_pt(2, S.pk.cockpit, { 1.22, 1.25, -1.30 }, { 1.55, 0.16, 0.12 }, 1.9)
     end
+end
+
+function A.apply_settings_live()
+    local cfg = S.settings or A.default_settings()
+    eng.i18n.set_lang(cfg.lang)
+    if S.stage then apply_stage_lighting(S.stage) end
 end
 
 function A.enter_stage(stage)
@@ -1423,12 +1707,54 @@ function A.enter_stage(stage)
         S.yaw, S.pitch = pm.leg_yaw, 0.0
     end
     apply_stage_lighting(stage)
+    emit_sfx("stage_" .. tostring(stage), nil)
+end
+
+function A.trigger_contract_failure(reason)
+    S.contract_phase = "FAILED"
+    S.fail_reason = reason or "mech"
+    S.ui_mode = "failed"
+    eng.input.set_mouse_lock(false)
+    emit_sfx("fail", S.sfx and S.sfx.alarm, 0, 1.5, 0, S.pocket)
+    say(eng.i18n.t(reason == "vip" and "quips_fail_vip" or "quips_fail_mech"), 5.5)
+end
+
+function A.retry_contract()
+    local pl = S.solar.planets[S.selected_planet]
+    S.dropship_landed = true
+    A.build_planet_surface(pl)
+    S.squad[S.career.active_crew].startup_stage = 3
+    S.ui_mode = "playing"
+    S.fail_reason = nil
+    A.enter_stage("mech_cockpit")
+    eng.input.set_mouse_lock(true)
+end
+
+function A.abort_contract()
+    S.career.cbills = math.max(0, S.career.cbills - 4000)
+    S.contract_phase = "NONE"
+    S.active_contract = nil
+    S.jumpship_at_planet = false
+    S.dropship_landed = false
+    S.ui_mode = "playing"
+    S.fail_reason = nil
+    A.save_career(S.career)
+    A.enter_stage("station")
 end
 
 local function check_contract_completion()
     if S.contract_phase ~= "ACTIVE" then return end
     local pl = S.solar.planets[S.selected_planet]
     local c = pl.contract
+    local pm = S.squad[S.career.active_crew]
+    if pm and not pm.alive then
+        A.trigger_contract_failure("mech")
+        return
+    end
+    if c.kind == "rescue" and S.vip and not S.vip.rescued and (S.vip.hp or 60.0) <= 0.0 then
+        A.trigger_contract_failure("vip")
+        return
+    end
     local done = false
     if c.kind == "fight" then
         done = (find_nearest_alive(S.enemies, 0, 0) == nil)
@@ -1436,22 +1762,20 @@ local function check_contract_completion()
         done = true
         for i = 1, #S.beacons do
             local b = S.beacons[i]
-            local pm = S.squad[S.career.active_crew]
             if not b.scanned and eng.math.dist3(pm.x, 0, pm.z, b.x, 0, b.z) < 10.0 then
                 b.scanned = true
                 eng.scene.set_mesh(b.ent, S.meshes.cyl, { color = { 0.25, 1.0, 0.40, 1.0 }, emissive = { 0.3, 1.3, 0.4 } })
-                eng.audio.play(S.sfx.chime, b.x, 2.0, b.z, S.pk.planet)
+                emit_sfx("chime", S.sfx and S.sfx.chime, b.x, 2.0, b.z, S.pk.planet)
             end
             if not b.scanned then done = false end
         end
     elseif c.kind == "rescue" and S.vip then
-        local pm = S.squad[S.career.active_crew]
         local rx = (S.stage == "planet_eva") and S.px or pm.x
         local rz = (S.stage == "planet_eva") and S.pz or pm.z
         if not S.vip.rescued and eng.math.dist3(rx, 0, rz, S.vip.x, 0, S.vip.z) < 9.0 then
             S.vip.rescued = true
             eng.scene.set_scale(S.vip.ent, 0.01, 0.01, 0.01)
-            eng.audio.play(S.sfx.chime, rx, 2.0, rz, S.pk.planet)
+            emit_sfx("chime", S.sfx and S.sfx.chime, rx, 2.0, rz, S.pk.planet)
             say("VIP aboard! Return to the Dropship ramp!", 4.0)
         end
         done = S.vip.rescued
@@ -1464,15 +1788,194 @@ local function check_contract_completion()
 end
 
 -- ---------------------------------------------------------------------------
--- 10. Engine Lifecycle: init(), update(dt), draw()
+-- 10. Co-op Lobby, Mod Checksum, Reconnect Takeover & Quick-Comms
 -- ---------------------------------------------------------------------------
+function A.calc_mod_checksum(data)
+    local d = data or A.default_data()
+    local w = d.weapons
+    local h = A.PROTO_VERSION * 131 + math.floor((w.primary.damage or 0) * 10) * 31
+        + math.floor((w.primary.heat or 0) * 10) * 17
+        + math.floor((w.mini_nuke.damage or 0) * 10) * 13
+        + math.floor((w.mini_nuke.blast_radius or 0) * 10) * 7
+        + #d.crew * 97
+    return h % 1000000
+end
+
+function A.lobby_create(seed, checksum)
+    return {
+        seed = seed or 4242,
+        proto = A.PROTO_VERSION,
+        checksum = checksum or A.calc_mod_checksum(S.data),
+        slots = {},      -- cid -> { cid, crew, ready, token, rate_t, rate_n, muted, connected }
+        tokens = {},     -- token -> { crew, last_seen }
+        chat = {},
+        started = false,
+    }
+end
+
+local function lobby_crew_taken(lobby, crew_idx, ignore_cid)
+    for cid, p in pairs(lobby.slots) do
+        if cid ~= ignore_cid and p.connected and p.crew == crew_idx then return true end
+    end
+    return false
+end
+
+function A.lobby_handle_packet(lobby, cid, pkt, now_t)
+    now_t = now_t or 0.0
+    if pkt.t == "hello" then
+        if (pkt.proto or 0) ~= lobby.proto or (pkt.checksum or -1) ~= lobby.checksum then
+            return { t = "reject", reason = "mod_mismatch" }
+        end
+        local rec = pkt.token and lobby.tokens[pkt.token]
+        local crew = nil
+        if rec and (now_t - rec.last_seen) <= 120.0 and not lobby_crew_taken(lobby, rec.crew, cid) then
+            crew = rec.crew
+        else
+            for i = 1, 5 do
+                if not lobby_crew_taken(lobby, i, cid) then crew = i; break end
+            end
+        end
+        crew = crew or (((cid - 1) % 5) + 1)
+        local tok = (pkt.token and pkt.token ~= "") and pkt.token or ("T" .. tostring(cid) .. "_" .. tostring(crew))
+        lobby.slots[cid] = { cid = cid, crew = crew, ready = false, token = tok, rate_t = now_t, rate_n = 0, muted = false, connected = true }
+        lobby.tokens[tok] = { crew = crew, last_seen = now_t }
+        return { t = "lobby_ok", id = cid, crew = crew, token = tok, seed = lobby.seed, rejoined = (rec ~= nil) }
+    end
+    local slot = lobby.slots[cid]
+    if not slot then return { t = "reject", reason = "unregistered" } end
+    if now_t - slot.rate_t >= 1.0 then slot.rate_t = now_t; slot.rate_n = 0 end
+    slot.rate_n = slot.rate_n + 1
+    if slot.rate_n > 30 then return { t = "rate_limited" } end
+    if pkt.t == "pick_crew" then
+        local want = math.max(1, math.min(5, math.floor(pkt.crew or 1)))
+        if lobby_crew_taken(lobby, want, cid) then return { t = "crew_taken", crew = want } end
+        slot.crew = want
+        lobby.tokens[slot.token] = { crew = want, last_seen = now_t }
+        return { t = "crew_set", id = cid, crew = want }
+    elseif pkt.t == "ready" then
+        slot.ready = (pkt.val == true or pkt.val == 1)
+        return { t = "ready_set", id = cid, ready = slot.ready }
+    elseif pkt.t == "chat" or pkt.t == "quick_comm" then
+        if slot.muted then return { t = "muted" } end
+        local txt = (pkt.t == "quick_comm") and (QUICK_COMMS[pkt.idx or 1] or QUICK_COMMS[1]) or tostring(pkt.msg or "")
+        txt = txt:sub(1, 96)
+        lobby.chat[#lobby.chat + 1] = { cid = cid, crew = slot.crew, msg = txt }
+        if #lobby.chat > 24 then table.remove(lobby.chat, 1) end
+        return { t = "chat_bc", id = cid, crew = slot.crew, msg = txt }
+    end
+    return { t = "ack" }
+end
+
+function A.lobby_disconnect(lobby, cid, now_t)
+    local slot = lobby.slots[cid]
+    if not slot then return false end
+    slot.connected = false
+    slot.ai_takeover = true
+    lobby.tokens[slot.token] = { crew = slot.crew, last_seen = now_t or 0.0 }
+    return true
+end
+
+function A.lobby_moderate(lobby, cid, action)
+    local slot = lobby.slots[cid]
+    if not slot then return false end
+    if action == "mute" then slot.muted = not slot.muted; return true end
+    if action == "kick" then
+        lobby.slots[cid] = nil
+        if eng.net and eng.net.kick then eng.net.kick(cid) end
+        return true
+    end
+    return false
+end
+
+-- ---------------------------------------------------------------------------
+-- 11. Objective Waypoints, Tactical Radar & Engine Lifecycle
+-- ---------------------------------------------------------------------------
+function A.get_current_objective()
+    local st = S.stage
+    local ph = S.contract_phase
+    local pl = S.solar and S.solar.planets[S.selected_planet]
+    if st == "station" then
+        if ph == "NONE" or ph == "READY_PAYOUT" then return "obj_accept", 0.0, 2.5, -5.8, S.pk and S.pk.station end
+        return "obj_board_shuttle", 9.2, 2.2, 0.0, S.pk and S.pk.station
+    elseif st == "shuttle_walk" then
+        if (ph == "BRIEFED" and S.shuttle_dock == "station") or (ph == "READY_PAYOUT" and S.shuttle_dock == "jumpship") then
+            return "obj_fly_shuttle", 0.0, 2.0, -3.4, S.pk and S.pk.shuttle
+        end
+        return "obj_exit_shuttle", 0.0, 2.0, 3.6, S.pk and S.pk.shuttle
+    elseif st == "shuttle_fly" then
+        return (S.shuttle_dock == "station") and "obj_fly_shuttle" or "obj_return_station", 0.0, 2.0, -20.0, S.pk and S.pk.orbital
+    elseif st == "jumpship" then
+        if ph == "READY_PAYOUT" then
+            if S.jumpship_at_planet then return "obj_return_jumpship", -7.0, 2.4, -4.5, S.pk and S.pk.jumpship end
+            return "obj_return_station", 0.0, 2.4, 11.2, S.pk and S.pk.jumpship
+        end
+        if not S.jumpship_at_planet then return "obj_holomap", -7.0, 2.4, -4.5, S.pk and S.pk.jumpship end
+        return "obj_board_dropship", 0.0, 2.4, -13.2, S.pk and S.pk.jumpship
+    elseif st == "dropship_walk" then
+        if ph == "EXTRACT" or ph == "READY_PAYOUT" then
+            if S.dropship_landed then return "obj_return_bridge", 0.0, 2.4, -9.6, S.pk and S.pk.dropship end
+            return "obj_return_jumpship", 0.0, 2.4, 9.4, S.pk and S.pk.dropship
+        end
+        if not S.dropship_landed then return "obj_drop_planet", 0.0, 2.4, -9.6, S.pk and S.pk.dropship end
+        local gs = S.gantry_spots and S.gantry_spots[S.career and S.career.active_crew or 1]
+        return "obj_climb_gantry", gs and gs.x or 0.0, 2.4, gs and gs.z or 0.0, S.pk and S.pk.dropship
+    elseif st == "dropship_fly" then
+        return S.dropship_landed and "obj_return_bridge" or "obj_drop_planet", 0.0, 4.0, 56.0, S.pk and S.pk.planet
+    else
+        local pm = S.squad and S.squad[S.career and S.career.active_crew or 1]
+        if pm and pm.startup_stage < 3 then return "obj_startup", 0.0, 2.0, -1.5, S.pk and S.pk.cockpit end
+        if ph == "EXTRACT" then return "obj_extract", 0.0, 6.0, 44.0, S.pk and S.pk.planet end
+        local kind = pl and pl.contract and pl.contract.kind or "fight"
+        if kind == "patrol" then
+            for i = 1, #(S.beacons or {}) do
+                if not S.beacons[i].scanned then return "obj_patrol", S.beacons[i].x, 5.5, S.beacons[i].z, S.pk and S.pk.planet end
+            end
+        elseif kind == "rescue" and S.vip and not S.vip.rescued then
+            return "obj_rescue", S.vip.x, 5.2, S.vip.z, S.pk and S.pk.planet
+        end
+        local foe = find_nearest_alive(S.enemies, pm and pm.x or 0, pm and pm.z or 0)
+        return "obj_fight", foe and foe.x or 0.0, 10.0, foe and foe.z or -28.0, S.pk and S.pk.planet
+    end
+end
+
+function A.build_radar_csv(pm)
+    if not pm then return "" end
+    local rad = (pm.leg_yaw + pm.torso_yaw) * (math.pi / 180.0)
+    local cr, sr = math.cos(rad), math.sin(rad)
+    local range = 85.0
+    local out = {}
+    local function add_blip(tag, wx, wz)
+        local dx, dz = wx - pm.x, wz - pm.z
+        local rx = eng.math.clamp((dx * cr - dz * sr) / range, -1.0, 1.0)
+        local rz = eng.math.clamp((dx * sr + dz * cr) / range, -1.0, 1.0)
+        out[#out + 1] = string.format("%s:%.2f,%.2f", tag, rx, rz)
+    end
+    for i = 1, #(S.enemies or {}) do
+        if S.enemies[i].alive then add_blip("E", S.enemies[i].x, S.enemies[i].z) end
+    end
+    for i = 1, #(S.squad or {}) do
+        if i ~= S.career.active_crew and S.squad[i].alive then add_blip("A", S.squad[i].x, S.squad[i].z) end
+    end
+    for i = 1, #(S.beacons or {}) do
+        if not S.beacons[i].scanned then add_blip("B", S.beacons[i].x, S.beacons[i].z) end
+    end
+    if S.vip and not S.vip.rescued then add_blip("V", S.vip.x, S.vip.z) end
+    add_blip("D", 0.0, 44.0)
+    return table.concat(out, ";")
+end
+
 function init()
     eng.xr.set_mode("cockpit")
     eng.render.set_pipeline("forward")
     eng.input.set_mouse_lock(true)
 
+    S.settings = A.load_settings()
+    eng.i18n.set_lang(S.settings.lang)
+
     S.data = A.default_data()
-    eng.mod.emit("jens:init_data", S.data)
+    local mod_ok, mod_err = pcall(eng.mod.emit, "jens:init_data", S.data)
+    if not mod_ok then S.last_error = tostring(mod_err); eng.log.error("Mod hook error: " .. S.last_error) end
+    S.mod_checksum = A.calc_mod_checksum(S.data)
 
     -- Cache all GPU meshes (including 31 sculpted Atomic Bubble-Steel .obj assets), textures & synth clips ONCE
     S.meshes = {
@@ -1560,18 +2063,28 @@ function init()
         nuke   = eng.audio.synth("noise", 95, 0.85, 22),
         boom   = eng.audio.synth("noise", 130, 0.45, 34),
         chime  = eng.audio.synth("sine", 520, 0.18, 880),
-        step   = eng.audio.synth("triangle", 85, 0.10, 42),
+        step   = eng.audio.synth("triangle", 82, 0.12, 36),
+        shear  = eng.audio.synth("noise", 420, 0.22, 95),
+        alarm  = eng.audio.synth("square", 780, 0.20, 520),
+        radio  = eng.audio.synth("sine", 920, 0.08, 680),
     }
 
-    S.career = A.load_career(4242)
-    S.solar = A.generate_solar_system(S.career.system_seed, S.data)
+    local loaded_career, was_corrupt = A.load_career(4242, 1)
+    S.career = loaded_career
+    S.corrupt_notice = was_corrupt
+    S.solar = A.generate_solar_system(S.career.system_seed, S.data, (S.career.systems_cleared or 0) + 1)
     S.selected_planet = 1
     S.active_contract = nil
-    S.contract_phase = "NONE" -- NONE | BRIEFED | ACTIVE | EXTRACT | READY_PAYOUT
+    S.contract_phase = "NONE" -- NONE | BRIEFED | ACTIVE | EXTRACT | READY_PAYOUT | FAILED
     S.jumpship_at_planet = false
     S.dropship_landed = false
     S.split_count = 1
     S.ext_cam = false
+    S.ui_mode = "playing"
+    S.menu_cursor = 1
+    S.debrief = nil
+    S.fail_reason = nil
+    S.saving_t = 0.0
     S.t = 0.0
     S.sim_acc = 0.0
     S.nukes_detonated = 0
@@ -1582,6 +2095,13 @@ function init()
     S.last_ui_telemetry = ""
     S.last_ui_msg = ""
     S.prev_down = {}
+    S.prev_web_cmd = 0
+    S.active_dev = "kbm"
+    S.prev_gp_count = eng.input.gamepad_count and eng.input.gamepad_count() or 0
+    S.comms_log = {}
+    S.quick_comm_idx = 0
+    S.fire_latched = false
+    S.lobby = A.lobby_create(S.career.system_seed, S.mod_checksum)
 
     build_static_universe()
     rebuild_holomap()
@@ -1592,7 +2112,13 @@ function init()
         S.mp_srv = eng.mp.create_server(eng, {
             seed = S.career.system_seed, snapshot_hz = 20,
             on_join = function(cid, p) p.crew = ((cid - 1) % 5) + 1; p.pk = S.pk.station end,
+            on_leave = function(cid) A.lobby_disconnect(S.lobby, cid, S.t) end,
             on_input = function(cid, p, pkt)
+                if pkt.t == "hello" or pkt.t == "pick_crew" or pkt.t == "ready" or pkt.t == "chat" or pkt.t == "quick_comm" then
+                    local rep = A.lobby_handle_packet(S.lobby, cid, pkt, S.t)
+                    eng.net.send_to(cid, eng.mp.pack(rep), true)
+                    return
+                end
                 p.x = pkt.x or p.x; p.y = pkt.y or p.y; p.z = pkt.z or p.z
                 p.yaw = pkt.yaw or p.yaw; p.pk = pkt.pk or p.pk
             end,
@@ -1602,15 +2128,16 @@ function init()
         S.mp_cli = eng.mp.create_client(eng, {
             on_welcome = function(id, seed)
                 S.career.active_crew = ((id - 1) % 5) + 1
-                S.solar = A.generate_solar_system(seed, S.data)
+                S.solar = A.generate_solar_system(seed, S.data, 1)
                 rebuild_holomap()
+                eng.net.send("client", eng.mp.pack({ t = "hello", proto = A.PROTO_VERSION, checksum = S.mod_checksum }), true)
             end,
         })
         if S.mp_cli.url then S.mp_cli:connect() end
     end
 
     A.enter_stage("station")
-    say(eng.i18n.t("quips_boot"), 5.0)
+    if S.corrupt_notice then say(eng.i18n.t("quips_corrupt"), 5.5) else say(eng.i18n.t("quips_boot"), 5.0) end
     eng.camera.set(S.px, S.py, S.pz, S.pitch, S.yaw, 0.0, S.pocket)
 end
 
@@ -1645,21 +2172,145 @@ local function handle_split_toggles()
     elseif act_pressed("split_4") then S.split_count = 4; eng.camera.set_split(4, "grid4") end
 end
 
+local function read_gamepad_axes()
+    if not eng.input.player_move or not eng.input.player_look then return 0.0, 0.0, 0.0, 0.0 end
+    if eng.input.player_has_gamepad and not eng.input.player_has_gamepad(1) then return 0.0, 0.0, 0.0, 0.0 end
+    local mx, my = eng.input.player_move(1)
+    local lx, ly = eng.input.player_look(1)
+    return mx or 0.0, my or 0.0, lx or 0.0, ly or 0.0
+end
+
 local function mobile_look_delta(dt)
+    local cfg = S.settings
+    local ts = (cfg and cfg.touch_sens) or 1.0
+    local inv = (cfg and cfg.invert_y) and -1.0 or 1.0
     local lx = (ui_down("look_r") and 1.0 or 0.0) - (ui_down("look_l") and 1.0 or 0.0)
     local ly = (ui_down("look_d") and 1.0 or 0.0) - (ui_down("look_u") and 1.0 or 0.0)
     local mul = ui_down("look_fast") and 2.35 or 1.0
-    return lx * 115.0 * mul * dt, ly * 78.0 * mul * dt
+    return lx * 115.0 * mul * ts * dt, ly * 78.0 * mul * ts * inv * dt
 end
 
 local function walk_fp(dt, speed)
-    local ny, np, dx, dz = eng.camera.fps_steer(S.yaw, S.pitch, speed, dt)
+    local cfg = S.settings
+    local ms = (cfg and cfg.mouse_sens) or 1.0
+    local ny, np, dx, dz = eng.camera.fps_steer(S.yaw, S.pitch, speed, dt, 0.22 * ms)
+    local gmx, gmy, glx, gly = read_gamepad_axes()
+    local inv = (cfg and cfg.invert_y) and -1.0 or 1.0
     local myaw, mpitch = mobile_look_delta(dt)
-    S.yaw = ny - myaw
-    S.pitch = eng.math.clamp(np - mpitch, -80.0, 80.0)
+    S.yaw = ny - myaw - glx * 125.0 * dt
+    local pitch_delta = (np - S.pitch) * inv - mpitch - gly * 85.0 * inv * dt
+    S.pitch = eng.math.clamp(S.pitch + pitch_delta, -80.0, 80.0)
+    if math.abs(gmx) > 0.12 or math.abs(gmy) > 0.12 then
+        local rad = S.yaw * (math.pi / 180.0)
+        dx = dx + (gmx * math.cos(rad) + gmy * math.sin(rad)) * speed * dt
+        dz = dz + (-gmx * math.sin(rad) + gmy * math.cos(rad)) * speed * dt
+        S.active_dev = "gamepad"
+    end
     local nx, nz = eng.physics.slide_move(S.pocket, S.px, S.py - 0.85, S.pz, dx, dz, 0.40)
     S.px, S.pz = nx, nz
     eng.fun.record_position(S.fun, S.px, S.pz, 3.0)
+end
+
+-- 5-bit Web->Lua command bus over built-in p3_* slots (0 new engine actions; active when split_count < 3)
+function A.dispatch_web_cmd(cmd)
+    if cmd == 1 then
+        S.ui_mode = (S.ui_mode == "paused") and "playing" or "paused"
+        eng.input.set_mouse_lock(S.ui_mode == "playing")
+    elseif cmd == 2 or cmd == 28 then
+        S.ui_mode = "playing"
+        S.debrief = nil
+        eng.input.set_mouse_lock(true)
+    elseif cmd == 3 then
+        A.retry_contract()
+    elseif cmd == 4 then
+        A.abort_contract()
+    elseif cmd == 5 then
+        local sl = S.career.slot or 1
+        S.career = A.new_career(4242 + sl * 71, sl)
+        A.save_career(S.career, sl)
+        S.solar = A.generate_solar_system(S.career.system_seed, S.data, 1)
+        S.selected_planet = 1; S.contract_phase = "NONE"; S.active_contract = nil
+        S.jumpship_at_planet = false; S.dropship_landed = false; S.ui_mode = "playing"
+        rebuild_holomap(); A.enter_stage("station")
+        say(eng.i18n.t("quips_intro"), 6.0)
+    elseif cmd == 6 then
+        local pm = S.squad and S.squad[S.career.active_crew]
+        if pm then
+            pm.fire_mode = (pm.fire_mode == "alpha") and "chain" or "alpha"
+            emit_sfx("ui", S.sfx and S.sfx.chime)
+        end
+    elseif cmd == 7 then
+        S.settings.lang = (S.settings.lang == "en") and "de" or "en"
+        A.save_settings(S.settings); A.apply_settings_live()
+    elseif cmd == 8 then
+        local order = { action = "mercenary", mercenary = "hardcore", hardcore = "action" }
+        S.settings.difficulty = order[S.settings.difficulty] or "mercenary"
+        A.save_settings(S.settings)
+    elseif cmd == 9 then
+        S.settings.reduced_motion = not S.settings.reduced_motion
+        A.save_settings(S.settings); A.apply_settings_live()
+    elseif cmd == 10 then
+        S.settings.invert_y = not S.settings.invert_y
+        A.save_settings(S.settings)
+    elseif cmd == 11 then
+        local q = { [240] = 360, [360] = 480, [480] = 240 }
+        S.settings.pixel_height = q[S.settings.pixel_height] or 360
+        A.save_settings(S.settings); A.apply_settings_live()
+    elseif cmd == 12 then
+        local nb = S.settings.brightness + 0.15
+        S.settings.brightness = (nb > 1.46) and 0.70 or nb
+        A.save_settings(S.settings); A.apply_settings_live()
+    elseif cmd == 13 then
+        local nt = S.settings.touch_sens + 0.25
+        S.settings.touch_sens = (nt > 1.80) and 0.50 or nt
+        A.save_settings(S.settings)
+    elseif cmd == 14 then
+        local next_sl = ((S.career.slot or 1) % 3) + 1
+        S.career = A.load_career(4242 + next_sl * 71, next_sl)
+        S.solar = A.generate_solar_system(S.career.system_seed, S.data, (S.career.systems_cleared or 0) + 1)
+        S.selected_planet = 1; S.contract_phase = "NONE"; rebuild_holomap(); A.enter_stage("station")
+    elseif cmd == 15 then
+        A.reset_settings()
+    elseif cmd == 16 then S.ui_mode = (S.ui_mode == "help") and "playing" or "help"
+    elseif cmd == 17 then S.ui_mode = (S.ui_mode == "credits") and "playing" or "credits"
+    elseif cmd == 18 then S.ui_mode = (S.ui_mode == "comms") and "playing" or "comms"
+    elseif cmd == 19 then S.settings.assist_heat = not S.settings.assist_heat; A.save_settings(S.settings)
+    elseif cmd == 20 then S.settings.assist_dmg = not S.settings.assist_dmg; A.save_settings(S.settings)
+    elseif cmd == 21 then S.settings.muted = not S.settings.muted; A.save_settings(S.settings)
+    elseif cmd == 22 then local _, m = A.service_repair_and_restock(S.career, S.squad, S.data, "armor"); A.save_career(S.career); say(m, 3.8)
+    elseif cmd == 23 then local _, m = A.service_repair_and_restock(S.career, S.squad, S.data, "gyro"); A.save_career(S.career); say(m, 3.8)
+    elseif cmd == 24 then local _, m = A.service_repair_and_restock(S.career, S.squad, S.data, "nuke_rack"); A.save_career(S.career); say(m, 3.8)
+    elseif cmd == 25 then
+        S.lobby_ready = not S.lobby_ready
+        if S.mp_cli and S.mp_cli.connected then eng.net.send("client", eng.mp.pack({ t = "ready", val = S.lobby_ready }), true) end
+    elseif cmd == 26 then
+        S.settings.guided_on = not S.settings.guided_on; A.save_settings(S.settings)
+    elseif cmd == 27 then S.ui_mode = (S.ui_mode == "settings") and "playing" or "settings"
+    elseif cmd == 29 then
+        if S.ui_mode == "playing" and not (S.mp_cli and S.mp_cli.connected) then S.ui_mode = "paused" end
+    elseif cmd == 30 then
+        S.quick_comm_idx = ((S.quick_comm_idx or 0) % #QUICK_COMMS) + 1
+        local msg = S.data.crew[S.career.active_crew].callsign .. ": '" .. QUICK_COMMS[S.quick_comm_idx] .. "'"
+        say(msg, 3.5)
+        if S.mp_cli and S.mp_cli.connected then eng.net.send("client", eng.mp.pack({ t = "quick_comm", idx = S.quick_comm_idx }), true) end
+    elseif cmd == 31 then
+        S.pitch = 0.0
+        local pm = S.squad and S.squad[S.career.active_crew]
+        if pm then pm.arm_pitch = 0.0; pm.torso_yaw = 0.0 end
+    end
+end
+
+local function poll_web_cmd()
+    if S.split_count >= 3 then return end
+    local bits = (eng.input.down("p3_up") and 1 or 0)
+        + (eng.input.down("p3_down") and 2 or 0)
+        + (eng.input.down("p3_left") and 4 or 0)
+        + (eng.input.down("p3_right") and 8 or 0)
+        + (eng.input.down("p3_act") and 16 or 0)
+    if bits > 0 and bits ~= S.prev_web_cmd then
+        A.dispatch_web_cmd(bits)
+    end
+    S.prev_web_cmd = bits
 end
 
 local function zones_pct_csv(m)
@@ -1685,6 +2336,21 @@ local function emit_ui_telemetry()
     local tgt = S.enemies and S.enemies[S.target_idx]
     if tgt and not tgt.alive then tgt = nil end
     local thr_pct = pm and math.floor((THROTTLE_FRACS[pm.throttle_step] or 0) * 100) or 0
+    local obj_key = A.get_current_objective()
+    local cfg = S.settings or A.default_settings()
+    local settings_csv = table.concat({
+        cfg.lang, cfg.difficulty, tostring(cfg.pixel_height), string.format("%.2f", cfg.brightness),
+        cfg.reduced_motion and "1" or "0", cfg.invert_y and "1" or "0", string.format("%.2f", cfg.touch_sens),
+        cfg.assist_heat and "1" or "0", cfg.assist_dmg and "1" or "0", cfg.muted and "1" or "0", tostring(S.career.slot or 1),
+    }, ",")
+    local deb_csv = ""
+    if S.debrief then
+        deb_csv = table.concat({
+            tostring(S.debrief.gross), tostring(S.debrief.fine), tostring(S.debrief.net),
+            tostring(S.debrief.kills), tostring(S.debrief.limbs), tostring(S.debrief.nukes),
+            S.debrief.system_cleared and "1" or "0",
+        }, ",")
+    end
     local fields = {
         S.stage,
         crew.callsign,
@@ -1715,6 +2381,28 @@ local function emit_ui_telemetry()
         S.last_ui_telemetry = payload
         eng.log.info("@JENS_UI|" .. payload)
     end
+    -- Separate <256B packets for Phase 3 telemetry (eng_log_entry_t.message is 256 bytes)
+    local payload2 = table.concat({
+        zones_pct_csv(pm),
+        obj_key or "obj_accept",
+        S.ui_mode or "playing",
+        pm and pm.fire_mode or "alpha",
+        (S.saving_t or 0) > 0 and "1" or "0",
+        settings_csv,
+        deb_csv,
+        S.fail_reason or "",
+        S.active_dev or "kbm",
+        clean_pipe(S.career.commendations or ""),
+    }, "|")
+    if payload2 ~= S.last_ui_telemetry2 then
+        S.last_ui_telemetry2 = payload2
+        eng.log.info("@JENS_UI2|" .. payload2)
+    end
+    local radar = (S.stage == "mech_cockpit" or S.stage == "planet_eva") and A.build_radar_csv(pm) or ""
+    if radar ~= S.last_ui_radar then
+        S.last_ui_radar = radar
+        eng.log.info("@JENS_RADAR|" .. radar)
+    end
     local msg = (S.comms_t > 0.0 and S.comms_msg) and clean_pipe(S.comms_msg) or clean_pipe(S.prompt)
     if msg ~= S.last_ui_msg then
         S.last_ui_msg = msg
@@ -1724,8 +2412,8 @@ end
 
 function update(dt)
     S.t = S.t + dt
-    S.stage_t = S.stage_t + dt
     if S.comms_t > 0.0 then S.comms_t = math.max(0.0, S.comms_t - dt) end
+    if (S.saving_t or 0.0) > 0.0 then S.saving_t = math.max(0.0, S.saving_t - dt) end
     S.prompt = ""
     S.act_pri = ""
     S.act_sub = ""
@@ -1734,6 +2422,56 @@ function update(dt)
     if S.mp_cli then
         S.mp_cli:step(dt, { x = S.px, y = S.py, z = S.pz, yaw = S.yaw, pk = S.pocket })
     end
+
+    -- Track active input device & auto-pause single-player on active gamepad disconnect
+    if eng.xr and eng.xr.is_active and eng.xr.is_active() then
+        S.active_dev = "xr"
+    elseif ui_down("deck_active") then
+        S.active_dev = "touch"
+    end
+    if eng.input.gamepad_count then
+        local gpc = eng.input.gamepad_count()
+        if S.prev_gp_count > 0 and gpc == 0 and S.ui_mode == "playing" and not (S.mp_cli and S.mp_cli.connected) then
+            S.ui_mode = "paused"
+            say(eng.i18n.t("quips_gp_disc"), 5.0)
+        end
+        S.prev_gp_count = gpc
+    end
+
+    poll_web_cmd()
+    if act_pressed("_unlock_mouse") and not ui_down("deck_active") then
+        S.ui_mode = (S.ui_mode == "playing") and "paused" or "playing"
+    end
+
+    if ui_pressed("demo_combat") then
+        S.ui_mode = "playing"
+        S.selected_planet = 1; S.career.active_crew = 2; S.dropship_landed = true
+        A.build_planet_surface(S.solar.planets[1]); A.enter_stage("mech_cockpit")
+        local dm = S.squad[2]; dm.startup_stage = 3; dm.x, dm.z, dm.torso_yaw = -14.0, 18.0, 14.0
+        dm.throttle_step = 2; dm.heat = 18.0; S.target_zone_idx = 6
+        A.apply_zone_damage(S.enemies[1], "LA", 90.0); A.apply_zone_damage(S.enemies[1], "RA", 20.0)
+        A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet)
+        A.fire_mech_nuke(dm, -8.0, -18.0, S.pk.planet); dm.nuke_cd = 0.0; A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
+    end
+
+    -- Non-playing overlay modes (Pause / Failure / Debrief / Settings / Help / Credits / Comms)
+    if S.ui_mode ~= "playing" then
+        if act_pressed("up") then S.menu_cursor = math.max(1, (S.menu_cursor or 1) - 1) end
+        if act_pressed("down") then S.menu_cursor = math.min(5, (S.menu_cursor or 1) + 1) end
+        if S.ui_mode == "failed" then
+            if act_pressed("interact") or act_pressed("fire") then A.retry_contract()
+            elseif act_pressed("jump") then A.abort_contract() end
+        elseif S.ui_mode == "debrief" then
+            if act_pressed("interact") or act_pressed("fire") or act_pressed("jump") then S.ui_mode = "playing"; S.debrief = nil end
+        elseif S.ui_mode == "paused" then
+            if act_pressed("interact") or act_pressed("fire") then S.ui_mode = "playing"; eng.input.set_mouse_lock(true) end
+        end
+        emit_ui_telemetry()
+        sync_prev_down()
+        return
+    end
+
+    S.stage_t = S.stage_t + dt
     handle_split_toggles()
 
     -- Animate orbital debris, Rusty Reactor ceiling fans, Jumpship brass orrery, beams & warheads!
@@ -1760,16 +2498,6 @@ function update(dt)
     local sub_btn = nuke_btn
     local cam_btn = act_pressed("toggle_cam")
 
-    if ui_pressed("demo_combat") then
-        S.selected_planet = 1; S.career.active_crew = 2; S.dropship_landed = true
-        A.build_planet_surface(S.solar.planets[1]); A.enter_stage("mech_cockpit")
-        local dm = S.squad[2]; dm.startup_stage = 3; dm.x, dm.z, dm.torso_yaw = -14.0, 18.0, 14.0
-        dm.throttle_step = 2; dm.heat = 18.0; S.target_zone_idx = 6
-        A.apply_zone_damage(S.enemies[1], "LA", 90.0); A.apply_zone_damage(S.enemies[1], "RA", 20.0)
-        A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet)
-        A.fire_mech_nuke(dm, -8.0, -18.0, S.pk.planet); dm.nuke_cd = 0.0; A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
-    end
-
     if S.stage == "station" then
         walk_fp(dt, 5.5)
         if tab then
@@ -1783,11 +2511,26 @@ function update(dt)
                 S.act_pri = "COLLECT PAYOUT"
                 if use then
                     local net, fine = A.settle_payout(S.career, pl.contract.payout, S.collateral_cbills)
+                    local all_done = true
+                    for pi = 1, #S.solar.planets do
+                        if not S.solar.planets[pi].contract.done then all_done = false; break end
+                    end
+                    S.debrief = {
+                        gross = pl.contract.payout, fine = fine, net = net,
+                        kills = S.mission_stats and S.mission_stats.kills or 0,
+                        limbs = S.mission_stats and S.mission_stats.limbs or 0,
+                        nukes = S.mission_stats and S.mission_stats.nukes or 0,
+                        system_cleared = all_done,
+                    }
                     A.save_career(S.career)
                     S.contract_phase = "NONE"
                     S.active_contract = nil
-                    eng.audio.play(S.sfx.chime, 0, 1.5, -5.8, S.pk.station)
-                    say("Paid " .. net .. " C-Bills (Crater Fine: -" .. fine .. ")! " .. eng.i18n.t("quips_payout"), 5.5)
+                    emit_sfx("payout", S.sfx and S.sfx.chime, 0, 1.5, -5.8, S.pk.station)
+                    if all_done then
+                        say(eng.i18n.t("quips_sys_clear"), 6.0)
+                    else
+                        say("Paid " .. A.format_num(net, S.settings.lang) .. " C-Bills (Crater Fine: -" .. A.format_num(fine, S.settings.lang) .. ")! " .. eng.i18n.t("quips_payout"), 5.5)
+                    end
                 end
             else
                 S.prompt = "[E] Accept Contract: " .. pl.contract.title .. " | [Space] Next Planet"
@@ -1797,7 +2540,7 @@ function update(dt)
                 if use then
                     S.active_contract = pl.contract
                     S.contract_phase = "BRIEFED"
-                    eng.audio.play(S.sfx.chime, 0, 1.5, -5.8, S.pk.station)
+                    emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, -5.8, S.pk.station)
                     say(eng.i18n.t("quips_contract"), 4.5)
                 end
             end
@@ -1812,7 +2555,8 @@ function update(dt)
             elseif sub_btn then
                 S.career.system_seed = S.career.system_seed + 137
                 S.career.systems_cleared = S.career.systems_cleared + 1
-                S.solar = A.generate_solar_system(S.career.system_seed, S.data)
+                A.check_commendations(S.career)
+                S.solar = A.generate_solar_system(S.career.system_seed, S.data, S.career.systems_cleared + 1)
                 S.selected_planet = 1
                 rebuild_holomap()
                 A.save_career(S.career)
@@ -1840,12 +2584,14 @@ function update(dt)
 
     elseif S.stage == "shuttle_fly" then
         local mdx, mdy = eng.input.mouse_delta()
+        local gmx, _, glx, gly = read_gamepad_axes()
+        local inv = (S.settings and S.settings.invert_y) and -1.0 or 1.0
         local myaw, mpitch = mobile_look_delta(dt)
-        S.yaw = eng.math.clamp(S.yaw - mdx * 0.14 - myaw * 0.65, -32.0, 32.0)
-        S.pitch = eng.math.clamp(S.pitch - mdy * 0.14 - mpitch * 0.65, -20.0, 20.0)
+        S.yaw = eng.math.clamp(S.yaw - mdx * 0.14 - myaw * 0.65 - glx * 45.0 * dt, -32.0, 32.0)
+        S.pitch = eng.math.clamp(S.pitch - mdy * 0.14 * inv - mpitch * 0.65 - gly * 35.0 * inv * dt, -20.0, 20.0)
         local fwd = eng.input.down("up") and 1.0 or (eng.input.down("down") and -0.4 or 0.45)
         if eng.input.down("jump") then fwd = 1.35 end
-        local turn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0)
+        local turn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0) + gmx
         local to_js = (S.shuttle_dock == "station")
         S.shuttle.yaw_deg = to_js and (turn * -18.0) or (180.0 + turn * -18.0)
         S.shuttle:set_helm_input(fwd, turn * 0.25)
@@ -1858,7 +2604,7 @@ function update(dt)
             S.shuttle.pos_z = to_js and -20.0 or 78.0
             S.shuttle:set_helm_input(0.0, 0.0)
             S.shuttle:step(0.016)
-            eng.audio.play(S.sfx.chime, 0, 1.5, 0, S.pk.shuttle)
+            emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pk.shuttle)
             A.enter_stage("shuttle_walk")
             say("Shuttle docked at " .. ((S.shuttle_dock == "jumpship") and "CoreUnit Jumpship!" or "Space Station!"), 3.5)
         end
@@ -1874,7 +2620,7 @@ function update(dt)
             if use then
                 S.jumpship_at_planet = not S.jumpship_at_planet
                 if S.jumpship_at_planet then A.build_planet_surface(pl) end
-                eng.audio.play(S.sfx.boom, 0, 2.0, -4.5, S.pk.jumpship)
+                emit_sfx("boom", S.sfx and S.sfx.boom, 0, 2.0, -4.5, S.pk.jumpship)
                 say(S.jumpship_at_planet and (eng.i18n.t("quips_jump") .. " -> " .. pl.name) or "Hyper-Jumped back to Space Station orbit!", 4.5)
             end
         elseif eng.math.dist3(S.px, 0, S.pz, 7.0, 0, -4.5) < 3.4 then
@@ -1909,7 +2655,8 @@ function update(dt)
             for i = 1, #S.gantry_spots do
                 local gs = S.gantry_spots[i]
                 if eng.math.dist3(S.px, 0, S.pz, gs.x, 0, gs.z) < 2.8 then
-                    S.prompt = "[E] Climb Gantry into " .. gs.callsign .. " (" .. S.data.crew[i].chassis .. ")"
+                    local cr = S.data.crew[i]
+                    S.prompt = "[E] Climb Gantry into " .. gs.callsign .. " (" .. cr.chassis .. " | GRP1:Arms GRP2:Nukes)"
                     S.act_pri = "CLIMB INTO " .. gs.callsign
                     if use then
                         S.career.active_crew = i
@@ -1942,7 +2689,7 @@ function update(dt)
         if (descending and ny <= 0.1) or ((not descending) and ny >= 31.8) or (use and S.stage_t > 0.6) then
             S.dropship_landed = descending
             eng.scene.set_pos(S.dropship.entity, 0.0, descending and 0.0 or 32.0, 56.0)
-            eng.audio.play(S.sfx.boom, 0, 2.0, 56.0, S.pk.planet)
+            emit_sfx("boom", S.sfx and S.sfx.boom, 0, 2.0, 56.0, S.pk.planet)
             if not descending and S.contract_phase == "EXTRACT" then S.contract_phase = "READY_PAYOUT" end
             A.enter_stage("dropship_walk")
             say(descending and "Touchdown! Ramp lowered — climb into your Mech gantry!" or "Docked in Jumpship! Walk aft to Jumpship Bridge!", 4.5)
@@ -1958,7 +2705,7 @@ function update(dt)
             S.act_pri = sw_labels[pm.startup_stage + 1]
             if use then
                 pm.startup_stage = pm.startup_stage + 1
-                eng.audio.play(S.sfx.chime, 0, 1.5, 0, S.pk.cockpit)
+                emit_sfx("startup", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pk.cockpit)
                 local sk = { "quips_startup_1", "quips_startup_2", "quips_startup_3" }
                 say(eng.i18n.t(sk[pm.startup_stage]), 3.0)
             end
@@ -1970,9 +2717,13 @@ function update(dt)
             if ui_pressed("th_2")  then pm.throttle_step = 2 end
             if ui_pressed("th_3")  then pm.throttle_step = 3 end
 
+            local cfg = S.settings
+            local ms = (cfg and cfg.mouse_sens) or 1.0
+            local inv = (cfg and cfg.invert_y) and -1.0 or 1.0
             local mdx, mdy = eng.input.mouse_delta()
+            local gmx, _, glx, gly = read_gamepad_axes()
             local myaw, mpitch = mobile_look_delta(dt)
-            local lturn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0)
+            local lturn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0) + gmx
             local center_t = false
             if ui_pressed("align") then
                 pm.torso_yaw = 0.0
@@ -1990,14 +2741,26 @@ function update(dt)
             A.step_mech_sim(pm, dt, {
                 throttle_up = act_pressed("up"),
                 throttle_down = act_pressed("down"),
-                leg_turn = lturn,
-                torso_dyaw = -mdx * 0.22 - myaw,
-                arm_dpitch = -mdy * 0.16 - mpitch,
+                leg_turn = eng.math.clamp(lturn, -1.0, 1.0),
+                torso_dyaw = -mdx * 0.22 * ms - myaw - glx * 115.0 * dt,
+                arm_dpitch = -mdy * 0.16 * ms * inv - mpitch - gly * 75.0 * inv * dt,
                 center_torso = center_t,
                 pocket = S.pk.planet,
             }, pl.biome.heat_mod, wen and wy > -0.4)
-            if pm.shutdown_t > 0.0 and prev_sh <= 0.0 then say(eng.i18n.t("quips_shutdown"), 3.5) end
-            if pm.heat >= 85.0 and pm.heat < 88.0 then say(eng.i18n.t("quips_heat_warn"), 3.0) end
+            -- Heavy bipedal footstep audio/haptic thud on gait half-cycles!
+            local step_half = math.floor(pm.step_phase / math.pi)
+            if step_half ~= (pm.last_step_half or 0) and math.abs(pm.speed) > 1.0 then
+                pm.last_step_half = step_half
+                emit_sfx("step", S.sfx and S.sfx.step, pm.x, 0.5, pm.z, S.pk.planet)
+            end
+            if pm.shutdown_t > 0.0 and prev_sh <= 0.0 then
+                emit_sfx("alarm", S.sfx and S.sfx.alarm, 0, 1.5, 0, S.pk.cockpit)
+                say(eng.i18n.t("quips_shutdown"), 3.5)
+            end
+            if pm.heat >= 85.0 and pm.heat < 88.0 then
+                emit_sfx("heat", S.sfx and S.sfx.alarm, 0, 1.5, 0, S.pk.cockpit)
+                say(eng.i18n.t("quips_heat_warn"), 3.0)
+            end
             sync_mech_visual(pm)
             eng.portal.sync_kinematics(dt)
             eng.fun.record_position(S.fun, pm.x, pm.z, 6.0)
@@ -2030,8 +2793,10 @@ function update(dt)
                 for i = 1, #S.enemies do if S.enemies[i] == tgt then S.target_idx = i end end
             end
 
-            -- Weapons (continuous hold or tap!) & J.E.N.S. Tactical Mini-Nuke
-            if fire or eng.input.down("fire") then
+            -- Weapons (continuous hold or toggle-fire accessibility!) & J.E.N.S. Tactical Mini-Nuke
+            if cfg and cfg.hold_fire_toggle and fire then S.fire_latched = not S.fire_latched end
+            local want_fire = (cfg and cfg.hold_fire_toggle) and S.fire_latched or (fire or eng.input.down("fire"))
+            if want_fire then
                 if pm.spec.perk == "medic" and not tgt then
                     if pm.fire_cd <= 0.0 then
                         pm.fire_cd = S.data.weapons.nano_weld.cooldown
@@ -2096,7 +2861,9 @@ function update(dt)
         end
     end
 
-    -- Camera placement (Cockpit pocket OR Exterior 3rd-person callsign inspection cam OR 1st-person on foot!)
+    -- Camera placement (Cockpit pocket OR Exterior 3rd-person OR 1st-person; WebXR/Reduced-Motion zeroes gait bob!)
+    local vr_on = eng.xr and eng.xr.is_active and eng.xr.is_active()
+    local bob_mul = (vr_on or (S.settings and S.settings.reduced_motion)) and 0.0 or ((S.settings and S.settings.head_bob) or 1.0)
     if S.stage == "mech_cockpit" and S.ext_cam then
         local pm = S.squad[S.career.active_crew]
         eng.scene.set_pos(S.cp_win_ext, 0.0, -80.0, 0.0)
@@ -2107,7 +2874,7 @@ function update(dt)
     elseif S.stage == "mech_cockpit" then
         local pm = S.squad[S.career.active_crew]
         eng.scene.set_pos(S.cp_win_ext, 0.0, 2.8, -1.75)
-        local sway_y = math.sin(pm.step_phase) * 0.05 * math.min(1.0, math.abs(pm.speed) / 5.0)
+        local sway_y = math.sin(pm.step_phase) * 0.05 * math.min(1.0, math.abs(pm.speed) / 5.0) * bob_mul
         eng.camera.set(S.px, S.py + sway_y, S.pz, pm.arm_pitch * 0.45, 0.0, sway_y * 18.0, S.pk.cockpit)
     else
         eng.scene.set_pos(S.cp_win_ext, 0.0, -80.0, 0.0)
@@ -2138,7 +2905,12 @@ local function zone_str(m)
 end
 
 function draw()
-    -- 3D Billboard Sprites (target lock diamonds, VIP beacons, explosions — always y >= 1.5m!)
+    -- 3D World-Space Objective Waypoint & Combat Sprites (always y >= 1.5m!)
+    local obj_key, wx, wy, wz, wpk = A.get_current_objective()
+    if wpk and wpk == S.pocket and S.stage ~= "mech_cockpit" and S.texs and S.texs.sp_vip then
+        local pulse = 0.85 + 0.25 * math.sin(S.t * 4.5)
+        eng.render.draw_sprite(wx, wy + 0.35 * pulse, wz, 0.9 * pulse, 0.9 * pulse, S.texs.sp_vip, 1.0, 0.82, 0.25, wpk, false)
+    end
     if S.stage == "mech_cockpit" or S.stage == "planet_eva" or S.stage == "dropship_fly" then
         local tgt = S.enemies[S.target_idx]
         if tgt and tgt.alive then
@@ -2156,33 +2928,45 @@ function draw()
 
     if ui_down("deck_active") then return end
 
+    local cfg = S.settings or A.default_settings()
+    local sc = cfg.hud_scale or 1.0
     local crew = S.data.crew[S.career.active_crew]
     local pl = S.solar.planets[S.selected_planet]
-    eng.ui.label(16, 14, eng.i18n.t("title") .. " | " .. crew.callsign .. " (" .. crew.name .. ") | " .. S.career.cbills .. " C-Bills", 0.92, { 1.0, 0.88, 0.35, 1.0 })
-    eng.ui.label(16, 36, "SYSTEM: " .. S.solar.name .. " (" .. #S.solar.planets .. " worlds) | WORLD: " .. pl.name .. " [" .. pl.biome.label .. "] | CONTRACT: " .. S.contract_phase, 0.80, { 0.72, 0.92, 1.0, 1.0 })
+    eng.ui.label(16, 14, eng.i18n.t("title") .. " v" .. A.VERSION .. " | " .. crew.callsign .. " (" .. crew.name .. ") | " .. A.format_num(S.career.cbills, cfg.lang) .. " C-Bills", 0.88 * sc, { 1.0, 0.88, 0.35, 1.0 })
+    eng.ui.label(16, 36, "SYSTEM: " .. S.solar.name .. " | WORLD: " .. pl.name .. " [" .. pl.biome.label .. "] | OBJ: " .. eng.i18n.t(obj_key), 0.78 * sc, { 0.72, 0.92, 1.0, 1.0 })
 
     if S.stage == "mech_cockpit" then
         local pm = S.squad[S.career.active_crew]
         local thr_pct = math.floor((THROTTLE_FRACS[pm.throttle_step] or 0) * 100)
         local cool_tag = pm.in_water and " [WATER 3x COOL]" or ""
         local ov_tag = pm.override and " [OVERRIDE!]" or (pm.shutdown_t > 0 and " [SHUTDOWN]" or "")
-        eng.ui.label(16, 60, "MECH: " .. pm.spec.chassis .. " | THROTTLE: " .. thr_pct .. "% | LEGS: " .. math.floor(pm.leg_yaw) .. "deg | TORSO: " .. math.floor(pm.torso_yaw) .. "deg", 0.84, { 0.45, 1.0, 0.62, 1.0 })
-        eng.ui.label(16, 82, "HEAT: " .. math.floor(pm.heat) .. "% | J.E.N.S. MINI-NUKES: " .. pm.nukes .. " | COLLATERAL: " .. S.collateral_cbills .. " C-Bills" .. cool_tag .. ov_tag, 0.82, { 1.0, 0.56, 0.28, 1.0 })
-        eng.ui.label(16, 104, "SELF  [" .. zone_str(pm) .. "]", 0.76, { 0.78, 0.95, 0.84, 1.0 })
+        eng.ui.label(16, 60, "MECH: " .. pm.spec.chassis .. " [" .. string.upper(pm.fire_mode or "alpha") .. "] | THROTTLE: " .. thr_pct .. "% | LEGS: " .. math.floor(pm.leg_yaw) .. "deg | TORSO: " .. math.floor(pm.torso_yaw) .. "deg", 0.82 * sc, { 0.45, 1.0, 0.62, 1.0 })
+        eng.ui.label(16, 82, "HEAT: " .. math.floor(pm.heat) .. "% | NUKES: " .. pm.nukes .. " | COLLATERAL: " .. A.format_num(S.collateral_cbills, cfg.lang) .. " C-B" .. cool_tag .. ov_tag, 0.80 * sc, { 1.0, 0.56, 0.28, 1.0 })
+        eng.ui.label(16, 104, "SELF  [" .. zone_str(pm) .. "]", 0.74 * sc, { 0.78, 0.95, 0.84, 1.0 })
         local tgt = S.enemies[S.target_idx]
         if tgt and tgt.alive then
-            eng.ui.label(16, 124, "LOCK [" .. tgt.callsign .. " > " .. ZONES[S.target_zone_idx] .. "] [" .. zone_str(tgt) .. "]", 0.76, { 1.0, 0.46, 0.42, 1.0 })
+            eng.ui.label(16, 124, "LOCK [" .. tgt.callsign .. " > " .. ZONES[S.target_zone_idx] .. "] [" .. zone_str(tgt) .. "]", 0.74 * sc, { 1.0, 0.46, 0.42, 1.0 })
         end
     else
         local pkey = "phase_" .. ((S.stage == "shuttle_walk" or S.stage == "shuttle_fly") and "shuttle"
             or ((S.stage == "dropship_walk" or S.stage == "dropship_fly") and "dropship" or S.stage))
-        eng.ui.label(16, 60, "LOC: " .. eng.i18n.t(pkey) .. " | ACTIVE JOB: " .. (S.active_contract and S.active_contract.title or "Speak to Contact"), 0.82, { 0.65, 1.0, 0.78, 1.0 })
+        eng.ui.label(16, 60, "LOC: " .. eng.i18n.t(pkey) .. " | ACTIVE JOB: " .. (S.active_contract and S.active_contract.title or eng.i18n.t("obj_accept")), 0.80 * sc, { 0.65, 1.0, 0.78, 1.0 })
     end
 
+    if (S.saving_t or 0) > 0 then
+        eng.ui.label(16, 206, eng.i18n.t("hud_saving"), 0.78 * sc, { 0.42, 1.0, 0.75, 1.0 })
+    end
     if S.prompt ~= "" then
-        eng.ui.label(16, 152, ">> " .. S.prompt, 0.88, { 1.0, 0.96, 0.45, 1.0 })
+        eng.ui.label(16, 152, ">> " .. S.prompt, 0.86 * sc, { 1.0, 0.96, 0.45, 1.0 })
     end
     if S.comms_t > 0.0 and S.comms_msg then
-        eng.ui.label(16, 178, S.comms_msg, 0.80, { 0.96, 0.84, 0.98, 1.0 })
+        eng.ui.label(16, 178, S.comms_msg, 0.78 * sc, { 0.96, 0.84, 0.98, 1.0 })
+    end
+    if S.ui_mode == "paused" then
+        eng.ui.label(120, 240, "=== " .. eng.i18n.t("menu_paused") .. " === [E/Enter] " .. eng.i18n.t("menu_resume") .. " | [ESC] Toggle", 0.95 * sc, { 1.0, 0.86, 0.25, 1.0 })
+    elseif S.ui_mode == "failed" then
+        eng.ui.label(120, 240, "=== " .. eng.i18n.t("menu_failed") .. " === [E/Enter] " .. eng.i18n.t("menu_retry") .. " | [Space] " .. eng.i18n.t("menu_abort"), 0.92 * sc, { 1.0, 0.35, 0.30, 1.0 })
+    elseif S.ui_mode == "credits" then
+        eng.ui.label(40, 240, eng.i18n.t("cred_body"), 0.74 * sc, { 0.82, 0.94, 1.0, 1.0 })
     end
 end

@@ -23,25 +23,26 @@
 - **Classic MechWarrior Feel**: Decoupled **Leg Heading (`A/D`)**, **Stepped Throttle (`W/S`: `-33% / 0% / +33% / +66% / +100%`)**, independent **Upper-Torso Twist & Arm Pitch (`Mouse` / Touch Drag / WebXR)**, **8-Zone Limb Targeting (`HD/CT/LT/RT/LA/RA/LL/RL`)** with 6-DOF severed weapon arms, **Reactor Heat & Override** (3x cooling when standing knee-deep in **Gerstner Ocean Water**), and **J.E.N.S. Tactical Mini-Nukes** fracturing destructible 3D voxel cities with **Planck blackbody fireballs & soot smoke**.
 - **Procedural 5–10 Planet Solar Systems (`eng.gen.*`)**: Every system seed generates 5–10 themed worlds including **Desert Planet**, **Horror Moon**, **Water Planet**, **Neon Voxel Megacity**, **Volcanic Foundry**, **Glacial Tundra**, **Acid Swamp**, and **Scrapyard Moon** with **Fight**, **Patrol**, and **Rescue** contracts.
 - **"Atomic Bubble-Steel" Shady Retro-Industrial 3D Style (`360p` Lens)**: Moody single-source practical lighting — **"The Rusty Reactor" Space Station Bar** is lit by colorful behind-the-bar neon tubes, backlit glowing bottles, and warm downward pendant spotlights over the Fixer's table and diner booths (curved mahogany & chrome bar counter, swivel barstools, rotating ceiling fans & iris airlock), **5 distinct sculpted rounded CoreUnit mech chassis** (`XRAY` knight, `C6P` siege egg with dorsal warheads, `DRDOOM` digitigrade sprinter, `BLOODMAKER` cryo-coil foundry walker, `FOENX` rescue capsule), curved 1st-person cockpit with moving throttle lever & hinged glass nuke cover, 3D weapon beams, and ballistic arcing Mini-Nukes!
-- **Cross-Platform, "J.E.N.S. Pocket Deck" Mobile UI & Multiplayer**: Windows, Linux, macOS, Browser (Emscripten WebGL2), **Mobile Landscape & Portrait** (context-morphing 4-mode bakelite & phosphor-CRT touch deck with WASM-safe dual-stick turning and real-browser Chrome CDP UI tests), and **WebXR VR**, supporting **1–5P Online Co-op** (`ws://`/`wss://`), **1–4P Local Split-Screen**, and AI CoreUnit wingmen.
+- **Cross-Platform, "J.E.N.S. Pocket Deck" Mobile UI, Menus, Accessibility & Multiplayer**: Windows, Linux, macOS, Browser (Emscripten WebGL2), **Mobile Landscape & Portrait** (context-morphing 4-mode bakelite & phosphor-CRT touch deck with WASM-safe dual-stick turning, 360° Tactical Radar, Own-Mech 8-zone armor, Alpha/Chain fire toggle, left-handed deck mirror, and real-browser Chrome CDP UI tests), **SDL3 Gamepad**, and **WebXR VR**. Includes full **Main/Pause/Settings/Debrief/Failure/Co-op Lobby/Comms Log/Credits** modals, **3 persistent career slots** (with corrupt-save recovery), **4 refit upgrade tracks** (`Heatsinks`, `Armor`, `Gyro`, `Nuke Rack`), **6 parody Commendations**, **Action / Mercenary / Hardcore** difficulties + assists, live **English / German (`EN`/`DE`)** localization, **Reduced Motion & Colorblind presets**, WebAudio + haptics, **1–5P Online Co-op** (`ws://`/`wss://`, mod checksum validation, quick-comms & AI disconnect takeover), and **1–4P Local Split-Screen**.
 - **Unbaked Moddable Architecture**: Core engine in C11 (`engine/`), all Lua scripts (`game/scripts/main.lua`), `.obj` meshes (`game/assets/meshes/`), PNG trim textures (`game/assets/textures/`), locales (`game/locales/`), and mods (`mods/big_bada_boom/mod.lua`) live as plain files beside the binary.
 
 ---
 
 ## Controls
 
-| Action | Desktop (KB + Mouse) | Mobile ("J.E.N.S. Pocket Deck") |
+| Action | Desktop (KB + Mouse / Gamepad) | Mobile ("J.E.N.S. Pocket Deck") |
 | :--- | :--- | :--- |
-| Walk + Strafe / Mech Stepped Throttle & Leg Rudder | `W` `A` `S` `D` / Arrows | Analog `WALK` Gimbal / 5-Notch `THRTL` Rail + `◄ LEGS ►` |
-| Look / Mech Upper-Torso Twist & Arms | `Mouse` (Click to lock, `ESC` unlock) | Swipe anywhere on 3D view, drag `LOOK` pad (On-Foot), or hold `◄ AIM ►` (Mech) |
-| Fire Weapons | `Left Click` / `Enter` | Circular `FIRE` Trigger |
+| Walk + Strafe / Mech Stepped Throttle & Leg Rudder | `W` `A` `S` `D` / Left Stick | Analog `WALK` Gimbal / 5-Notch `THRTL` Rail + `◄ LEGS ►` |
+| Look / Mech Upper-Torso Twist & Arms | `Mouse` / Right Stick | Swipe anywhere on 3D view, drag `LOOK` pad (On-Foot), or hold `◄ AIM ►` (Mech) |
+| Fire Weapons (Alpha / Chain Mode) | `Left Click` / `Enter` / `RT` | Circular `FIRE` Trigger + `ALP/CHN` Toggle |
 | J.E.N.S. Tactical Mini-Nuke / Thruster Boost | `Space` | 2-Tap Flip-Cover `☢ NUKE` / `AFTERBURNER` |
-| Context Action / 3-Switch Mech Ignition | `E` | Dynamic Backlit Action Button / `1-2-3` Ignition Switches |
+| Context Action / 3-Switch Mech Ignition | `E` / Gamepad `A` | Dynamic Backlit Action Button / `1-2-3` Ignition Switches |
 | Heat Override / Exit Mech (EVA) | `E` (when hot / stopped) | Independent `OVR` & `EVA` Buttons |
-| Lock Enemy Limb (`HD/CT/LT/RT/LA/RA/LL/RL`) / Pilot | `Tab` | Tappable 8-Zone Phosphor Paper-Doll + `NEXT` / `PILOT ↻` |
+| Lock Enemy Limb (`HD/CT/LT/RT/LA/RA/LL/RL`) / Pilot | `Tab` / `LB`/`RB` | Tappable 8-Zone Phosphor Paper-Doll + `NEXT` / `PILOT ↻` |
 | Align Torso to Legs / `1P/3P` Camera | `C` | `ALIGN TORSO` + Top Visor `1P/3P CAM` |
+| Pause / Settings / Language (`EN`/`DE`) / Credits | `ESC` | Top Visor `⏸` Pause + `⋯` Utility Drawer |
 | Toggle Split-Screen (`1P / 2P / 4P`) | `V` / `1` `2` `4` | — |
-| Co-op / WebXR VR / Screenshot / Video Rec / Help | `H` / `F1` / `F12` | Top Visor `⋯` Utility Drawer |
+| Co-op Lobby / WebXR VR / Screenshot / Video Rec / Help | `H` / `F1` / `F12` | Top Visor `⋯` Utility Drawer |
 
 ---
 

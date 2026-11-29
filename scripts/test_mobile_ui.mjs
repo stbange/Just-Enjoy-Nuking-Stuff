@@ -36,7 +36,7 @@ async function launchChrome(chromePath) {
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
     '--enable-webgl', '--ignore-gpu-blocklist',
     'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
 
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = '';
@@ -202,6 +202,7 @@ async function runPortraitBarTests(cdp, baseUrl) {
   await cdp.setViewport(390, 844, true);
   await cdp.goto(`${baseUrl}/index.html?touch=1`);
   await cdp.waitFor(`window._jensState && window._jensState.stage === 'station'`, 25000, 'station boot');
+  await cdp.waitFrames(1);
 
   // 1. Layout & zero-overlap checks in Portrait Mode 1
   const topR = await cdp.getRect('#topbar');
@@ -241,14 +242,44 @@ async function runPortraitBarTests(cdp, baseUrl) {
   const s4 = await cdp.evalJS('window._jensState');
   assert(s4.callsign !== s3.callsign, `PILOT button switched crew (${s3.callsign} -> ${s4.callsign})`);
 
-  // 6. Utility Drawer opens & closes cleanly
+  // 6. Utility Drawer + Credits modal (MIT & CC BY 4.0)
   const drwBtn = await cdp.getRect('#btn-drawer');
   await cdp.hitTap(drwBtn.cx, drwBtn.cy, 0, true);
   assert(await cdp.evalJS(`document.getElementById('util-drawer').classList.contains('open')`), 'Drawer opened');
-  await cdp.hitTap(drwBtn.cx, drwBtn.cy, 0, true);
-  assert(await cdp.evalJS(`!document.getElementById('util-drawer').classList.contains('open')`), 'Drawer closed');
+  const credBtn = await cdp.getRect('#btn-credits');
+  await cdp.hitTap(credBtn.cx, credBtn.cy, 0, true);
+  const credTxt = await cdp.evalJS(`document.getElementById('modal-credits').textContent`);
+  assert(credTxt.includes('MIT') && credTxt.includes('CC BY 4.0'), 'Credits modal shows MIT & CC BY 4.0');
+  await cdp.evalJS(`document.querySelector('#modal-credits .modal-close').click()`);
 
-  console.log(`[UI PASS] Mobile Portrait Bar (390x844): drag-turn (${s0.yaw}->${s1.yaw}deg), LOOK-pad (${s1.yaw}->${s2.yaw}deg), WALK (${moved.toFixed(1)}m), PILOT (${s3.callsign}->${s4.callsign}), Drawer`);
+  // 7. Pause -> Settings -> German (de) zero-overlap, Left-Handed Deck & Colorblind preset -> Reset -> Resume
+  const pauseBtn = await cdp.getRect('#btn-pause');
+  await cdp.hitTap(pauseBtn.cx, pauseBtn.cy, 0, true);
+  await cdp.waitFor(`window._jensState.uiMode === 'paused'`, 6000, 'Lua paused via 5-bit web cmd');
+  await cdp.evalJS(`document.getElementById('pm-settings').click()`);
+  await cdp.evalJS(`document.querySelector('.tab-btn[data-tab="tab-gam"]').click()`);
+  await cdp.evalJS(`document.getElementById('s-lang').click()`);
+  await cdp.waitFor(`document.documentElement.lang === 'de'`, 4000, 'German i18n active');
+  const deTitle = await cdp.evalJS(`document.getElementById('ttl-set').textContent`);
+  assert(deTitle.toUpperCase().includes('OPTIONEN'), 'German localized Settings header: ' + deTitle);
+  await cdp.evalJS(`document.querySelector('.tab-btn[data-tab="tab-ctl"]').click(); document.getElementById('s-lhand').click()`);
+  assert(await cdp.evalJS(`document.body.classList.contains('left-handed')`), 'Left-handed deck active');
+  await cdp.evalJS(`document.querySelector('.tab-btn[data-tab="tab-acc"]').click(); document.getElementById('s-cb').click()`);
+  assert(await cdp.evalJS(`document.body.classList.contains('cb-deutan')`), 'Colorblind deutan preset active');
+  // Close settings + verify zero overlap in German + Left-Handed portrait!
+  await cdp.evalJS(`document.querySelector('#modal-settings .modal-close').click()`);
+  assertNoOverlap([
+    { ...(await cdp.getRect('#walk-pad')), name: '#walk-pad(DE)' },
+    { ...(await cdp.getRect('#look-pad')), name: '#look-pad(DE)' },
+    { ...(await cdp.getRect('.foot-cluster')), name: '.foot-cluster(DE)' },
+  ]);
+  // Reset back to English & Resume gameplay
+  await cdp.evalJS(`document.getElementById('s-reset').click()`);
+  await cdp.waitFor(`document.documentElement.lang === 'en'`, 4000, 'Reset back to English');
+  await cdp.evalJS(`document.getElementById('pm-resume').click()`);
+  await cdp.waitFor(`window._jensState.uiMode === 'playing'`, 6000, 'Lua resumed');
+
+  console.log(`[UI PASS] Mobile Portrait Bar (390x844): drag-turn (${s0.yaw}->${s1.yaw}deg), LOOK-pad (${s1.yaw}->${s2.yaw}deg), WALK (${moved.toFixed(1)}m), PILOT (${s3.callsign}->${s4.callsign}), Pause/Settings/DE/LeftHand/Colorblind/Credits`);
 }
 
 async function runLandscapeCombatTests(cdp, baseUrl) {
@@ -256,13 +287,20 @@ async function runLandscapeCombatTests(cdp, baseUrl) {
   await cdp.goto(`${baseUrl}/index.html?touch=1&deck_demo=combat`);
   await cdp.waitFor(`window._jensState && window._jensState.stage === 'mech_cockpit' && window._jensState.startup === 3`, 25000, 'combat boot');
 
-  // 1. Layout & zero-overlap checks in Landscape Mode 4
+  // 1. Layout & zero-overlap checks in Landscape Mode 4 (including 360 Radar, Own-Mech Armor & Alpha/Chain toggle!)
   const topR = await cdp.getRect('#topbar');
   assert(topR.h <= 46, `Landscape topbar single-row (${topR.h}px)`);
-  const ids = ['#throttle-rail', '#btn-align', '#btn-leg-l', '#btn-ov', '#btn-eva', '#btn-nuke', '#btn-fire', '#paper-doll', '#btn-torso-l'];
+  const ids = ['#obj-banner', '#comms-banner', '#tac-cluster', '#throttle-rail', '#btn-align', '#btn-leg-l', '#btn-fmode', '#btn-ov', '#btn-eva', '#btn-nuke', '#btn-fire', '#paper-doll', '#btn-torso-l'];
   const rects = [];
   for (const id of ids) rects.push({ ...(await cdp.getRect(id)), name: id });
   assertNoOverlap(rects);
+  const ownTxt = await cdp.evalJS(`document.getElementById('own-armor').textContent`);
+  assert(ownTxt.includes('CT:') && ownTxt.includes('HD:'), 'Own-mech 8-zone armor visible: ' + ownTxt);
+
+  // 1b. Alpha/Chain Fire mode toggle via 5-bit web cmd
+  const fmR = await cdp.getRect('#btn-fmode');
+  await cdp.hitTap(fmR.cx, fmR.cy, 1, false);
+  await cdp.waitFor(`window._jensState.fireMode === 'chain'`, 6000, 'ALPHA -> CHAIN fire mode toggle');
 
   // 2. Real Chrome CDP touch swipe on cockpit viewport -> twists upper torso right
   const c0 = await cdp.evalJS('window._jensState');
@@ -343,7 +381,7 @@ async function runLandscapeCombatTests(cdp, baseUrl) {
   await cdp.hitTap(evaR.cx, evaR.cy, 1, false);
   await cdp.waitFor(`window._jensState.stage === 'planet_eva' && document.getElementById('deck-foot').classList.contains('active')`, 10000, 'EVA morph to Mode 1');
 
-  console.log(`[UI PASS] Mobile Landscape Combat (844x390): swipe-torso, AIM, ALIGN, 5-notch THRTL, LEGS, Paper-Doll+NEXT, OVR, 1P/3P CAM, 2-tap NUKE (${nukesBefore}->${afterNuke.nukes}), FIRE aim-drag, EVA->Mode1`);
+  console.log(`[UI PASS] Mobile Landscape Combat (844x390): Radar+OwnArmor, ALPHA->CHAIN, swipe-torso, AIM, ALIGN, 5-notch THRTL, LEGS, Paper-Doll+NEXT, OVR, 1P/3P CAM, 2-tap NUKE (${nukesBefore}->${afterNuke.nukes}), FIRE aim-drag, EVA->Mode1`);
 }
 
 async function main() {
@@ -356,7 +394,7 @@ async function main() {
     assert(cdp.errors.length === 0, 'Zero console errors: ' + cdp.errors.join('; '));
     cdp.ws.close();
   } finally {
-    proc.kill('SIGKILL');
+    try { process.kill(-proc.pid, 'SIGKILL'); } catch (_) { try { proc.kill('SIGKILL'); } catch (__) {} }
   }
   process.exit(0);
 }

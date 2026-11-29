@@ -8,7 +8,7 @@
 #include <lualib.h>
 #include <luajit.h>
 
-#define MAX_LINES 4096
+#define MAX_LINES 8192
 
 static bool g_active[MAX_LINES];
 static int  g_hits[MAX_LINES];

@@ -1,7 +1,7 @@
 # Seamless First-Person Multi-Vehicle Pocket Loop Specification
 
 ## Purpose
-Defines the zero-shortcut first-person physical loop connecting Space Station, Orbital Shuttle, CoreUnit Jumpship, Atmospheric Dropship, Giant Mech Cockpits, and Procedural Planet Surfaces using isolated engine pocket spaces and moving stencil portals.
+Defines the zero-shortcut first-person physical loop connecting Space Station, Orbital Shuttle, CoreUnit Jumpship, Atmospheric Dropship, Giant Mech Cockpits, and Procedural Planet Surfaces, plus cold-open onboarding and Comms Log.
 
 ## Requirements
 
@@ -19,9 +19,24 @@ The Shuttle, Dropship, and 14m Mechs SHALL use `eng.space` pocket spaces with li
 - **WHEN** the player walks through a Shuttle or Dropship hatch into its interior pocket, sits at the bridge helm, and steers across orbital or atmospheric transit
 - **THEN** the exterior hull moves in world space, the live stencil windshield shows exterior station/planet geometry, and reaching the dock or landing zone allows exiting on foot with zero physics clipping
 
+#### Scenario: Orbital and atmospheric transits include boostable manual flight and hazards
+- **WHEN** the pilot engages thrusters/boost during Shuttle orbit transit or Dropship atmospheric descent
+- **THEN** transit completes within punchy arcade pacing while streaming orbital debris or atmospheric glow and crew banter
+
 ### Requirement: On-Foot EVA and Mech Startup Sequence
 Inside the Dropship Mech Bay, the player SHALL climb the gantry to enter a Mech cockpit, trigger the sequential 3-beat startup (`Reactor`, `Gyro`, `Weapons/HUD`) before leg throttle engages, and MAY shut down and exit the Mech on foot during planetary Rescue/EVA operations or bay recovery.
 
 #### Scenario: Pilot powers up mech before walking down Dropship ramp
 - **WHEN** the player enters an unpowered Mech cockpit and attempts to walk before completing the 3-beat startup
 - **THEN** leg throttle remains locked until startup completes, after which the mech smoothly walks down the lowered Dropship ramp onto the planet surface
+
+#### Scenario: Pilot exits mech for on-foot EVA and re-boards safely
+- **WHEN** the pilot stops the mech and activates EVA exit on a planetary surface
+- **THEN** the player spawns beside the mech on foot, can interact with rescue objectives, and can re-board the cockpit seamlessly
+
+### Requirement: Cold-Open Premise, Skippable Guided First Contract, and Comms Log
+Starting a New Career SHALL present a brief skippable cold-open briefing establishing CoreUnit's mercenary premise at "The Rusty Reactor", SHALL offer an optional skippable and replayable Guided First Contract checklist across vehicle boarding and mech controls, and SHALL record briefings, banter, and cockpit alerts in a scrollable in-game Comms Log.
+
+#### Scenario: Player skips onboarding and reviews banter in the Comms Log
+- **WHEN** a player skips the cold-open / guided checklist and opens the Comms Log during play
+- **THEN** they enter free play immediately and can scroll through recent timestamped crew banter and cockpit alerts

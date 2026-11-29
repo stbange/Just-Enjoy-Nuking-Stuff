@@ -1,7 +1,7 @@
 # Procedural Solar System, Themed Planets, and Contracts Specification
 
 ## Purpose
-Defines deterministic generation of 5 to 10 themed celestial bodies per solar system powered by `eng.gen.*` (`star_system`, `planet`, `planet_chunk`, `history`, `species`, `flora_mesh`), low-res realism visuals (`360p` HDR PBR, Gerstner water, blackbody fire, fog, shadows), destructible voxel settlements, and Fight/Patrol/Rescue contracts.
+Defines deterministic generation of 5 to 10 themed celestial bodies per solar system powered by `eng.gen.*`, low-res realism visuals (`360p` HDR PBR, Gerstner water, blackbody fire, fog, shadows), Fight/Patrol/Rescue contracts, explicit contract failure/retry flows, and multi-system difficulty scaling.
 
 ## Requirements
 
@@ -19,9 +19,20 @@ Every planetary drop zone SHALL render through `stbange/engine`'s `lowres_realis
 - **WHEN** CoreUnit drops onto a Water Planet versus a Horror Moon
 - **THEN** the Water Planet enables Gerstner wave water and buoyancy cooling while the Horror Moon configures low-visibility eerie fog, dark skybox stars, and derelict flickering lights
 
-### Requirement: Fight, Patrol, and Rescue Mercenary Contracts
-Every planet SHALL offer deterministic procedural contracts across three mission archetypes: Fight (eliminate enemy lance/boss), Patrol (traverse and scan sequential city/landscape waypoints while repelling ambushes), and Rescue (reach a besieged beacon/VIP, clear threats, and extract the VIP via mech or on-foot EVA back to the Dropship).
+### Requirement: Fight, Patrol, and Rescue Contracts with Failure and Retry Flow
+Every planet SHALL offer deterministic Fight (eliminate enemy lance), Patrol (scan sequential waypoints), or Rescue (extract besieged VIP) contracts transitioning to `EXTRACT` on completion. Destroying the active player mech (or all human mechs in co-op) or letting the Rescue VIP die SHALL trigger Contract Failure, offering Retry Contract or Abort to Station with a salvage fee.
 
-#### Scenario: Completing Fight, Patrol, and Rescue objectives unlocks Dropship extraction
+#### Scenario: Completing Fight, Patrol, or Rescue objectives unlocks Dropship extraction
 - **WHEN** all enemy mechs are neutralized in Fight, all patrol beacons are scanned in Patrol, or the rescued VIP is extracted in Rescue
 - **THEN** the contract status transitions to `EXTRACT`, guiding CoreUnit back up the Dropship ramp for liftoff and payout
+
+#### Scenario: Player mech destruction or VIP loss triggers Contract Failure and Retry flow
+- **WHEN** the player's mech loses `CT`/`HD`/both legs or enemy fire kills the Rescue VIP
+- **THEN** the game transitions to the Contract Failure screen stating the cause and offering Retry Contract or Abort to Station
+
+### Requirement: Multi-System Difficulty Scaling and Economy Balance Benchmarks
+Enemy lance size, armor multipliers, aggression, and C-Bill payouts SHALL scale progressively across planet threat tiers and solar-system jump count using mod-configurable parameters (`jens:init_data`), keeping repair costs proportional to payouts and maintaining healthy Fun Audit balance.
+
+#### Scenario: Advancing to a higher solar system tier scales enemies and rewards
+- **WHEN** CoreUnit jumps to Solar System tier `2` or higher after clearing contracts
+- **THEN** generated contracts spawn tougher enemy lances with proportionally increased gross C-Bill payouts
