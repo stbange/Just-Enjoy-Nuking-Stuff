@@ -43,8 +43,16 @@ local locale_tbl = {
     quips_extract = "ext", quips_payout = "pay", quips_repair = "rep",
 }
 
+local telemetry_logs = {}
 eng = {
-    log = { info = function() end, warn = function() end, error = function() end },
+    log = {
+        info = function(msg)
+            if type(msg) == "string" and msg:find("@JENS_UI|", 1, true) then
+                telemetry_logs[#telemetry_logs + 1] = msg
+            end
+        end,
+        warn = function() end, error = function() end,
+    },
     math = {
         seed = function(s) rng_state = (s or 42) % 2147483647 + 1 end,
         rand = det_rand,
@@ -103,6 +111,7 @@ eng = {
     asset = {
         box = function() return 1 end, sphere = function() return 2 end, cylinder = function() return 3 end,
         load_texture = function() return 10 end,
+        load_mesh = function() return 11 end,
         voxel_ascii = function() return 4, 1 end,
     },
     portal = { link = function() return 1 end, sync_kinematics = function() end },
@@ -421,4 +430,43 @@ draw() -- draws VIP sprite
 pm.x, pm.z = S.vip.x, S.vip.z; update(0.016)
 assert(S.contract_phase == "EXTRACT")
 
+-- 6. Phase 2: J.E.N.S. Pocket Deck Mobile Controls, Arcing Warheads, 3D Beams & @JENS_UI Telemetry
+A.enter_stage("station"); S.px, S.pz = 0.0, -5.2
+local c0 = S.career.active_crew
+reset_inputs(); down_map.ui_crew = true; update(0.016)
+assert(S.career.active_crew == (c0 % 5) + 1, "WASM down-only rising edge triggered once")
+update(0.016)
+assert(S.career.active_crew == (c0 % 5) + 1, "WASM held action did not re-trigger on 2nd frame")
+reset_inputs(); down_map.ui_strafe_l = true; pressed_map.ui_crew = true; pressed_map.ui_sub = true; update(0.05)
+reset_inputs(); down_map.ui_strafe_r = true; update(0.05)
+A.enter_stage("jumpship"); S.px, S.pz = -7.0, -4.5
+reset_inputs(); pressed_map.ui_sub = true; update(0.016)
+
+-- Quick-drop demo_combat + full mobile combat deck controls
+reset_inputs(); pressed_map.ui_demo_combat = true; update(0.016)
+assert(S.stage == "mech_cockpit" and #S.warheads >= 1 and #S.beams >= 1, "demo_combat spawned warhead & beam")
+pm = S.squad[S.career.active_crew]
+for _, th_act in ipairs({ "ui_th_m1", "ui_th_1", "ui_th_2", "ui_th_3", "ui_th_0" }) do
+    reset_inputs(); pressed_map[th_act] = true; update(0.016)
+end
+assert(pm.throttle_step == 0, "ui_th_0 zeroed throttle")
+pm.torso_yaw = 32.0
+reset_inputs()
+pressed_map.ui_align = true; pressed_map.ui_cam = true; pressed_map.ui_override = true
+pressed_map.ui_next_tgt = true; pressed_map.ui_z_RA = true
+update(0.016)
+assert(pm.torso_yaw == 0.0 and S.ext_cam and pm.override and S.target_zone_idx == 6, "mobile align/cam/override/zone_RA")
+-- Step arcing Mini-Nuke warhead mid-flight and through impact detonation
+local nukes_before = S.nukes_detonated
+pm.nuke_cd = 0.0; pm.nukes = 2
+reset_inputs(); pressed_map.ui_nuke = true; down_map.ui_deck_active = true; update(0.20); draw()
+reset_inputs(); update(0.30)
+assert(S.nukes_detonated > nukes_before, "ballistic arcing Mini-Nuke warhead detonated on arrival")
+pm.nuke_cd = 0.0
+assert(A.fire_mech_nuke(pm, 0.0, -10.0, S.pk.planet, true), "instant nuke mode")
+-- Mobile EVA button
+reset_inputs(); pressed_map.ui_eva = true; update(0.016)
+assert(S.stage == "planet_eva", "ui_eva exited mech")
+
+assert(#telemetry_logs >= 8, "emitted deduplicated @JENS_UI| telemetry packets")
 assert(#ui_labels > 0 and sprites_drawn > 0, "HUD labels & billboard sprites exercised")

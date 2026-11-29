@@ -5,7 +5,11 @@ local A = game.api
 local step_state = { stage = 0, sub = 0, saw = {} }
 
 local function clear_in()
-    for _, act in ipairs({ "up", "down", "left", "right", "jump", "fire", "interact", "switch_crew", "toggle_cam", "toggle_split", "split_1", "split_2", "split_4" }) do
+    for _, act in ipairs({
+        "up", "down", "left", "right", "jump", "fire", "interact", "switch_crew", "toggle_cam",
+        "toggle_split", "split_1", "split_2", "split_4",
+        "ui_th_2", "ui_th_0", "ui_align", "ui_z_LA", "ui_override", "ui_eva",
+    }) do
         eng.input.inject(act, false)
     end
 end
@@ -93,35 +97,36 @@ function playtest_frame(f)
         elseif not st.saw.combat_tested then
             -- Exercise stepped throttle, decoupled legs, independent torso twist, target lock, primary fire & Mini-Nuke!
             if st.sub == 0 then
-                eng.input.inject("up", true)
+                eng.input.inject("ui_th_2", true)
                 pm.torso_yaw = 28.0
                 st.sub = 1
             elseif st.sub == 1 then
                 eng.input.inject("left", true)
-                eng.input.inject("switch_crew", true) -- cycle target zone
+                eng.input.inject("ui_z_LA", true) -- direct mobile paper-doll limb lock!
                 st.sub = 2
             elseif st.sub == 2 then
-                eng.input.inject("toggle_cam", true) -- center torso!
+                eng.input.inject("ui_align", true) -- mobile ALIGN TORSO button!
+                eng.input.inject("ui_override", true) -- independent mobile OVERRIDE toggle!
                 st.sub = 3
             elseif st.sub == 3 then
+                eng.input.inject("ui_override", true)
                 eng.input.inject("fire", true)
                 -- Also explicitly test limb severing on enemy 1 LA
                 local lost_la = A.apply_zone_damage(S.enemies[1], "LA", 90.0)
                 if lost_la then st.saw.limb_severed = true end
                 st.sub = 4
             elseif st.sub == 4 then
-                -- Launch J.E.N.S. Tactical Mini-Nuke right into voxel skyscraper + enemy!
+                -- Launch ballistic J.E.N.S. Tactical Mini-Nuke warhead right into voxel skyscraper + enemy!
                 A.fire_mech_nuke(pm, -22.0, -10.0, S.pk.planet)
                 st.saw.nuked = true
                 st.sub = 5
             elseif st.sub == 5 then
-                -- Test EVA exit at 0% throttle & re-boarding!
-                pm.throttle_step = 0
+                -- Test dedicated mobile EVA exit button & re-boarding!
                 pm.heat = 10.0
-                eng.input.inject("interact", true)
+                eng.input.inject("ui_eva", true)
                 st.sub = 6
             elseif st.sub == 6 then
-                st.sub = 7 -- 1-frame release for clean rising edge on pressed("interact")
+                st.sub = 7 -- 1-frame release for clean rising edge
             elseif st.sub == 7 and S.stage == "planet_eva" then
                 st.saw.eva = true
                 eng.input.inject("interact", true)

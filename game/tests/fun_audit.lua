@@ -87,6 +87,7 @@ local function run_episode(persona, seed)
 
         if want_override and not pm.override then pm.override = true; actions_used.override = actions_used.override + 1 end
         A.step_mech_sim(pm, dt, cmd, S.solar.planets[1].biome.heat_mod, false)
+        A.step_projectiles(dt)
         if want_nuke then
             inputs_total = inputs_total + 1
             if A.fire_mech_nuke(pm, tgt.x, tgt.z, S.pk.planet) then

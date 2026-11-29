@@ -1,12 +1,12 @@
--- Visual Showcase Screenshot Capture Script (all iconic views for visual QA)
+-- Visual Showcase Screenshot Capture Script (Atomic Bubble-Steel Visual QA)
 local S = game.state
 local A = game.api
 
 function playtest_frame(f)
     if f == 6 then
-        -- 1. Space Station Cantina (J.E.N.S. sign, Contact Desk, Repair Kiosk, CoreUnit Crew)
-        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.65, 3.6, 0.0, 2.0
-    elseif f == 8 then
+        -- 1. "The Rusty Reactor" Space Station Bar (curved mahogany counter, barstools, bottles, booths, fans & neon signs)
+        S.px, S.py, S.pz, S.yaw, S.pitch = -1.8, 1.95, 4.4, -14.0, -2.0
+    elseif f == 9 then
         eng.capture.screenshot("01_station_cantina.png")
     elseif f == 14 then
         -- 2. Orbital Shuttle Cockpit looking through stencil windshield at Jumpship, Debris & Planet
@@ -16,58 +16,85 @@ function playtest_frame(f)
     elseif f == 17 then
         eng.capture.screenshot("02_shuttle_orbit.png")
     elseif f == 24 then
-        -- 3. CoreUnit Jumpship Bridge & Glowing 3D Solar System Holomap (5-10 planets)
+        -- 3. CoreUnit Jumpship Bridge & Rotating Brass Orrery Solar System Holomap
         A.enter_stage("jumpship")
-        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 2.1, 4.8, 0.0, -3.0
+        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 2.25, 3.6, 0.0, -4.0
     elseif f == 27 then
         eng.capture.screenshot("03_jumpship_holomap.png")
     elseif f == 34 then
-        -- 4. Dropship Mech Bay showing racked CoreUnit Mechs with XRAY / C6P / DRDOOM / BLOODMAKER / FOENX plates
+        -- 4. Dropship Mech Bay showing sculpted CoreUnit Mechs & callsign gantries
         A.enter_stage("dropship_walk")
-        S.px, S.py, S.pz, S.yaw, S.pitch = 0.6, 3.0, 9.2, 12.0, 4.0
+        S.px, S.py, S.pz, S.yaw, S.pitch = 0.4, 3.2, 9.6, 10.0, -4.0
     elseif f == 37 then
         eng.capture.screenshot("04_dropship_mech_bay.png")
     elseif f == 44 then
-        -- 5. Desert Planet 1st-Person Mech Cockpit + J.E.N.S. Tactical Mini-Nuke Fireball & Voxel Destruction!
+        -- 5. Desert Planet Curved 1st-Person Cockpit + 3D Cannon Beams + Arcing Mini-Nuke + Voxel Fireball!
         S.selected_planet = 1
-        S.career.active_crew = 2 -- C6P
+        S.career.active_crew = 2 -- C6P (4 Mini-Nukes)
         S.dropship_landed = true
         A.build_planet_surface(S.solar.planets[1])
         A.enter_stage("mech_cockpit")
         local pm = S.squad[2]
         pm.startup_stage = 3
-        pm.x, pm.z, pm.leg_yaw, pm.torso_yaw = -14.0, 16.0, 0.0, 14.0
+        pm.x, pm.z, pm.leg_yaw, pm.torso_yaw = -14.0, 18.0, 0.0, 12.0
         pm.throttle_step = 2
-        pm.heat = 68.0
-        A.fire_mech_nuke(pm, -22.0, -10.0, S.pk.planet)
-    elseif f == 48 then
+        pm.heat = 64.0
+        A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet)
+    elseif f == 46 then
+        local pm = S.squad[2]
+        pm.nuke_cd = 0.0
+        A.fire_mech_nuke(pm, -8.0, -18.0, S.pk.planet) -- Launches visible arcing finned warhead!
+        pm.fire_cd = 0.0
+        A.fire_mech_primary(pm, S.enemies[1], "CT", S.pk.planet)
+    elseif f == 52 then
         eng.capture.screenshot("05_mech_cockpit_nuke.png")
-    elseif f == 55 then
-        -- 6. Exterior View of CoreUnit Mechs (XRAY, C6P, DRDOOM, BLOODMAKER, FOENX) on Water Planet with Gerstner Waves!
+    elseif f == 60 then
+        -- 6. Front Hero Lineup of all 5 Sculpted CoreUnit Mechs (XRAY, C6P, DRDOOM, BLOODMAKER, FOENX) on Water Planet!
         S.selected_planet = 3
         S.career.active_crew = 1 -- XRAY
         S.dropship_landed = true
         A.build_planet_surface(S.solar.planets[3])
+        A.enter_stage("planet_eva")
+        for i = 1, 5 do
+            local m = S.squad[i]
+            m.startup_stage = 3
+            m.x = (i - 3) * 6.4
+            m.z = 26.0 - math.abs(i - 3) * 1.4
+            m.leg_yaw = 180.0 -- Face +Z toward camera so chest callsigns & distinct silhouettes shine!
+            m.torso_yaw = (3 - i) * 6.0
+        end
+        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 5.6, 46.5, 0.0, 4.0
+    elseif f == 63 then
+        -- Trigger sync on all 5 mechs via mech_cockpit update or planet_eva camera
         A.enter_stage("mech_cockpit")
-        local pm = S.squad[1]
-        pm.startup_stage = 3
-        pm.x, pm.z, pm.leg_yaw, pm.torso_yaw = 0.0, 20.0, 180.0, 0.0
         S.ext_cam = true
-    elseif f == 60 then
-        eng.capture.screenshot("06_water_planet_mechs.png")
+        local pm = S.squad[1]
+        pm.x, pm.z, pm.leg_yaw, pm.torso_yaw = -12.8, 23.2, 180.0, 12.0
+    elseif f == 64 then
+        A.enter_stage("planet_eva")
+        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 5.8, 46.0, 0.0, 5.0
     elseif f == 66 then
-        -- 7. Horror Moon eerie volumetric fog & Voxel Megacity Neon Skyline
-        S.selected_planet = 4 -- Neon Voxel Megacity
+        eng.capture.screenshot("06_water_planet_mechs.png")
+    elseif f == 72 then
+        -- 7. Voxel Megacity Neon Skyline + Sculpted Corporate Saucer/Dreadnought Duel + Beams & Nuke!
+        S.selected_planet = 4
         S.dropship_landed = true
         A.build_planet_surface(S.solar.planets[4])
         A.enter_stage("mech_cockpit")
         local pm = S.squad[1]
         pm.startup_stage = 3
-        pm.x, pm.z, pm.leg_yaw, pm.torso_yaw = 0.0, 22.0, 0.0, 0.0
-        A.fire_mech_nuke(pm, 22.0, -10.0, S.pk.planet)
+        pm.x, pm.z, pm.leg_yaw, pm.torso_yaw = 0.0, 20.0, 0.0, 0.0
+        A.detonate_mini_nuke(22.0, -10.0, S.pk.planet)
         S.ext_cam = true
-    elseif f == 71 then
+    elseif f == 75 then
+        local pm = S.squad[1]
+        pm.fire_cd = 0.0
+        A.fire_mech_primary(pm, S.enemies[2] or S.enemies[1], "CT", S.pk.planet)
+        pm.nuke_cd = 0.0
+        A.fire_mech_nuke(pm, -16.0, -24.0, S.pk.planet)
+    elseif f == 80 then
         eng.capture.screenshot("07_voxel_megacity_nuke.png")
+    elseif f == 110 then
         S.playtest_done = true
     end
 end

@@ -113,13 +113,14 @@ jobs:
           cmake --build build-web -j
           python3 scripts/build_web_pages.py --wasm-dir build-web --out-dir dist
 
-      - name: Verify Unbaked Web Bundle Integrity
+      - name: Verify Unbaked Web Bundle & Headless Chrome Mobile/Desktop Smoke Test
         run: |
           test -f dist/index.html
           test -f dist/engine.js
           test -f dist/engine.wasm
           test -f dist/manifests/just_enjoy_nuking_stuff.json
           test -f dist/games/just_enjoy_nuking_stuff/scripts/main.lua
+          python3 scripts/check_web_bundle.py dist
 
       - name: Upload Pages Artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
