@@ -129,5 +129,7 @@
   "err_retry": "NEU LADEN",
   "err_safe": "ABGESICHERT (OHNE MODS)",
   "err_log": "LOG LADEN",
-  "cred_body": "Just Enjoy Nuking Stuff (J.E.N.S.) — Gebaut für Jens.\nCode-Lizenz: MIT (LICENSE).\nKunst, Meshes, Texturen & Texte: CC BY 4.0 (LICENSE-ART.md & ATTRIBUTION.md).\nEngine & Drittanbieter: stbange/engine (MIT), SDL3 (zlib), LuaJIT 2.1 (MIT), Emscripten (MIT/NCSA), ProggyClean Schrift (MIT - Tristan Grimmer)."
+  "cred_body": "Just Enjoy Nuking Stuff (J.E.N.S.) — Gebaut für Jens.\nCode-Lizenz: MIT (LICENSE).\nKunst, Meshes, Texturen & Texte: CC BY 4.0 (LICENSE-ART.md & ATTRIBUTION.md).\nEngine & Drittanbieter: stbange/engine (MIT), SDL3 (zlib), LuaJIT 2.1 (MIT), Emscripten (MIT/NCSA), ProggyClean Schrift (MIT - Tristan Grimmer).",
+  "btn_cleave": "SCHLAG",
+  "quips_cleave": "Bitchin' Jensy: Heavy-Metal-Nahkampfhieb! Vorsicht, Funkenflug!"
 }

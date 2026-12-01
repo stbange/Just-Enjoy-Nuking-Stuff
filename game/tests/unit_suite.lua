@@ -645,3 +645,40 @@ gp_count = 0; gp_mx = 0; gp_my = 0; gp_lx = 0; gp_ly = 0
 update(0.016); assert(S.ui_mode == "paused", "gamepad disconnect auto-paused single-player")
 S.ui_mode = "playing"; xr_active_flag = true; update(0.016); assert(S.active_dev == "xr"); xr_active_flag = false
 
+-- 8. Phase 4: Heavy Metal Hard-Surface Mechs, 5 Bespoke Cockpits, Props & Zero-Heat Melee Cleave
+A.build_planet_surface(S.solar.planets[1])
+for ci = 1, 5 do
+    S.career.active_crew = ci
+    local cm = S.squad[ci]
+    cm.alive = true; cm.startup_stage = 3; cm.heat = (ci == 4) and 60.0 or 10.0; cm.nukes = (ci == 2) and 2 or 1
+    A.enter_stage("mech_cockpit")
+    reset_inputs(); update(0.40) -- exercises bespoke cockpit rig, lighting, C6P lamps, DRDOOM charm & BLOODMAKER coolant mist
+end
+-- Melee cleave guards: non-blade C6P rejects, severed arm rejects, cooldown rejects
+S.career.active_crew = 2
+local c6p = S.squad[2]; c6p.startup_stage = 3; c6p.alive = true; c6p.melee_cd = 0.0
+assert(not A.fire_mech_melee(c6p, S.enemies[1], "CT", S.pk.planet), "C6P has no blade")
+-- XRAY left-arm Plasma Claymore cleave: 0 heat, severs enemy LA & kills on follow-up
+S.career.active_crew = 1
+A.enter_stage("mech_cockpit")
+local xray = S.squad[1]; xray.startup_stage = 3; xray.alive = true; xray.heat = 12.0; xray.melee_cd = 0.0
+local foe = S.enemies[1]; foe.alive = true; foe.x, foe.z = xray.x, xray.z - 10.0
+foe.zones.LA.a = 10; foe.zones.LA.i = 10; foe.zones.LA.lost = false
+assert(A.fire_mech_melee(xray, foe, "LA", S.pk.planet), "XRAY Claymore cleave hit & severed LA")
+assert(xray.heat == 12.0 and xray.melee_anim_t > 0.0 and foe.zones.LA.lost, "zero heat gain + melee swing + limb severed")
+assert(not A.fire_mech_melee(xray, foe, "CT", S.pk.planet), "melee cooldown blocks spam")
+-- Kill enemy via BLOODMAKER right-arm Chainsword via cmd 28 + native p2_act
+S.career.active_crew = 4
+A.enter_stage("mech_cockpit")
+local bm_m = S.squad[4]; bm_m.startup_stage = 3; bm_m.alive = true; bm_m.melee_cd = 0.0
+foe.x, foe.z = bm_m.x, bm_m.z - 10.0; foe.zones.CT.a = 5; foe.zones.CT.i = 10
+S.target_idx = 1; S.target_zone_idx = 2
+A.dispatch_web_cmd(28)
+assert(not foe.alive and bm_m.melee_anim_t > 0.0, "cmd 28 Chainsword cleave killed enemy")
+-- Step visual animation while melee_anim_t > 0 and spin_ang > 0, plus native p2_act trigger & severed blade guard
+bm_m.melee_cd = 0.0; bm_m.fire_cd = 0.25
+reset_inputs(); pressed_map.p2_act = true; update(0.10)
+bm_m.melee_cd = 0.0; bm_m.zones.RA.lost = true
+assert(not A.fire_mech_melee(bm_m, nil, "CT", S.pk.planet), "severed blade arm blocks cleave")
+
+

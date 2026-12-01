@@ -129,5 +129,7 @@
   "err_retry": "RETRY",
   "err_safe": "SAFE MODE (NO MODS)",
   "err_log": "DOWNLOAD LOG",
-  "cred_body": "Just Enjoy Nuking Stuff (J.E.N.S.) — Built for Jens.\nCode License: MIT (LICENSE).\nArt, Meshes, Textures & Writing: CC BY 4.0 (LICENSE-ART.md & ATTRIBUTION.md).\nEngine & Third-Party Notices: stbange/engine (MIT), SDL3 (zlib), LuaJIT 2.1 (MIT), Emscripten (MIT/NCSA), ProggyClean Font (MIT - Tristan Grimmer)."
+  "cred_body": "Just Enjoy Nuking Stuff (J.E.N.S.) — Built for Jens.\nCode License: MIT (LICENSE).\nArt, Meshes, Textures & Writing: CC BY 4.0 (LICENSE-ART.md & ATTRIBUTION.md).\nEngine & Third-Party Notices: stbange/engine (MIT), SDL3 (zlib), LuaJIT 2.1 (MIT), Emscripten (MIT/NCSA), ProggyClean Font (MIT - Tristan Grimmer).",
+  "btn_cleave": "CLEAVE",
+  "quips_cleave": "Bitchin' Jensy: Heavy Metal melee cleave! Mind the sparks!"
 }

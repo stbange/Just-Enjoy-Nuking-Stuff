@@ -530,6 +530,9 @@ function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_l
         startup_stage = is_enemy and 3 or 0,
         fire_cd = 0.0,
         nuke_cd = 0.0,
+        melee_cd = 0.0,
+        melee_anim_t = 0.0,
+        spin_ang = 0.0,
         fire_mode = "alpha", -- alpha | chain
         chain_arm = 0,
         nukes = spec.start_nukes + (is_enemy and 0 or (up.nuke_rack_lvl or 0)),
@@ -559,6 +562,9 @@ function A.step_mech_sim(m, dt, cmd, biome_heat_mod, water_submerged)
     if not m.alive then return false end
     m.fire_cd = math.max(0.0, m.fire_cd - dt)
     m.nuke_cd = math.max(0.0, m.nuke_cd - dt)
+    m.melee_cd = math.max(0.0, (m.melee_cd or 0.0) - dt)
+    m.melee_anim_t = math.max(0.0, (m.melee_anim_t or 0.0) - dt)
+    if m.fire_cd > 0.0 then m.spin_ang = ((m.spin_ang or 0.0) + 720.0 * dt) % 360.0 end
     m.in_water = water_submerged == true
 
     -- Heat dissipation (3x cooling when standing knee-deep in Gerstner water!)
@@ -712,14 +718,15 @@ local function spawn_mesh(pocket, parent, name, pos, sz, rot, mesh, opts, solid)
 end
 
 local CHASSIS_RIG = {
-    XRAY       = { leg = "knight", arm_l = "arm_claw",    arm_r = "arm_gatling", ax = 2.65, ay = 0.10, az = -0.45, vy = 2.55, vz = -1.04, vs = { 1.50, 0.44, 0.50 }, vc = { 0.20, 0.95, 1.0, 1.0 }, ve = { 0.4, 1.4, 1.6 } },
-    C6P        = { leg = "siege",  arm_l = "arm_gatling", arm_r = "arm_gatling", ax = 2.85, ay = 0.20, az = -0.50, vy = 1.55, vz = -2.12, vs = { 0.95, 0.95, 0.55 }, vc = { 1.0, 0.72, 0.18, 1.0 }, ve = { 1.6, 0.95, 0.2 } },
-    DRDOOM     = { leg = "digit",  arm_l = "arm_claw",    arm_r = "arm_claw",    ax = 2.15, ay = 0.20, az = -0.65, vy = 1.38, vz = -1.42, vs = { 1.55, 0.92, 2.10 }, vc = { 0.30, 0.98, 0.62, 0.92 }, ve = { 0.25, 1.1, 0.6 } },
-    BLOODMAKER = { leg = "siege",  arm_l = "arm_saw",     arm_r = "arm_gatling", ax = 2.85, ay = 0.10, az = -0.50, vy = 1.48, vz = -1.88, vs = { 1.75, 0.48, 0.48 }, vc = { 1.0, 0.48, 0.16, 1.0 }, ve = { 1.5, 0.55, 0.18 } },
-    FOENX      = { leg = "knight", arm_l = "arm_claw",    arm_r = "arm_welder",  ax = 2.35, ay = 0.25, az = -0.45, vy = 1.82, vz = -1.52, vs = { 1.42, 0.78, 0.58 }, vc = { 0.25, 1.0, 0.82, 1.0 }, ve = { 0.3, 1.4, 1.1 } },
-    SAUCER     = { leg = "digit",  arm_l = "arm_claw",    arm_r = "arm_claw",    ax = 2.65, ay = 0.45, az = -0.35, vy = 0.88, vz = -2.52, vs = { 1.05, 0.62, 0.55 }, vc = { 1.0, 0.20, 0.18, 1.0 }, ve = { 1.7, 0.22, 0.18 } },
-    DREAD      = { leg = "siege",  arm_l = "arm_gatling", arm_r = "arm_gatling", ax = 2.95, ay = 0.25, az = -0.50, vy = 1.45, vz = -1.96, vs = { 1.85, 0.46, 0.48 }, vc = { 1.0, 0.22, 0.18, 1.0 }, ve = { 1.7, 0.25, 0.18 } },
+    XRAY       = { leg = "knight", arm_l = "claymore",     arm_r = "rotary",     ax = 3.10, ay = 0.35, az = -0.35, cy = 2.55, cz = -1.96, has_melee = true,  melee_side = "L", gc = { 1.00, 0.72, 0.18, 1.0 }, ge = { 2.2, 1.35, 0.25 } },
+    C6P        = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",     ax = 3.30, ay = 0.25, az = -0.35, cy = 2.38, cz = -2.56, has_melee = false, melee_side = nil, gc = { 1.00, 0.55, 0.12, 1.0 }, ge = { 2.2, 0.95, 0.15 } },
+    DRDOOM     = { leg = "digit",  arm_l = "rail_blade",   arm_r = "rail_blade", ax = 2.75, ay = 0.30, az = -0.45, cy = 2.25, cz = -3.15, has_melee = true,  melee_side = "R", gc = { 0.22, 0.96, 1.00, 1.0 }, ge = { 0.35, 1.9, 2.20 } },
+    BLOODMAKER = { leg = "siege",  arm_l = "slag_flamer",  arm_r = "chainsword", ax = 3.35, ay = 0.20, az = -0.35, cy = 2.35, cz = -2.22, has_melee = true,  melee_side = "R", gc = { 1.00, 0.36, 0.10, 1.0 }, ge = { 2.4, 0.72, 0.15 } },
+    FOENX      = { leg = "knight", arm_l = "medic_shield", arm_r = "halberd",    ax = 2.95, ay = 0.35, az = -0.35, cy = 2.50, cz = -1.70, has_melee = true,  melee_side = "R", gc = { 0.18, 1.00, 0.62, 1.0 }, ge = { 0.25, 2.1, 1.15 } },
+    SAUCER     = { leg = "digit",  arm_l = "rail_blade",   arm_r = "rail_blade", ax = 2.65, ay = 0.40, az = -0.35, cy = 1.60, cz = -2.25, has_melee = false, melee_side = nil, gc = { 1.00, 0.18, 0.16, 1.0 }, ge = { 2.0, 0.25, 0.18 } },
+    DREAD      = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",     ax = 3.05, ay = 0.25, az = -0.40, cy = 1.80, cz = -2.20, has_melee = false, melee_side = nil, gc = { 1.00, 0.18, 0.16, 1.0 }, ge = { 2.0, 0.25, 0.18 } },
 }
+A.CHASSIS_RIG = CHASSIS_RIG
 
 local LEG_RIG = {
     knight = { th = "leg_knight_th", sh = "leg_knight_sh", hx = 1.65, hy = 4.92, kdy = -2.15, ty = 7.25 },
@@ -737,9 +744,13 @@ local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
     local rig = CHASSIS_RIG[ckey] or CHASSIS_RIG.XRAY
     local lrig = LEG_RIG[rig.leg]
     local hull_tex = m.is_enemy and texs.hulls.CORP or (texs.hulls[m.callsign] or texs.hulls.XRAY)
-    local mat_hull = { tex = hull_tex, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.46, roughness = 0.38, cast_shadow = true }
+    local hull_n = texs.hulls_n and (m.is_enemy and texs.hulls_n.CORP or (texs.hulls_n[m.callsign] or texs.hulls_n.XRAY))
+    local is_ceramic = (ckey == "FOENX")
+    local mat_hull = { tex = hull_tex, normal_tex = hull_n, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = is_ceramic and 0.18 or 0.36, roughness = is_ceramic and 0.24 or 0.46, cast_shadow = true }
+    local mat_metal = { tex = hull_tex, normal_tex = hull_n, color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.88, roughness = 0.20, cast_shadow = true }
+    local mat_glow = { color = rig.gc, emissive = rig.ge, metallic = 0.15, roughness = 0.08 }
 
-    -- Sculpted rounded pelvis + chassis-specific articulated bipedal / digitigrade legs
+    -- Heavy Metal angular pelvis + chassis-specific articulated bipedal / digitigrade legs
     spawn_mesh(pocket, root, pfx .. "_pelvis", { 0.0, lrig.hy + 0.05, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.pelvis, mat_hull, false)
     local hip_l = eng.scene.spawn(pfx .. "_hipl")
     eng.scene.set_pocket(hip_l, pocket); eng.scene.set_parent(hip_l, root); eng.scene.set_pos(hip_l, -lrig.hx, lrig.hy, 0.0)
@@ -755,39 +766,42 @@ local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
     eng.scene.set_pocket(knee_r, pocket); eng.scene.set_parent(knee_r, hip_r); eng.scene.set_pos(knee_r, 0.0, lrig.kdy, 0.0)
     spawn_mesh(pocket, knee_r, pfx .. "_shr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.sh], mat_hull, false)
 
-    -- Sculpted Upper Torso (rotates independently by torso_yaw, with nose-art callsign UV + glowing visor/reactor!)
+    -- Multi-material Heavy Metal Upper Torso (armor + bare chrome/chains/exhausts + HDR emissive visor/reactor)
     local torso = eng.scene.spawn(pfx .. "_torso")
     eng.scene.set_pocket(torso, pocket); eng.scene.set_parent(torso, root); eng.scene.set_pos(torso, 0.0, lrig.ty, 0.0)
     spawn_mesh(pocket, torso, pfx .. "_body", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos[ckey], mat_hull, false)
-    spawn_mesh(pocket, torso, pfx .. "_visor", { 0.0, rig.vy, rig.vz }, rig.vs, nil, meshes.sph,
-        { color = rig.vc, emissive = rig.ve, metallic = 0.2, roughness = 0.08 }, false)
-
-    if ckey == "XRAY" then
-        spawn_mesh(pocket, torso, pfx .. "_core", { 0.0, 1.38, -1.52 }, { 0.72, 0.72, 0.35 }, nil, meshes.sph,
-            { color = { 1.0, 0.85, 0.30, 1.0 }, emissive = { 1.5, 1.1, 0.3 }, roughness = 0.1 }, false)
-    elseif ckey == "FOENX" then
-        spawn_mesh(pocket, torso, pfx .. "_strobe", { 0.0, 3.05, -0.10 }, { 0.65, 0.42, 0.65 }, nil, meshes.sph,
-            { color = { 0.25, 1.0, 0.75, 1.0 }, emissive = { 0.35, 1.6, 1.0 }, roughness = 0.1 }, false)
+    if meshes.torsos_m and meshes.torsos_m[ckey] then
+        spawn_mesh(pocket, torso, pfx .. "_bodym", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_m[ckey], mat_metal, false)
+    end
+    if meshes.torsos_g and meshes.torsos_g[ckey] then
+        spawn_mesh(pocket, torso, pfx .. "_bodyg", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_g[ckey], mat_glow, false)
+    end
+    local nukes_ent = nil
+    if ckey == "C6P" and meshes.c6p_nukes then
+        nukes_ent = spawn_mesh(pocket, torso, pfx .. "_nukes", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.c6p_nukes, mat_hull, false)
     end
 
-    if not m.is_enemy then
-        local plate_tex = texs.plates[m.callsign] or texs.sign_jens
-        spawn_box(pocket, torso, pfx .. "_plate_b", { 0.0, 0.45, 1.95 }, { 2.8, 1.05, 0.10 }, meshes.box,
-            { tex = plate_tex, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.15, roughness = 0.42 }, false)
+    -- Oversized Heavy Metal Weapon Arms (spinning rotary cannons + blazing plasma swords/chainsword/halberd)
+    local function attach_arm(tag, aname, sx)
+        local amesh = (meshes.arms and meshes.arms[aname]) or meshes.arm_gatling
+        local ae = spawn_mesh(pocket, torso, pfx .. "_arm" .. tag, { sx, rig.ay, rig.az }, { 1.0, 1.0, 1.0 }, nil, amesh, mat_hull, false)
+        if meshes.arms and meshes.arms[aname .. "_g"] then
+            spawn_mesh(pocket, ae, pfx .. "_arm" .. tag .. "g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.arms[aname .. "_g"], mat_glow, false)
+        end
+        local spin = nil
+        if aname == "rotary" and meshes.arms and meshes.arms.rotary_spin then
+            spin = spawn_mesh(pocket, ae, pfx .. "_spin" .. tag, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.arms.rotary_spin, mat_metal, false)
+        end
+        return ae, spin
     end
-
-    -- Sculpted Left & Right Weapon Arms (rotary gatlings, claws, slag-saw, or glowing Nano-Welder!)
-    local arm_l = spawn_mesh(pocket, torso, pfx .. "_arml", { -rig.ax, rig.ay, rig.az }, { 1.0, 1.0, 1.0 }, nil, meshes[rig.arm_l], mat_hull, false)
-    local arm_r = spawn_mesh(pocket, torso, pfx .. "_armr", {  rig.ax, rig.ay, rig.az }, { 1.0, 1.0, 1.0 }, nil, meshes[rig.arm_r], mat_hull, false)
-    if rig.arm_r == "arm_welder" then
-        spawn_mesh(pocket, arm_r, pfx .. "_wtip", { 0.0, 0.0, -2.68 }, { 0.38, 0.38, 0.38 }, nil, meshes.sph,
-            { color = { 0.25, 1.0, 0.75, 1.0 }, emissive = { 0.4, 1.8, 1.1 }, roughness = 0.1 }, false)
-    end
+    local arm_l, spin_l = attach_arm("l", rig.arm_l, -rig.ax)
+    local arm_r, spin_r = attach_arm("r", rig.arm_r,  rig.ax)
 
     m.parts = {
         root = root, torso = torso, hip_l = hip_l, knee_l = knee_l,
         hip_r = hip_r, knee_r = knee_r, arm_l = arm_l, arm_r = arm_r,
-        pocket = pocket,
+        spin_l = spin_l, spin_r = spin_r, nukes_ent = nukes_ent,
+        rig = rig, pocket = pocket,
     }
     return m.parts
 end
@@ -809,6 +823,22 @@ local function sync_mech_visual(m)
     eng.scene.set_rot_deg(p.knee_l, math.max(0.0, -stride * 0.8), 0.0, 0.0)
     eng.scene.set_rot_deg(p.hip_r, -stride, 0.0, 0.0)
     eng.scene.set_rot_deg(p.knee_r, math.max(0.0, stride * 0.8), 0.0, 0.0)
+    if p.nukes_ent then
+        local ns = (m.nukes > 0) and 1.0 or 0.01
+        eng.scene.set_scale(p.nukes_ent, ns, ns, ns)
+    end
+    local sang = m.spin_ang or 0.0
+    if p.spin_l then eng.scene.set_rot_deg(p.spin_l, 0.0, 0.0, sang) end
+    if p.spin_r then eng.scene.set_rot_deg(p.spin_r, 0.0, 0.0, -sang) end
+    local ap = (m.arm_pitch or 0.0) * 0.45
+    local lp, ly, rp, ry = ap, 0.0, ap, 0.0
+    if (m.melee_anim_t or 0.0) > 0.0 and p.rig and p.rig.has_melee then
+        local sw = math.sin((1.0 - math.min(1.0, m.melee_anim_t / 0.34)) * math.pi)
+        if p.rig.melee_side == "L" then lp, ly = ap + sw * 48.0, -sw * 54.0
+        else rp, ry = ap + sw * 48.0, sw * 54.0 end
+    end
+    eng.scene.set_rot_deg(p.arm_l, lp, ly, 0.0)
+    eng.scene.set_rot_deg(p.arm_r, rp, ry, 0.0)
     if m.zones.LA.lost then eng.scene.set_scale(p.arm_l, 0.01, 0.01, 0.01) end
     if m.zones.RA.lost then eng.scene.set_scale(p.arm_r, 0.01, 0.01, 0.01) end
 end
@@ -1126,11 +1156,64 @@ local function build_static_universe()
         S.gantry_spots[i] = { crew_idx = i, x = gx * 0.55, z = gz, callsign = c.callsign }
     end
 
-    -- POCKET 5: Curved 1st-Person Mech Cockpit (Dark Armored Cab Lit Only by Instrument Glow & Nuke Switch!)
+    -- POCKET 5: Five Bespoke Heavy Metal 1st-Person Cockpits (Shady Armored Cabs Lit by Chassis Instrument Glow!)
     S.pk.cockpit = eng.scene.register_pocket("mech_cockpit")
-    build_room_shell(S.pk.cockpit, "cockpit", 4.2, 3.1, 4.4, { 0.06, 0.07, 0.09, 1.0 }, { 0.06, 0.07, 0.10, 1.0 }, S.texs.rivets)
-    spawn_mesh(S.pk.cockpit, nil, "cp_shell", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.cp_shell, mat_cockpit, false)
-    S.cp_lever_ent = spawn_mesh(S.pk.cockpit, nil, "cp_lever", { -1.22, 0.92, -1.32 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.cp_lever, mat_cockpit, false)
+    build_room_shell(S.pk.cockpit, "cockpit", 4.4, 3.1, 4.4, { 0.05, 0.06, 0.08, 1.0 }, { 0.05, 0.06, 0.09, 1.0 }, S.texs.rivets)
+    local cp_keys = { "XRAY", "C6P", "DRDOOM", "BLOODMAKER", "FOENX" }
+    S.cp_rigs = {}
+    S.cp_c6p_lamps = {}
+    S.cp_drdoom_charm = nil
+    for i = 1, 5 do
+        local ck = cp_keys[i]
+        local crig = CHASSIS_RIG[ck]
+        local root = eng.scene.spawn("cp_rig_" .. ck)
+        eng.scene.set_pocket(root, S.pk.cockpit)
+        eng.scene.set_pos(root, 0.0, (i == 1) and 0.0 or -80.0, 0.0)
+        local cpm = S.meshes.cockpits and S.meshes.cockpits[i]
+        if cpm then
+            local mat_a = {
+                tex = S.texs.hulls[ck] or S.texs.cockpit_trim, normal_tex = S.texs.cockpit_trim_n,
+                color = { 0.86, 0.88, 0.90, 1.0 }, metallic = (ck == "FOENX") and 0.22 or 0.44, roughness = (ck == "FOENX") and 0.26 or 0.42,
+            }
+            local mat_m = {
+                tex = S.texs.cockpit_trim, normal_tex = S.texs.cockpit_trim_n,
+                color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.88, roughness = 0.20,
+            }
+            local mat_g = {
+                tex = S.texs.cockpit_trim,
+                color = { crig.gc[1] * 0.65, crig.gc[2] * 0.65, crig.gc[3] * 0.65, 1.0 },
+                emissive = { crig.ge[1] * 0.28, crig.ge[2] * 0.28, crig.ge[3] * 0.28 },
+                roughness = 0.14,
+            }
+            spawn_mesh(S.pk.cockpit, root, "cp_a_" .. ck, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, cpm.a, mat_a, false)
+            spawn_mesh(S.pk.cockpit, root, "cp_m_" .. ck, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, cpm.m, mat_m, false)
+            spawn_mesh(S.pk.cockpit, root, "cp_g_" .. ck, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, cpm.g, mat_g, false)
+        end
+        if i == 2 then
+            for k = 1, 4 do
+                S.cp_c6p_lamps[k] = spawn_box(S.pk.cockpit, root, "cp_c6p_lamp_" .. k,
+                    { -0.68 + (k - 1) * 0.45, 0.96, -1.62 }, { 0.09, 0.36, 0.09 }, cm,
+                    { color = { 1.0, 0.16, 0.10, 1.0 }, emissive = { 1.4, 0.18, 0.10 }, roughness = 0.12 }, false)
+            end
+        elseif i == 3 and S.meshes.cp_charm then
+            S.cp_drdoom_charm = spawn_mesh(S.pk.cockpit, root, "cp_drdoom_charm", { 0.42, 2.52, -1.52 }, { 1.0, 1.0, 1.0 }, nil,
+                S.meshes.cp_charm, { color = { 0.92, 0.74, 0.24, 1.0 }, emissive = { 0.08, 0.28, 0.18 }, metallic = 0.85, roughness = 0.22 }, false)
+        end
+        S.cp_rigs[i] = root
+    end
+    local mat_cp_metal = { tex = S.texs.cockpit_trim, normal_tex = S.texs.cockpit_trim_n, color = { 0.86, 0.88, 0.92, 1.0 }, metallic = 0.82, roughness = 0.24 }
+    S.cp_lever_ent = spawn_mesh(S.pk.cockpit, nil, "cp_lever", { -1.22, 0.92, -1.32 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.cp_lever, mat_cp_metal, false)
+    S.cp_yoke_ent = S.meshes.cp_yoke and spawn_mesh(S.pk.cockpit, nil, "cp_yoke", { 0.0, 0.46, -1.06 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.cp_yoke, mat_cp_metal, false) or nil
+    S.cp_sw_ents = {}
+    S.cp_sw_leds = {}
+    for k = 1, 3 do
+        local sx = (k - 2) * 0.32
+        if S.meshes.cp_sw then
+            S.cp_sw_ents[k] = spawn_mesh(S.pk.cockpit, nil, "cp_sw_" .. k, { sx, 2.66, -1.48 }, { 1.0, 1.0, 1.0 }, { 32.0, 0.0, 0.0 }, S.meshes.cp_sw, mat_cp_metal, false)
+        end
+        S.cp_sw_leds[k] = spawn_mesh(S.pk.cockpit, nil, "cp_sw_led_" .. k, { sx, 2.58, -1.58 }, { 0.08, 0.08, 0.08 }, nil, sm,
+            { color = { 1.0, 0.22, 0.16, 1.0 }, emissive = { 1.8, 0.24, 0.16 }, roughness = 0.12 }, false)
+    end
     spawn_mesh(S.pk.cockpit, nil, "cp_nuke_btn", { 1.22, 1.04, -1.32 }, { 0.28, 0.16, 0.28 }, nil, sm,
         { color = { 1.0, 0.14, 0.10, 1.0 }, emissive = { 2.0, 0.22, 0.14 }, roughness = 0.15 }, false)
     S.cp_nuke_lid = spawn_box(S.pk.cockpit, nil, "cp_nuke_lid", { 1.22, 1.16, -1.46 }, { 0.44, 0.05, 0.44 }, bm,
@@ -1141,6 +1224,8 @@ local function build_static_universe()
     eng.scene.set_pocket(S.cp_win_ext, S.pk.planet); eng.scene.set_pos(S.cp_win_ext, 0.0, 10.6, 40.0)
     eng.scene.set_rot_deg(S.cp_win_ext, 0.0, 180.0, 0.0)
     S.cp_portal = eng.portal.link(S.cp_win_int, S.cp_win_ext, 3.2, 1.45, 1.0, false, true)
+    S.cp_last_sw = -1
+    S.cp_mist_acc = 0.0
 
     -- Stage-Pooled Single-Source Practical Lights (4 point + 5 spot + 2 dir = 11 <= 16 C persist_lights cap!)
     S.stage_pts = {}
@@ -1152,11 +1237,12 @@ local function build_static_universe()
         S.stage_spots[i] = eng.render.add_light({ type = "spot", pocket = S.pk.station, pos = { 0, -100, 0 }, dir = { 0, -1, 0 }, color = { 0, 0, 0 }, range = 0.1, cone = 0.84 })
     end
 
-    -- Shared Particle Emitters (Planck Blackbody Fire, Soot Smoke, Sparks)
+    -- Shared Particle Emitters (Planck Blackbody Fire, Soot Smoke, Sparks, BLOODMAKER Cockpit Coolant Mist)
     S.fx_fire = eng.fx.spawn(eng, "fire", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 1.4, size_end = 2.6, life = 1.35, speed = 5.5, spread = 1.4 })
     S.fx_smoke = eng.fx.spawn(eng, "smoke", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 1.8, size_end = 5.2, life = 2.60, speed = 3.2, spread = 1.6 })
     S.fx_sparks = eng.fx.spawn(eng, "sparks", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 0.45, size_end = 0.12, life = 0.55, speed = 9.0, spread = 1.2 })
     S.fx_entry = eng.fx.spawn(eng, "fire", 0, 28, 46, S.pk.planet, { rate = 0.0, size_start = 1.2, size_end = 0.5, life = 0.5, speed = 10.0, spread = 1.2 })
+    S.fx_cp_mist = eng.fx.spawn(eng, "smoke", -1.35, 1.35, -1.25, S.pk.cockpit, { rate = 0.0, size_start = 0.12, size_end = 0.34, life = 0.85, speed = 0.50, spread = 0.35 })
 end
 
 local function rebuild_holomap()
@@ -1478,6 +1564,53 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
     return true
 end
 
+function A.fire_mech_melee(shooter, target, target_zone, pocket)
+    if not shooter or not shooter.alive or (shooter.melee_cd or 0.0) > 0.0 or shooter.shutdown_t > 0.0 or shooter.startup_stage < 3 then
+        return false
+    end
+    local rig = CHASSIS_RIG[shooter.callsign]
+    if not rig or not rig.has_melee then return false end
+    local bzone = (rig.melee_side == "L") and "LA" or "RA"
+    if shooter.zones[bzone].lost then return false end
+
+    -- Zero-heat Heavy Metal blade cleave (Claymore / Raptor Blades / Chainsword / Plasma Halberd)
+    shooter.melee_cd = 0.85
+    shooter.melee_anim_t = 0.34
+    emit_sfx("limb", S.sfx and S.sfx.shear, shooter.x, 7.6, shooter.z, pocket)
+
+    local rad = (shooter.leg_yaw + shooter.torso_yaw) * (math.pi / 180.0)
+    local fx, fz = -math.sin(rad), -math.cos(rad)
+    local rx, rz = math.cos(rad), -math.sin(rad)
+    local ax0, az0 = shooter.x + fx * 4.8 - rx * 4.6, shooter.z + fz * 4.8 - rz * 4.6
+    local ax1, az1 = shooter.x + fx * 6.2 + rx * 4.6, shooter.z + fz * 6.2 + rz * 4.6
+    spawn_beam(pocket, ax0, 7.2, az0, ax1, 8.1, az1, rig.gc, rig.ge, 0.56, 0.26)
+    sync_mech_visual(shooter)
+
+    if target and target.alive and eng.math.dist3(shooter.x, 0, shooter.z, target.x, 0, target.z) <= 20.0 then
+        local zn = target_zone or "CT"
+        local zy = (zn == "HD" and 9.8) or ((zn == "LL" or zn == "RL") and 3.2) or 7.4
+        local dmg = 58.0 * ((S.squad and S.squad[1] and S.squad[1].alive) and 1.15 or 1.0)
+        local lost, killed = A.apply_zone_damage(target, zn, dmg)
+        if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, target.x, zy, target.z, pocket); eng.particles.burst(S.fx_sparks, 22) end
+        if lost and (zn == "LA" or zn == "RA") then
+            spawn_severed_limb(pocket, target.x + (zn == "LA" and -2.6 or 2.6), 7.5, target.z, target.spec.accent)
+            if S.career then S.career.limbs_severed = (S.career.limbs_severed or 0) + 1; A.check_commendations(S.career) end
+            if S.mission_stats then S.mission_stats.limbs = S.mission_stats.limbs + 1 end
+        end
+        if killed then
+            emit_sfx("boom", S.sfx and S.sfx.boom, target.x, 6.0, target.z, pocket)
+            if S.fx_fire then eng.particles.set_pos(S.fx_fire, target.x, 6.5, target.z, pocket); eng.particles.burst(S.fx_fire, 34) end
+            eng.physics.blast(pocket, target.x, 4.0, target.z, 10.0, 18.0)
+            sync_mech_visual(target)
+            if S.career then S.career.kills = (S.career.kills or 0) + 1 end
+            if S.mission_stats then S.mission_stats.kills = S.mission_stats.kills + 1 end
+        end
+        say(eng.i18n.t("quips_cleave"), 2.8)
+    end
+    if not shooter.is_enemy and S.fun then eng.fun.record_action(S.fun, true) end
+    return true
+end
+
 function A.fire_mech_nuke(shooter, aim_x, aim_z, pocket, instant)
     if not shooter.alive or shooter.nukes <= 0 or shooter.nuke_cd > 0.0 or shooter.shutdown_t > 0.0 or shooter.startup_stage < 3 then
         return false
@@ -1654,9 +1787,26 @@ local function apply_stage_lighting(stage)
                 fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = rm and 0.22 or 0.46,
             })
         end
-        set_pt(1, S.pk.cockpit, { 0.0, 1.55, -1.35 }, { 0.30, 1.05, 0.78 }, 3.2)
-        set_pt(2, S.pk.cockpit, { 1.22, 1.25, -1.30 }, { 1.55, 0.16, 0.12 }, 1.9)
+        local cp_lights = {
+            [1] = { { 1.35, 0.78, 0.22 }, { 0.25, 0.85, 1.15 } }, -- XRAY: warm amber + CRT cyan
+            [2] = { { 1.85, 0.24, 0.14 }, { 1.25, 0.58, 0.14 } }, -- C6P: blazing nuke crimson + industrial amber
+            [3] = { { 0.22, 1.35, 1.55 }, { 0.18, 0.95, 0.55 } }, -- DRDOOM: cyber cyan + emerald trim
+            [4] = { { 1.80, 0.42, 0.12 }, { 0.22, 1.15, 1.40 } }, -- BLOODMAKER: furnace orange + cryo cyan
+            [5] = { { 0.22, 1.45, 0.85 }, { 0.88, 1.05, 1.10 } }, -- FOENX: sterile medical emerald + crisp white-mint
+        }
+        local cl = cp_lights[S.career and S.career.active_crew or 1] or cp_lights[1]
+        set_pt(1, S.pk.cockpit, { -0.35, 1.52, -1.32 }, cl[1], 3.4)
+        set_pt(2, S.pk.cockpit, {  1.10, 1.32, -1.28 }, cl[2], 2.6)
     end
+end
+
+local function sync_active_cockpit()
+    if not S.cp_rigs then return end
+    local act = (S.career and S.career.active_crew) or 1
+    for i = 1, #S.cp_rigs do
+        eng.scene.set_pos(S.cp_rigs[i], 0.0, (i == act) and 0.0 or -80.0, 0.0)
+    end
+    S.cp_last_sw = -1
 end
 
 function A.apply_settings_live()
@@ -1694,10 +1844,12 @@ function A.enter_stage(stage)
         S.pocket = S.pk.cockpit
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.75, -0.2, 0.0, 0.0
         S.ext_cam = false
+        sync_active_cockpit()
         local pm = S.squad[S.career.active_crew]
         if pm and pm.parts then
+            local rig = pm.parts.rig or CHASSIS_RIG.XRAY
             eng.scene.set_parent(S.cp_win_ext, pm.parts.torso)
-            eng.scene.set_pos(S.cp_win_ext, 0.0, 2.8, -1.75)
+            eng.scene.set_pos(S.cp_win_ext, 0.0, rig.cy or 2.50, rig.cz or -1.96)
             eng.scene.set_rot_deg(S.cp_win_ext, 0.0, 180.0, 0.0)
         end
     elseif stage == "planet_eva" then
@@ -1977,7 +2129,7 @@ function init()
     if not mod_ok then S.last_error = tostring(mod_err); eng.log.error("Mod hook error: " .. S.last_error) end
     S.mod_checksum = A.calc_mod_checksum(S.data)
 
-    -- Cache all GPU meshes (including 31 sculpted Atomic Bubble-Steel .obj assets), textures & synth clips ONCE
+    -- Cache all GPU meshes (Heavy Metal hard-surface multi-material .obj rigs + 5 bespoke cockpits) & normal maps ONCE
     S.meshes = {
         box           = eng.asset.box(1, 1, 1),
         cyl           = eng.asset.cylinder(0.5, 0.5, 1.0, 10),
@@ -1998,10 +2150,50 @@ function init()
             SAUCER     = eng.asset.load_mesh("assets/meshes/torso_enemy_saucer.obj"),
             DREAD      = eng.asset.load_mesh("assets/meshes/torso_enemy_dread.obj"),
         },
+        torsos_m = {
+            XRAY       = eng.asset.load_mesh("assets/meshes/torso_xray_m.obj"),
+            C6P        = eng.asset.load_mesh("assets/meshes/torso_c6p_m.obj"),
+            DRDOOM     = eng.asset.load_mesh("assets/meshes/torso_drdoom_m.obj"),
+            BLOODMAKER = eng.asset.load_mesh("assets/meshes/torso_bloodmaker_m.obj"),
+            FOENX      = eng.asset.load_mesh("assets/meshes/torso_foenx_m.obj"),
+        },
+        torsos_g = {
+            XRAY       = eng.asset.load_mesh("assets/meshes/torso_xray_g.obj"),
+            C6P        = eng.asset.load_mesh("assets/meshes/torso_c6p_g.obj"),
+            DRDOOM     = eng.asset.load_mesh("assets/meshes/torso_drdoom_g.obj"),
+            BLOODMAKER = eng.asset.load_mesh("assets/meshes/torso_bloodmaker_g.obj"),
+            FOENX      = eng.asset.load_mesh("assets/meshes/torso_foenx_g.obj"),
+            SAUCER     = eng.asset.load_mesh("assets/meshes/torso_enemy_saucer_g.obj"),
+            DREAD      = eng.asset.load_mesh("assets/meshes/torso_enemy_dread_g.obj"),
+        },
+        c6p_nukes     = eng.asset.load_mesh("assets/meshes/torso_c6p_nukes.obj"),
         arm_gatling   = eng.asset.load_mesh("assets/meshes/arm_rotary_gatling.obj"),
-        arm_claw      = eng.asset.load_mesh("assets/meshes/arm_claw_pod.obj"),
-        arm_saw       = eng.asset.load_mesh("assets/meshes/arm_slag_saw.obj"),
-        arm_welder    = eng.asset.load_mesh("assets/meshes/arm_nano_welder.obj"),
+        arms = {
+            rotary         = eng.asset.load_mesh("assets/meshes/arm_rotary_gatling.obj"),
+            rotary_spin    = eng.asset.load_mesh("assets/meshes/arm_rotary_spin.obj"),
+            claymore       = eng.asset.load_mesh("assets/meshes/arm_claymore.obj"),
+            claymore_g     = eng.asset.load_mesh("assets/meshes/arm_claymore_g.obj"),
+            rail_blade     = eng.asset.load_mesh("assets/meshes/arm_rail_blade.obj"),
+            rail_blade_g   = eng.asset.load_mesh("assets/meshes/arm_rail_blade_g.obj"),
+            chainsword     = eng.asset.load_mesh("assets/meshes/arm_chainsword.obj"),
+            chainsword_g   = eng.asset.load_mesh("assets/meshes/arm_chainsword_g.obj"),
+            slag_flamer    = eng.asset.load_mesh("assets/meshes/arm_slag_flamer.obj"),
+            slag_flamer_g  = eng.asset.load_mesh("assets/meshes/arm_slag_flamer_g.obj"),
+            halberd        = eng.asset.load_mesh("assets/meshes/arm_plasma_halberd.obj"),
+            halberd_g      = eng.asset.load_mesh("assets/meshes/arm_plasma_halberd_g.obj"),
+            medic_shield   = eng.asset.load_mesh("assets/meshes/arm_medic_shield.obj"),
+            medic_shield_g = eng.asset.load_mesh("assets/meshes/arm_medic_shield_g.obj"),
+        },
+        cockpits = {
+            { a = eng.asset.load_mesh("assets/meshes/cp_xray.obj"),       m = eng.asset.load_mesh("assets/meshes/cp_xray_m.obj"),       g = eng.asset.load_mesh("assets/meshes/cp_xray_g.obj") },
+            { a = eng.asset.load_mesh("assets/meshes/cp_c6p.obj"),        m = eng.asset.load_mesh("assets/meshes/cp_c6p_m.obj"),        g = eng.asset.load_mesh("assets/meshes/cp_c6p_g.obj") },
+            { a = eng.asset.load_mesh("assets/meshes/cp_drdoom.obj"),     m = eng.asset.load_mesh("assets/meshes/cp_drdoom_m.obj"),     g = eng.asset.load_mesh("assets/meshes/cp_drdoom_g.obj") },
+            { a = eng.asset.load_mesh("assets/meshes/cp_bloodmaker.obj"), m = eng.asset.load_mesh("assets/meshes/cp_bloodmaker_m.obj"), g = eng.asset.load_mesh("assets/meshes/cp_bloodmaker_g.obj") },
+            { a = eng.asset.load_mesh("assets/meshes/cp_foenx.obj"),      m = eng.asset.load_mesh("assets/meshes/cp_foenx_m.obj"),      g = eng.asset.load_mesh("assets/meshes/cp_foenx_g.obj") },
+        },
+        cp_yoke       = eng.asset.load_mesh("assets/meshes/cp_yoke_stick.obj"),
+        cp_sw         = eng.asset.load_mesh("assets/meshes/cp_switch_lever.obj"),
+        cp_charm      = eng.asset.load_mesh("assets/meshes/cp_drdoom_charm.obj"),
         proj_nuke     = eng.asset.load_mesh("assets/meshes/proj_mini_nuke.obj"),
         rib_arch      = eng.asset.load_mesh("assets/meshes/station_rib_arch.obj"),
         bar_counter   = eng.asset.load_mesh("assets/meshes/bar_counter_curved.obj"),
@@ -2010,7 +2202,6 @@ function init()
         bottles       = eng.asset.load_mesh("assets/meshes/bottle_trio.obj"),
         fan           = eng.asset.load_mesh("assets/meshes/ceiling_fan.obj"),
         iris          = eng.asset.load_mesh("assets/meshes/iris_airlock.obj"),
-        cp_shell      = eng.asset.load_mesh("assets/meshes/cockpit_shell.obj"),
         cp_lever      = eng.asset.load_mesh("assets/meshes/cockpit_throttle_lever.obj"),
         shuttle       = eng.asset.load_mesh("assets/meshes/shuttle_sleek.obj"),
         dropship      = eng.asset.load_mesh("assets/meshes/dropship_union.obj"),
@@ -2039,10 +2230,19 @@ function init()
             FOENX      = eng.asset.load_texture("assets/textures/hull_foenx.png", false),
             CORP       = eng.asset.load_texture("assets/textures/hull_corp.png", false),
         },
-        bar_trim      = eng.asset.load_texture("assets/textures/bar_trim.png", false),
-        cockpit_trim  = eng.asset.load_texture("assets/textures/cockpit_trim.png", false),
-        neon_jens     = eng.asset.load_texture("assets/textures/neon_jens.png", false),
-        neon_nonukes  = eng.asset.load_texture("assets/textures/neon_nonukes.png", false),
+        hulls_n = {
+            XRAY       = eng.asset.load_texture("assets/textures/hull_xray_n.png", false),
+            C6P        = eng.asset.load_texture("assets/textures/hull_c6p_n.png", false),
+            DRDOOM     = eng.asset.load_texture("assets/textures/hull_drdoom_n.png", false),
+            BLOODMAKER = eng.asset.load_texture("assets/textures/hull_bloodmaker_n.png", false),
+            FOENX      = eng.asset.load_texture("assets/textures/hull_foenx_n.png", false),
+            CORP       = eng.asset.load_texture("assets/textures/hull_corp_n.png", false),
+        },
+        bar_trim       = eng.asset.load_texture("assets/textures/bar_trim.png", false),
+        cockpit_trim   = eng.asset.load_texture("assets/textures/cockpit_trim.png", false),
+        cockpit_trim_n = eng.asset.load_texture("assets/textures/cockpit_trim_n.png", false),
+        neon_jens      = eng.asset.load_texture("assets/textures/neon_jens.png", false),
+        neon_nonukes   = eng.asset.load_texture("assets/textures/neon_nonukes.png", false),
         plates = {
             XRAY       = eng.asset.load_texture("assets/textures/callsign_xray.png", true),
             C6P        = eng.asset.load_texture("assets/textures/callsign_c6p.png", true),
@@ -2216,7 +2416,7 @@ function A.dispatch_web_cmd(cmd)
     if cmd == 1 then
         S.ui_mode = (S.ui_mode == "paused") and "playing" or "paused"
         eng.input.set_mouse_lock(S.ui_mode == "playing")
-    elseif cmd == 2 or cmd == 28 then
+    elseif cmd == 2 then
         S.ui_mode = "playing"
         S.debrief = nil
         eng.input.set_mouse_lock(true)
@@ -2286,6 +2486,13 @@ function A.dispatch_web_cmd(cmd)
     elseif cmd == 26 then
         S.settings.guided_on = not S.settings.guided_on; A.save_settings(S.settings)
     elseif cmd == 27 then S.ui_mode = (S.ui_mode == "settings") and "playing" or "settings"
+    elseif cmd == 28 then
+        if S.stage == "mech_cockpit" and S.squad then
+            local pm = S.squad[S.career.active_crew]
+            local tgt = S.enemies and S.enemies[S.target_idx]
+            if not tgt or not tgt.alive then tgt = find_nearest_alive(S.enemies, pm.x, pm.z) end
+            A.fire_mech_melee(pm, tgt, ZONES[S.target_zone_idx], S.pk.planet)
+        end
     elseif cmd == 29 then
         if S.ui_mode == "playing" and not (S.mp_cli and S.mp_cli.connected) then S.ui_mode = "paused" end
     elseif cmd == 30 then
@@ -2699,6 +2906,18 @@ function update(dt)
         local pm = S.squad[S.career.active_crew]
         local pl = S.solar.planets[S.selected_planet]
         if ui_pressed("cam") then S.ext_cam = not S.ext_cam end
+        if S.cp_last_sw ~= pm.startup_stage and S.cp_sw_ents and S.cp_sw_leds then
+            S.cp_last_sw = pm.startup_stage
+            for k = 1, 3 do
+                local on = pm.startup_stage >= k
+                if S.cp_sw_ents[k] then eng.scene.set_rot_deg(S.cp_sw_ents[k], on and -38.0 or 32.0, 0.0, 0.0) end
+                if S.cp_sw_leds[k] then
+                    eng.scene.set_mesh(S.cp_sw_leds[k], S.meshes.sph, on
+                        and { color = { 0.24, 1.0, 0.65, 1.0 }, emissive = { 0.35, 2.0, 1.15 }, roughness = 0.10 }
+                        or  { color = { 1.0, 0.22, 0.16, 1.0 }, emissive = { 1.8, 0.24, 0.16 }, roughness = 0.12 })
+                end
+            end
+        end
         if pm.startup_stage < 3 then
             local sw_labels = { "1. IGNITE REACTOR", "2. SPIN UP GYRO", "3. ARM WEAPONS" }
             S.prompt = "[E] Mech Startup (" .. pm.startup_stage .. "/3): Reactor -> Gyro -> Weapons"
@@ -2765,13 +2984,23 @@ function update(dt)
             eng.portal.sync_kinematics(dt)
             eng.fun.record_position(S.fun, pm.x, pm.z, 6.0)
 
-            -- Sync physical 1st-person brass throttle lever & hinged glass nuke cover!
-            if S.cp_lever_ent then
-                eng.scene.set_rot_deg(S.cp_lever_ent, -pm.throttle_step * 18.0, 0.0, 0.0)
-            end
+            -- Sync physical 1st-person throttle, yoke, nuke lid, C6P lamps, DRDOOM charm & BLOODMAKER mist!
+            if S.cp_lever_ent then eng.scene.set_rot_deg(S.cp_lever_ent, -pm.throttle_step * 18.0, 0.0, 0.0) end
+            if S.cp_yoke_ent then eng.scene.set_rot_deg(S.cp_yoke_ent, pm.arm_pitch * 0.45, 0.0, -pm.torso_yaw * 0.35) end
             if S.cp_nuke_lid then
                 local lid_open = (pm.nukes > 0 and pm.nuke_cd <= 0.0) and -62.0 or 0.0
                 eng.scene.set_rot_deg(S.cp_nuke_lid, lid_open, 0.0, 0.0)
+            end
+            if S.career.active_crew == 2 and S.cp_c6p_lamps then
+                for k = 1, #S.cp_c6p_lamps do
+                    local ls = (pm.nukes >= k) and 1.0 or 0.01
+                    eng.scene.set_scale(S.cp_c6p_lamps[k], 0.09 * ls, 0.36 * ls, 0.09 * ls)
+                end
+            elseif S.career.active_crew == 3 and S.cp_drdoom_charm then
+                eng.scene.set_rot_deg(S.cp_drdoom_charm, 0.0, 0.0, math.sin(pm.step_phase) * 22.0)
+            elseif S.career.active_crew == 4 and S.fx_cp_mist and pm.heat > 45.0 then
+                S.cp_mist_acc = (S.cp_mist_acc or 0.0) + dt
+                if S.cp_mist_acc >= 0.35 then S.cp_mist_acc = 0.0; eng.particles.burst(S.fx_cp_mist, 1) end
             end
 
             -- Target & Component Cycling (Tab or direct Paper-Doll zone taps!)
@@ -2793,7 +3022,7 @@ function update(dt)
                 for i = 1, #S.enemies do if S.enemies[i] == tgt then S.target_idx = i end end
             end
 
-            -- Weapons (continuous hold or toggle-fire accessibility!) & J.E.N.S. Tactical Mini-Nuke
+            -- Weapons (continuous hold or toggle-fire accessibility!), Heavy Metal Cleave & Tactical Mini-Nuke
             if cfg and cfg.hold_fire_toggle and fire then S.fire_latched = not S.fire_latched end
             local want_fire = (cfg and cfg.hold_fire_toggle) and S.fire_latched or (fire or eng.input.down("fire"))
             if want_fire then
@@ -2805,6 +3034,9 @@ function update(dt)
                 else
                     A.fire_mech_primary(pm, tgt, ZONES[S.target_zone_idx], S.pk.planet)
                 end
+            end
+            if S.split_count < 2 and act_pressed("p2_act") then
+                A.fire_mech_melee(pm, tgt, ZONES[S.target_zone_idx], S.pk.planet)
             end
             if nuke_btn then
                 local aim_rad = (pm.leg_yaw + pm.torso_yaw) * (math.pi / 180.0)
@@ -2873,7 +3105,8 @@ function update(dt)
         eng.camera.look_at(cx, 12.5, cz, pm.x, 7.8, pm.z, S.pk.planet)
     elseif S.stage == "mech_cockpit" then
         local pm = S.squad[S.career.active_crew]
-        eng.scene.set_pos(S.cp_win_ext, 0.0, 2.8, -1.75)
+        local rig = (pm and pm.parts and pm.parts.rig) or CHASSIS_RIG.XRAY
+        eng.scene.set_pos(S.cp_win_ext, 0.0, rig.cy or 2.50, rig.cz or -1.96)
         local sway_y = math.sin(pm.step_phase) * 0.05 * math.min(1.0, math.abs(pm.speed) / 5.0) * bob_mul
         eng.camera.set(S.px, S.py + sway_y, S.pz, pm.arm_pitch * 0.45, 0.0, sway_y * 18.0, S.pk.cockpit)
     else

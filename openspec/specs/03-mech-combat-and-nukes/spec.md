@@ -19,6 +19,13 @@ Every CoreUnit mech SHALL expose two weapon groups (Group 1 Arms and Group 2 Tor
 - **WHEN** the pilot toggles from Alpha-Strike to Chain-Fire and fires at an enemy mech
 - **THEN** weapons cycle sequentially with lower heat gain per discharge than Alpha-Strike while updating the active fire-mode indicator
 
+### Requirement: Heavy Metal Melee Sword, Chainsword, and Plasma Halberd Cleave
+Blade-equipped CoreUnit mechs (`XRAY` Plasma Claymore, `DRDOOM` Raptor Plasma Blades, `BLOODMAKER` Motorized Chain-Greatsword, and `FOENX` Plasma Halberd) SHALL support a zero-heat close-range melee cleave attack that sweeps the glowing weapon arm visibly across the 1st-person cockpit view, spawns a glowing cleave arc, and inflicts heavy armor-shredding limb damage.
+
+#### Scenario: Close-range melee cleave severs armor with zero heat gain
+- **WHEN** a blade-equipped CoreUnit mech executes a melee cleave against an enemy within melee range
+- **THEN** the weapon arm animates a forward slash visible from the cockpit, the target's locked zone takes heavy cleave damage, and player reactor heat does not increase
+
 ### Requirement: Reactor Heat, Planetary Thermodynamics, Water Cooling, and Override
 Firing weapons SHALL add heat while heatsinks dissipate heat scaled by biome temperature and water submersion (`eng.render.water_height`), increasing cooling by at least `3x` when knee-deep in water. Reaching `100%` heat SHALL trigger emergency shutdown unless Heat Override is enabled, in which case excess heat above `100%` inflicts internal Center Torso scorch damage.
 

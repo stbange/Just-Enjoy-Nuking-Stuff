@@ -5,19 +5,19 @@ Defines the rounded retro-industrial "Atomic Bubble-Steel" 3D art style (unbaked
 
 ## Requirements
 
-### Requirement: Sculpted Rounded CoreUnit and Corporate Mech Chassis
-All five CoreUnit mechs (`XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, `FOENX`) and hostile corporate mechs SHALL use distinct unbaked `.obj` curved 3D meshes (`game/assets/meshes/*.obj`) and UV trim-sheet textures (`game/assets/textures/*.png`) rather than plain cube primitives, preserving articulated leg stride, independent upper-torso twist, and visible callsigns.
+### Requirement: Heavy Metal Hard-Surface CoreUnit and Corporate Mech Chassis
+All five CoreUnit mechs (`XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, `FOENX`) and hostile corporate mechs SHALL use distinct unbaked faceted hard-surface `.obj` multi-material meshes (`armor`, `metal`, `glow`), oversized cannons and glowing blades/chainswords/halberds, and `256×256` weathered albedo plus baked tangent-space normal maps (`normal_tex`), preserving articulated leg stride, torso twist, spinning barrels, and integrated callsigns.
 
-#### Scenario: Each CoreUnit mercenary spawns a distinct rounded chassis silhouette
+#### Scenario: Each CoreUnit mercenary spawns a distinct Heavy Metal hard-surface chassis
 - **WHEN** the five CoreUnit mechs spawn in the Dropship bay or on a planetary drop zone
-- **THEN** `XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, and `FOENX` load distinct curved `.obj` meshes and callsign UV textures
+- **THEN** `XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, and `FOENX` load distinct multi-material hard-surface `.obj` rigs, `256×256` albedo and normal maps, and bespoke glowing weapons
 
-### Requirement: Lived-In "Rusty Reactor" Space Station Bar and Curved Cockpit
-The Space Station hub SHALL render as "The Rusty Reactor" bar featuring curved ribbed bulkhead arches, a wraparound mahogany-and-chrome bar counter, round swivel barstools, backlit colored glass bottles, diner booths, rotating ceiling fans, neon signs, and a round hazard-striped iris airlock, and the 1st-person Mech Cockpit SHALL feature a curved canopy frame, moving throttle lever, gauges, and hinged nuke switch.
+### Requirement: Lived-In "Rusty Reactor" Bar and Five Bespoke Heavy Metal Cockpits
+The Space Station hub SHALL render as "The Rusty Reactor" bar with curved mahogany-and-chrome counter, swivel barstools, backlit bottles, diner booths, rotating fans, neon signs, and iris airlock, while each of the five CoreUnit mechs SHALL provide a bespoke hard-surface angular 1st-person cockpit with shaped portal framing, animated overhead ignition switches, moving throttle and yoke/stick, personal props, and visible exterior weapons outside the canopy.
 
-#### Scenario: Entering the Station Bar and Mech Cockpit loads sculpted props and animated fixtures
-- **WHEN** the player spawns in the Space Station Bar or enters the 1st-person Mech Cockpit
-- **THEN** curved `.obj` bar furniture, rotating ceiling fans, neon signage, and the sculpted cockpit canopy/throttle/nuke console render cleanly within `check_conformity.py --strict`
+#### Scenario: Entering each CoreUnit mech swaps in its bespoke hard-surface cockpit and props
+- **WHEN** the player boards `XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, or `FOENX` in `mech_cockpit`
+- **THEN** the cockpit activates that chassis's faceted canopy mask, personal props, animated ignition/nuke indicators, per-chassis lighting, and visible exterior weapon silhouette within `check_conformity.py --strict`
 
 ### Requirement: Visible Weapon Beams and Ballistic Arcing Mini-Nuke Warheads
 Primary weapons and `FOENX`'s Nano-Weld tool SHALL spawn visible 3D beam/tracer visuals, and firing a `J.E.N.S. Tactical Mini-Nuke` SHALL launch a visible finned warhead along a ballistic 3D arc that detonates on impact to fracture voxel structures and ignite blackbody fireballs.

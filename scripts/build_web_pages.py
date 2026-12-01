@@ -328,6 +328,7 @@ PLAYER_HTML = """<!DOCTYPE html>
     }
     #btn-fmode { color:var(--amber); }
     #btn-fmode.chain { border-color:var(--phos); color:var(--phos); }
+    #btn-cleave { color:#ffe08a; border-color:#d98a22; background:linear-gradient(180deg, #4f3110 0%, #2d1a07 100%); }
     #btn-eva { color:#9be8ff; }
     #btn-nuke {
       width:104px; padding:6px 6px; text-align:center;
@@ -595,6 +596,7 @@ PLAYER_HTML = """<!DOCTYPE html>
         <div class="combat-right">
           <div class="weapons-col">
             <div class="sys-row">
+              <button id="btn-cleave" class="deck-btn" title="Heavy Metal Melee Cleave (F / Right-Click)">&#9876; CLV</button>
               <button id="btn-fmode" class="deck-btn" title="Toggle Alpha / Chain Fire">ALP</button>
               <button id="btn-ov" class="deck-btn">OVR: OFF</button>
               <button id="btn-eva" class="deck-btn">EVA</button>
@@ -1368,6 +1370,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       const ovBtn = document.getElementById('btn-ov');
       ovBtn.textContent = (ovStr === '1') ? 'OVR: ON!' : 'OVR: OFF';
       ovBtn.classList.toggle('latched', ovStr === '1');
+      document.getElementById('btn-cleave').style.display = (callsign !== 'C6P') ? 'inline-block' : 'none';
       document.getElementById('btn-eva').textContent = (actPri === 'PARK IN DROPSHIP') ? 'PARK' : 'EVA';
       document.getElementById('nuke-cnt').textContent = nukesStr || '0';
       if (!nukeArmed) {
@@ -1816,11 +1819,18 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       const endRail = (e) => { if (e.pointerId === railPid) { railPid = null; lastThAct = ''; } };
       rail.addEventListener('pointerup', endRail); rail.addEventListener('pointercancel', endRail);
 
-      // 6. Mech Align, Alpha/Chain Toggle, Override, EVA, Fire (with aim-drag + Hold/Toggle!), 2-Tap Nuke & Paper-Doll
+      // 6. Mech Align, Melee Cleave, Alpha/Chain Toggle, Override, EVA, Fire (with aim-drag + Hold/Toggle!), 2-Tap Nuke & Paper-Doll
       tap(document.getElementById('btn-align'), () => pulseAction('ui_align'));
+      tap(document.getElementById('btn-cleave'), () => sendWebCmd(28));
       tap(document.getElementById('btn-fmode'), () => sendWebCmd(6));
       tap(document.getElementById('btn-ov'), () => pulseAction('ui_override'));
       tap(document.getElementById('btn-eva'), () => pulseAction('ui_eva'));
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyF' && !e.repeat && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') sendWebCmd(28);
+      });
+      document.getElementById('canvas').addEventListener('mousedown', (e) => {
+        if (e.button === 2 && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') sendWebCmd(28);
+      });
 
       const nukeBtn = document.getElementById('btn-nuke');
       const disarmNuke = () => {
