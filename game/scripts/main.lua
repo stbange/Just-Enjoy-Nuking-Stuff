@@ -717,6 +717,17 @@ local function spawn_mesh(pocket, parent, name, pos, sz, rot, mesh, opts, solid)
     return e
 end
 
+local function spawn_collider(pocket, name, pos, sz)
+    local e = eng.scene.spawn(name)
+    eng.scene.set_pocket(e, pocket)
+    eng.scene.set_pos(e, pos[1], pos[2], pos[3])
+    eng.physics.add_body(e, {
+        shape = "aabb", motion = "static", pocket = pocket,
+        half_extents = { sz[1] * 0.5, sz[2] * 0.5, sz[3] * 0.5 },
+    })
+    return e
+end
+
 local CHASSIS_RIG = {
     XRAY       = { leg = "knight", arm_l = "claymore",     arm_r = "rotary",     ax = 3.10, ay = 0.35, az = -0.35, cy = 2.55, cz = -1.96, has_melee = true,  melee_side = "L", gc = { 1.00, 0.72, 0.18, 1.0 }, ge = { 2.2, 1.35, 0.25 } },
     C6P        = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",     ax = 3.30, ay = 0.25, az = -0.35, cy = 2.38, cz = -2.56, has_melee = false, melee_side = nil, gc = { 1.00, 0.55, 0.12, 1.0 }, ge = { 2.2, 0.95, 0.15 } },
@@ -960,16 +971,210 @@ local function spawn_pendant_lamp(pocket, name, x, y, z, ceil_y, bulb_em)
         { color = { 1.0, 0.94, 0.80, 1.0 }, emissive = bulb_em, roughness = 0.12 }, false)
 end
 
-local function build_room_shell(pocket, name, w, h, d, floor_col, wall_col, tex)
+local function build_room_shell(pocket, name, w, h, d, floor_col, wall_col, tex, floor_tex, floor_n, wall_n, floor_wet)
     local bm = S.meshes.box
     set_dark_indoor_sky(pocket)
     local ceil_col = { wall_col[1] * 0.55, wall_col[2] * 0.55, wall_col[3] * 0.60, 1.0 }
-    spawn_box(pocket, nil, name .. "_floor", { 0.0, -0.25, 0.0 }, { w, 0.5, d }, bm, { tex = tex, color = floor_col, roughness = 0.68 }, true)
+    spawn_box(pocket, nil, name .. "_floor", { 0.0, -0.25, 0.0 }, { w, 0.5, d }, bm,
+        { tex = floor_tex or tex, normal_tex = floor_n, color = floor_col, metallic = floor_wet and 0.24 or 0.0, roughness = floor_wet and 0.54 or 0.68, wetness = floor_wet or 0.0 }, true)
     spawn_box(pocket, nil, name .. "_ceil", { 0.0, h + 0.25, 0.0 }, { w, 0.5, d }, bm, { color = ceil_col, roughness = 0.88 }, false)
-    spawn_box(pocket, nil, name .. "_n", { 0.0, h * 0.5, -d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
-    spawn_box(pocket, nil, name .. "_s", { 0.0, h * 0.5,  d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
-    spawn_box(pocket, nil, name .. "_w", { -w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
-    spawn_box(pocket, nil, name .. "_e", {  w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_n", { 0.0, h * 0.5, -d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, normal_tex = wall_n, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_s", { 0.0, h * 0.5,  d * 0.5 }, { w, h, 0.4 }, bm, { tex = tex, normal_tex = wall_n, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_w", { -w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, normal_tex = wall_n, color = wall_col, roughness = 0.72 }, true)
+    spawn_box(pocket, nil, name .. "_e", {  w * 0.5, h * 0.5, 0.0 }, { 0.4, h, d }, bm, { tex = tex, normal_tex = wall_n, color = wall_col, roughness = 0.72 }, true)
+end
+
+local BAR_NPC_SPECS = {
+    jensy = {
+        tag = "jensy", pos = { 4.70, 0.16, -5.85 }, yaw = 135.0, pose = "stand", cyber = true, prop_r = "mug",
+        jacket = { 0.48, 0.26, 0.16, 1.0 }, metal = { 0.88, 0.92, 0.96, 1.0 }, skin = { 0.78, 0.56, 0.44, 1.0 },
+        hair = "buzz", hair_col = { 0.24, 0.16, 0.12, 1.0 }, visor = "wide",
+        vc = { 1.0, 0.74, 0.18, 1.0 }, ve = { 1.5, 0.95, 0.20 }, gc = { 1.0, 0.72, 0.18, 1.0 }, ge = { 1.3, 0.85, 0.18 },
+    },
+    vex = {
+        tag = "vex", pos = { -0.30, 0.08, -7.28 }, yaw = 180.0, pose = "sit",
+        jacket = { 0.16, 0.17, 0.22, 1.0 }, metal = { 0.86, 0.90, 0.95, 1.0 }, skin = { 0.84, 0.68, 0.58, 1.0 },
+        hair = "swept", hair_col = { 0.08, 0.08, 0.10, 1.0 }, visor = "shades",
+        vc = { 1.0, 0.16, 0.22, 1.0 }, ve = { 1.9, 0.20, 0.28 }, gc = { 0.22, 0.96, 1.0, 1.0 }, ge = { 0.26, 1.25, 1.45 },
+    },
+    crew = {
+        [1] = { -- XRAY (Jack Ware)
+            tag = "xray", pos = { 1.95, 0.28, -6.10 }, yaw = -90.0, pose = "sit", prop_r = "mug",
+            jacket = { 0.18, 0.36, 0.80, 1.0 }, metal = { 0.94, 0.74, 0.26, 1.0 }, skin = { 0.84, 0.65, 0.52, 1.0 },
+            hair = "swept", hair_col = { 0.38, 0.24, 0.14, 1.0 }, visor = "monocle",
+            vc = { 1.0, 0.78, 0.20, 1.0 }, ve = { 1.7, 1.05, 0.20 }, gc = { 1.0, 0.76, 0.20, 1.0 }, ge = { 1.3, 0.85, 0.18 },
+        },
+        [2] = { -- C6P (Meza Jocke)
+            tag = "c6p", pos = { 5.00, 0.28, -1.75 }, yaw = -24.0, pose = "sit", prop_r = "mug",
+            jacket = { 0.78, 0.34, 0.16, 1.0 }, metal = { 0.86, 0.78, 0.36, 1.0 }, skin = { 0.86, 0.62, 0.48, 1.0 },
+            hair = nil, hair_col = { 0.2, 0.2, 0.2, 1.0 }, visor = "goggles",
+            vc = { 1.0, 0.74, 0.16, 1.0 }, ve = { 1.7, 1.00, 0.16 }, gc = { 1.0, 0.58, 0.14, 1.0 }, ge = { 1.4, 0.70, 0.14 },
+        },
+        [3] = { -- DRDOOM (Dr Ben Hedges)
+            tag = "drdoom", pos = { -7.80, 0.0, -0.54 }, yaw = 180.0, pose = "sit",
+            jacket = { 0.34, 0.44, 0.24, 1.0 }, metal = { 0.84, 0.88, 0.92, 1.0 }, skin = { 0.84, 0.66, 0.54, 1.0 },
+            hair = "swept", hair_col = { 0.28, 0.20, 0.14, 1.0 }, visor = "shades",
+            vc = { 0.20, 0.95, 1.0, 1.0 }, ve = { 0.28, 1.55, 1.80 }, gc = { 0.20, 0.95, 1.0, 1.0 }, ge = { 0.26, 1.35, 1.55 },
+        },
+        [4] = { -- BLOODMAKER (Balduin Makau)
+            tag = "bloodmaker", pos = { -6.38, 0.0, -4.15 }, yaw = 68.0, pose = "stand", bare_arms = true, prop_l = "wrench", prop_r = "wrench",
+            jacket = { 0.68, 0.16, 0.18, 1.0 }, metal = { 0.90, 0.68, 0.24, 1.0 }, skin = { 0.34, 0.20, 0.14, 1.0 },
+            hair = "buzz", hair_col = { 0.08, 0.08, 0.10, 1.0 }, visor = "goggles",
+            vc = { 1.0, 0.44, 0.12, 1.0 }, ve = { 1.8, 0.62, 0.14 }, gc = { 0.24, 0.94, 1.0, 1.0 }, ge = { 0.30, 1.40, 1.65 },
+        },
+        [5] = { -- FOENX (Steve Strach)
+            tag = "foenx", pos = { -7.80, 0.0, 3.26 }, yaw = 180.0, pose = "sit",
+            jacket = { 0.92, 0.95, 0.96, 1.0 }, metal = { 0.84, 0.88, 0.92, 1.0 }, skin = { 0.86, 0.72, 0.60, 1.0 },
+            hair = "swept", hair_col = { 0.62, 0.88, 0.74, 1.0 }, visor = "wide",
+            vc = { 0.20, 1.0, 0.60, 1.0 }, ve = { 0.26, 1.65, 0.95 }, gc = { 0.20, 1.0, 0.56, 1.0 }, ge = { 0.26, 1.65, 0.88 },
+        },
+    },
+}
+
+local function spawn_bar_npc(pocket, spec)
+    local m = S.meshes.npcs
+    if not m then return nil end
+    local pfx = "npc_" .. spec.tag
+    local root = eng.scene.spawn(pfx .. "_root")
+    eng.scene.set_pocket(root, pocket)
+    eng.scene.set_pos(root, spec.pos[1], spec.pos[2], spec.pos[3])
+    eng.scene.set_rot_deg(root, 0.0, spec.yaw, 0.0)
+
+    local nt, nn = S.texs.npc_atlas, S.texs.npc_atlas_n
+    local mat_legs = { tex = nt, normal_tex = nn, color = { 0.22, 0.24, 0.28, 1.0 }, metallic = 0.18, roughness = 0.62, cast_shadow = true }
+    local mat_jkt  = { tex = nt, normal_tex = nn, color = spec.jacket, metallic = (spec.tag == "foenx") and 0.18 or 0.12, roughness = 0.54, cast_shadow = true }
+    local mat_met  = { tex = nt, normal_tex = nn, color = spec.metal, metallic = 0.88, roughness = 0.20, cast_shadow = true }
+    local mat_skin = { tex = nt, color = spec.skin, metallic = 0.04, roughness = 0.66, cast_shadow = true }
+    local mat_glow = { color = spec.gc, emissive = spec.ge, roughness = 0.10 }
+    local mat_vis  = { color = spec.vc, emissive = spec.ve, roughness = 0.08 }
+
+    local leg_mesh = (spec.pose == "sit") and m.legs_sit or m.legs_stand
+    spawn_mesh(pocket, root, pfx .. "_legs", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, leg_mesh, mat_legs, false)
+
+    local ty = (spec.pose == "sit") and 0.52 or 0.90
+    local torso = eng.scene.spawn(pfx .. "_torso")
+    eng.scene.set_pocket(torso, pocket); eng.scene.set_parent(torso, root); eng.scene.set_pos(torso, 0.0, ty, 0.0)
+    local tm = m.torsos[spec.tag]
+    if tm then
+        spawn_mesh(pocket, torso, pfx .. "_ta", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.a, mat_jkt, false)
+        spawn_mesh(pocket, torso, pfx .. "_tm", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.m, mat_met, false)
+        spawn_mesh(pocket, torso, pfx .. "_tg", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.g, mat_glow, false)
+    end
+
+    local head = eng.scene.spawn(pfx .. "_head")
+    eng.scene.set_pocket(head, pocket); eng.scene.set_parent(head, torso); eng.scene.set_pos(head, 0.0, 0.56, 0.0)
+    spawn_mesh(pocket, head, pfx .. "_hd", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.head, mat_skin, false)
+    if spec.hair and m.hair[spec.hair] then
+        spawn_mesh(pocket, head, pfx .. "_hr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.hair[spec.hair],
+            { tex = nt, color = spec.hair_col, roughness = 0.72 }, false)
+    end
+    if spec.visor and m.visor[spec.visor] then
+        spawn_mesh(pocket, head, pfx .. "_vs", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.visor[spec.visor], mat_vis, false)
+    end
+
+    local arm_mesh = spec.cyber and m.arm_cyber or m.arm
+    local arm_mat = spec.cyber and mat_met or (spec.bare_arms and mat_skin or mat_jkt)
+    local sx = (spec.tag == "c6p" or spec.tag == "bloodmaker") and 0.36 or 0.30
+    local arm_l = spawn_mesh(pocket, torso, pfx .. "_arml", { -sx, 0.44, 0.0 }, { 1.0, 1.0, 1.0 }, nil, arm_mesh, arm_mat, false)
+    local arm_r = spawn_mesh(pocket, torso, pfx .. "_armr", {  sx, 0.44, 0.0 }, { 1.0, 1.0, 1.0 }, nil, arm_mesh, arm_mat, false)
+    local function attach_prop(parent_arm, kind, side_tag)
+        if kind == "mug" and S.meshes.bar_mug then
+            spawn_mesh(pocket, parent_arm, pfx .. "_mug" .. side_tag, { 0.0, -0.34, -0.34 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug, mat_met, false)
+            spawn_mesh(pocket, parent_arm, pfx .. "_mugg" .. side_tag, { 0.0, -0.34, -0.34 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug_g,
+                { color = { 1.0, 0.80, 0.24, 1.0 }, emissive = { 1.35, 0.92, 0.22 }, roughness = 0.14 }, false)
+        elseif kind == "wrench" and m.wrench then
+            spawn_mesh(pocket, parent_arm, pfx .. "_wr" .. side_tag, { 0.0, -0.36, -0.32 }, { 1.0, 1.0, 1.0 }, nil, m.wrench, mat_met, false)
+        end
+    end
+    attach_prop(arm_l, spec.prop_l, "l")
+    attach_prop(arm_r, spec.prop_r, "r")
+
+    return { root = root, torso = torso, head = head, arm_l = arm_l, arm_r = arm_r, spec = spec }
+end
+
+local function sync_station_crew()
+    if not S.bar_npcs or not S.bar_npcs.crew then return end
+    local act = (S.career and S.career.active_crew) or 1
+    for i = 1, 5 do
+        local npc = S.bar_npcs.crew[i]
+        if npc then
+            local p = npc.spec.pos
+            eng.scene.set_pos(npc.root, p[1], (i == act) and -80.0 or p[2], p[3])
+        end
+    end
+    if S.bar_fixer_planet and S.solar and S.solar.planets[S.selected_planet] then
+        local gc = S.solar.planets[S.selected_planet].biome.ground
+        eng.scene.set_mesh(S.bar_fixer_planet, S.meshes.sph, {
+            color = gc, emissive = { gc[1] * 0.75, gc[2] * 0.75, gc[3] * 0.75 }, roughness = 0.15,
+        })
+    end
+end
+
+local function step_station_npcs(dt)
+    local t = S.t or 0.0
+    local rm = S.settings and S.settings.reduced_motion
+    if S.bar_fixer_planet then
+        eng.scene.set_rot_deg(S.bar_fixer_planet, 12.0, t * 42.0, 0.0)
+    end
+    if S.bar_refit_holo then
+        eng.scene.set_rot_deg(S.bar_refit_holo, 0.0, t * 38.0, 0.0)
+    end
+    local function look_head(npc)
+        if not npc then return end
+        local p = npc.spec.pos
+        local dx, dz = S.px - p[1], S.pz - p[3]
+        if dx * dx + dz * dz < 81.0 then
+            local want = math.atan2(-dx, -dz) * (180.0 / math.pi)
+            local rel = ((want - npc.spec.yaw + 540.0) % 360.0) - 180.0
+            eng.scene.set_rot_deg(npc.head, 0.0, eng.math.clamp(rel, -52.0, 52.0), 0.0)
+        else
+            eng.scene.set_rot_deg(npc.head, 0.0, math.sin(t * 0.6 + p[1]) * 14.0, 0.0)
+        end
+    end
+    if S.bar_npcs then
+        local j = S.bar_npcs.jensy
+        if j then
+            look_head(j)
+            eng.scene.set_rot_deg(j.arm_l, -36.0, math.sin(t * 2.6) * 24.0, 0.0)  -- Wiping bar counter
+            eng.scene.set_rot_deg(j.arm_r, -50.0 + math.sin(t * 1.5) * 14.0, 0.0, 0.0)  -- Hoisting glowing mug
+        end
+        local v = S.bar_npcs.vex
+        if v then
+            look_head(v)
+            eng.scene.set_rot_deg(v.arm_l, -18.0 + math.sin(t * 1.8) * 5.0, 8.0, 0.0)
+            eng.scene.set_rot_deg(v.arm_r, -18.0 - math.sin(t * 1.8) * 5.0, -8.0, 0.0)
+        end
+        local act = (S.career and S.career.active_crew) or 1
+        for i = 1, 5 do
+            local cn = S.bar_npcs.crew[i]
+            if cn and i ~= act then
+                look_head(cn)
+                if i == 2 then
+                    -- C6P hoists his foaming mug in cheers!
+                    eng.scene.set_rot_deg(cn.arm_r, -42.0 + math.sin(t * 1.4) * 24.0, 0.0, 0.0)
+                elseif i == 4 then
+                    -- BLOODMAKER hammers/wrenches at the Refit Workbench!
+                    eng.scene.set_rot_deg(cn.arm_r, -28.0 + math.sin(t * 3.8) * 26.0, 0.0, 0.0)
+                    eng.scene.set_rot_deg(cn.arm_l, -18.0, 12.0, 0.0)
+                else
+                    eng.scene.set_rot_deg(cn.arm_r, -16.0 + math.sin(t * 1.1 + i) * 8.0, 0.0, 0.0)
+                end
+            end
+        end
+    end
+    -- Subtle dive-bar ambient smoke wisp, welding sparks & airlock steam (respects reduced_motion!)
+    if not rm then
+        S.bar_fx_acc = (S.bar_fx_acc or 0.0) + dt
+        if S.bar_fx_acc >= 0.90 then
+            S.bar_fx_acc = 0.0
+            S.bar_fx_tick = (S.bar_fx_tick or 0) + 1
+            if S.fx_bar_smoke then eng.particles.burst(S.fx_bar_smoke, 1) end
+            if S.fx_bar_sparks and (S.bar_fx_tick % 3 == 0) and ((S.career and S.career.active_crew or 1) ~= 4) then
+                eng.particles.burst(S.fx_bar_sparks, 5)
+            end
+            if S.fx_bar_steam and (S.bar_fx_tick % 4 == 0) then eng.particles.burst(S.fx_bar_steam, 2) end
+        end
+    end
 end
 
 local function build_static_universe()
@@ -1033,78 +1238,147 @@ local function build_static_universe()
     set_dark_indoor_sky(S.pk.shuttle)
     S.shuttle_dock = "station" -- "station" or "jumpship"
 
-    -- POCKET 1: "The Rusty Reactor" Shady Noir Space Station Bar (Lit ONLY by Behind-Bar Neons & Table Spotlights!)
-    local mat_bar = { tex = S.texs.bar_trim, color = { 0.72, 0.68, 0.66, 1.0 }, metallic = 0.28, roughness = 0.44, cast_shadow = true }
-    local mat_rib = { tex = S.texs.bar_trim, color = { 0.28, 0.26, 0.30, 1.0 }, metallic = 0.38, roughness = 0.58 }
-    local mat_cockpit = { tex = S.texs.cockpit_trim, color = { 0.62, 0.65, 0.70, 1.0 }, metallic = 0.48, roughness = 0.36, cast_shadow = true }
-    build_room_shell(S.pk.station, "station", 22.0, 5.8, 22.0, { 0.13, 0.09, 0.08, 1.0 }, { 0.08, 0.07, 0.10, 1.0 }, S.texs.biomes.wood_planks or S.texs.panel)
-    -- Curved octagonal dark-iron bulkhead ribs + rotating 4-blade ceiling exhaust fans
+    -- POCKET 1: "The Rusty Reactor" Heavy Metal Shady Noir Space Dive Bar (Lit ONLY by Neons, Holo & Table Spotlights!)
+    local mat_bar = { tex = S.texs.bar_trim, normal_tex = S.texs.bar_trim_n, color = { 0.86, 0.80, 0.76, 1.0 }, metallic = 0.24, roughness = 0.40, cast_shadow = true }
+    local mat_bar_wet = { tex = S.texs.bar_trim, normal_tex = S.texs.bar_trim_n, color = { 0.88, 0.82, 0.78, 1.0 }, metallic = 0.22, roughness = 0.34, wetness = 0.48, cast_shadow = true }
+    local mat_bar_m = { tex = S.texs.bar_trim, normal_tex = S.texs.bar_trim_n, color = { 0.92, 0.88, 0.82, 1.0 }, metallic = 0.88, roughness = 0.20, cast_shadow = true }
+    local mat_rib = { tex = S.texs.bar_trim, normal_tex = S.texs.bar_trim_n, color = { 0.36, 0.34, 0.38, 1.0 }, metallic = 0.42, roughness = 0.56 }
+    local mat_cockpit = { tex = S.texs.cockpit_trim, normal_tex = S.texs.cockpit_trim_n, color = { 0.68, 0.72, 0.76, 1.0 }, metallic = 0.48, roughness = 0.36, cast_shadow = true }
+    build_room_shell(S.pk.station, "station", 22.0, 5.8, 22.0, { 0.34, 0.36, 0.42, 1.0 }, { 0.14, 0.13, 0.16, 1.0 },
+        S.texs.bar_floor, S.texs.bar_floor, S.texs.bar_floor_n, S.texs.bar_floor_n, 0.34)
+    -- Heavy Metal riveted bulkhead ribs + exposed brass pipes + hanging iron chains + 2 rotating exhaust fans
     for _, rz in ipairs({ -8.0, -2.5, 3.0, 8.5 }) do
         spawn_mesh(S.pk.station, nil, "st_rib_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.rib_arch, mat_rib, false)
+        if S.meshes.rib_arch_m then
+            spawn_mesh(S.pk.station, nil, "st_ribm_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.rib_arch_m, mat_bar_m, false)
+        end
     end
     S.bar_fans = {
-        spawn_mesh(S.pk.station, nil, "st_fan_l", { -4.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_rib, false),
-        spawn_mesh(S.pk.station, nil, "st_fan_r", {  4.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_rib, false),
+        spawn_mesh(S.pk.station, nil, "st_fan_l", { -3.2, 5.15, -2.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_rib, false),
+        spawn_mesh(S.pk.station, nil, "st_fan_r", {  2.2, 5.15,  2.8 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.fan, mat_rib, false),
     }
-    -- Sweeping L-Curved Mahogany & Chrome Bar Counter (front-right) + 5 Round Swivel Barstools
-    spawn_mesh(S.pk.station, nil, "st_bar_counter", { 0.5, 0.0, -1.2 }, { 1.0, 1.0, 1.0 }, { 0.0, -90.0, 0.0 }, S.meshes.bar_counter, mat_bar, false)
-    spawn_box(S.pk.station, nil, "st_bar_col_a", { 3.1, 0.55, -6.5 }, { 1.1, 1.1, 6.2 }, bm, { color = { 0.14, 0.07, 0.05, 1.0 }, roughness = 0.5 }, true)
-    spawn_box(S.pk.station, nil, "st_bar_col_b", { 6.6, 0.55, -3.1 }, { 5.8, 1.1, 1.1 }, bm, { color = { 0.14, 0.07, 0.05, 1.0 }, roughness = 0.5 }, true)
-    local stool_pts = { { 1.9, -8.0 }, { 1.9, -6.0 }, { 2.2, -4.0 }, { 4.2, -1.9 }, { 6.4, -1.9 } }
+    -- 45-degree Chamfered Heavy Metal L-Bar Counter (wet mahogany top, brass footrail, neon under-lip & Uranium Reactor Beer Tap!)
+    spawn_mesh(S.pk.station, nil, "st_bar_counter", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_counter, mat_bar_wet, false)
+    if S.meshes.bar_counter_m then spawn_mesh(S.pk.station, nil, "st_bar_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_counter_m, mat_bar_m, false) end
+    if S.meshes.bar_counter_g then
+        spawn_mesh(S.pk.station, nil, "st_bar_g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_counter_g,
+            { color = { 1.0, 0.68, 0.18, 1.0 }, emissive = { 2.0, 1.10, 0.20 }, roughness = 0.08 }, false)
+    end
+    -- Electric cyan neon accent strip under the 45-degree corner lip!
+    spawn_mesh(S.pk.station, nil, "st_neon_corner", { 3.32, 0.98, -3.10 }, { 1.15, 0.06, 0.06 }, { 0.0, -45.0, 0.0 }, bm,
+        { color = { 0.18, 0.96, 1.0, 1.0 }, emissive = { 0.25, 2.10, 2.50 }, roughness = 0.08 }, false)
+    if S.meshes.bar_reactor_tap_g then
+        spawn_mesh(S.pk.station, nil, "st_reactor_tap", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_reactor_tap_g,
+            { color = { 0.22, 1.0, 0.36, 1.0 }, emissive = { 0.30, 2.50, 0.55 }, roughness = 0.08 }, false)
+    end
+    -- Invisible physics-only L-bar colliders (zero ugly boxes poking out!)
+    spawn_collider(S.pk.station, "st_bar_col_a", { 3.20, 0.55, -7.00 }, { 1.25, 1.1, 6.0 })
+    spawn_collider(S.pk.station, "st_bar_col_b", { 7.35, 0.55, -2.95 }, { 6.0, 1.1, 1.25 })
+    -- 5 Faceted Swivel Barstools + Glowing Fusion-Ale Mugs on Counter
+    local stool_pts = { { 1.95, -8.2 }, { 1.95, -6.1 }, { 2.55, -2.55 }, { 5.00, -1.75 }, { 7.20, -1.75 } }
     for si = 1, #stool_pts do
         spawn_mesh(S.pk.station, nil, "st_stool_" .. si, { stool_pts[si][1], 0.0, stool_pts[si][2] }, { 1.0, 1.0, 1.0 }, nil, S.meshes.barstool, mat_bar, false)
+        if S.meshes.barstool_m then
+            spawn_mesh(S.pk.station, nil, "st_stoolm_" .. si, { stool_pts[si][1], 0.0, stool_pts[si][2] }, { 1.0, 1.0, 1.0 }, nil, S.meshes.barstool_m, mat_bar_m, false)
+        end
     end
-    -- Backlit Glowing Liquor Shelves (colorful neon strips behind bottles!) + Bartender
-    spawn_box(S.pk.station, nil, "st_shelf_lo", { 6.2, 1.55, -9.8 }, { 4.8, 0.12, 0.65 }, bm, mat_bar, false)
-    spawn_box(S.pk.station, nil, "st_shelf_hi", { 6.2, 2.40, -9.8 }, { 4.8, 0.12, 0.65 }, bm, mat_bar, false)
-    -- Colorful physical neon tubes behind the bar & under the counter lip
-    spawn_box(S.pk.station, nil, "st_neon_bar_mag", { 6.2, 2.68, -10.15 }, { 4.6, 0.09, 0.09 }, bm, { color = { 1.0, 0.18, 0.68, 1.0 }, emissive = { 2.8, 0.35, 1.5 } }, false)
-    spawn_box(S.pk.station, nil, "st_neon_bar_cyn", { 6.2, 1.78, -10.15 }, { 4.6, 0.09, 0.09 }, bm, { color = { 0.18, 0.95, 1.0, 1.0 }, emissive = { 0.25, 2.2, 2.6 } }, false)
-    spawn_box(S.pk.station, nil, "st_neon_lip_a", { 2.52, 0.96, -6.5 }, { 0.07, 0.07, 5.8 }, bm, { color = { 1.0, 0.68, 0.18, 1.0 }, emissive = { 2.2, 1.2, 0.22 } }, false)
-    spawn_box(S.pk.station, nil, "st_neon_lip_b", { 6.5, 0.96, -2.52 }, { 5.4, 0.07, 0.07 }, bm, { color = { 0.18, 0.92, 1.0, 1.0 }, emissive = { 0.22, 1.8, 2.2 } }, false)
-    spawn_box(S.pk.station, nil, "st_neon_frame_l", { -0.4, 2.72, -10.38 }, { 5.9, 0.08, 0.08 }, bm, { color = { 1.0, 0.72, 0.18, 1.0 }, emissive = { 2.4, 1.3, 0.22 } }, false)
-    spawn_box(S.pk.station, nil, "st_neon_frame_r", { 6.2, 2.92, -10.38 }, { 4.7, 0.08, 0.08 }, bm, { color = { 1.0, 0.22, 0.32, 1.0 }, emissive = { 2.6, 0.28, 0.42 } }, false)
+    for mi, mp in ipairs({ { 2.82, 1.12, -8.15 }, { 7.15, 1.12, -2.58 }, { -8.05, 0.86, 0.25 }, { -8.05, 0.86, 4.05 } }) do
+        if S.meshes.bar_mug then
+            spawn_mesh(S.pk.station, nil, "st_mug_" .. mi, mp, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug, mat_bar_m, false)
+            spawn_mesh(S.pk.station, nil, "st_mugg_" .. mi, mp, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug_g,
+                { color = (mi == 4) and { 0.22, 1.0, 0.62, 1.0 } or { 1.0, 0.78, 0.22, 1.0 },
+                  emissive = (mi == 4) and { 0.25, 1.55, 0.85 } or { 1.40, 0.90, 0.20 }, roughness = 0.12 }, false)
+        end
+    end
+    -- 3-Tier Backlit Glowing Liquor Shelves (9 bottle clusters + colorful neon strips!) & Mounted Mech Skull Trophy
+    for sy_i, sy in ipairs({ 1.48, 2.15, 2.82 }) do
+        spawn_box(S.pk.station, nil, "st_shelf_" .. sy_i, { 6.8, sy, -10.32 }, { 5.4, 0.08, 0.56 }, bm, mat_bar_m, false)
+    end
+    spawn_box(S.pk.station, nil, "st_neon_bar_mag", { 6.8, 3.05, -10.56 }, { 5.2, 0.07, 0.07 }, bm, { color = { 1.0, 0.16, 0.68, 1.0 }, emissive = { 2.6, 0.30, 1.45 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_bar_cyn", { 6.8, 2.38, -10.56 }, { 5.2, 0.07, 0.07 }, bm, { color = { 0.18, 0.96, 1.0, 1.0 }, emissive = { 0.25, 2.2, 2.6 } }, false)
+    spawn_box(S.pk.station, nil, "st_neon_bar_amb", { 6.8, 1.72, -10.56 }, { 5.2, 0.07, 0.07 }, bm, { color = { 1.0, 0.68, 0.18, 1.0 }, emissive = { 2.2, 1.2, 0.20 } }, false)
     local btl_mats = {
-        eng.fx.material("emerald", { emissive = { 0.12, 0.95, 0.42 } }),
-        eng.fx.material("ruby",    { emissive = { 1.10, 0.14, 0.28 } }),
-        eng.fx.material("gold",    { emissive = { 1.05, 0.72, 0.12 } }),
-        eng.fx.material("crystal", { emissive = { 0.28, 0.88, 1.15 } }),
+        eng.fx.material("emerald", { emissive = { 0.12, 1.05, 0.42 } }),
+        eng.fx.material("ruby",    { emissive = { 1.25, 0.14, 0.28 } }),
+        eng.fx.material("gold",    { emissive = { 1.15, 0.78, 0.12 } }),
+        eng.fx.material("crystal", { emissive = { 0.26, 0.92, 1.25 } }),
     }
-    for bi = 1, 4 do
-        local bx = 4.5 + ((bi - 1) % 2) * 2.2
-        local by = (bi <= 2) and 1.62 or 2.47
-        spawn_mesh(S.pk.station, nil, "st_btl_" .. bi, { bx, by, -9.75 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bottles, btl_mats[bi], false)
+    for row = 1, 3 do
+        local by = ({ 1.52, 2.19, 2.86 })[row]
+        for col = 1, 3 do
+            local bx = 4.9 + (col - 1) * 1.9
+            spawn_mesh(S.pk.station, nil, "st_btl_" .. row .. "_" .. col, { bx, by, -10.22 }, { 1.0, 1.0, 1.0 }, nil,
+                S.meshes.bottles, btl_mats[((row + col) % 4) + 1], false)
+        end
     end
-    local bartender = eng.scene.spawn("station_bartender")
-    eng.scene.set_pocket(bartender, S.pk.station); eng.scene.set_pos(bartender, 5.6, 0.0, -6.4)
-    eng.procgen.person(bartender, 404)
-    -- Cozy Tufted Red-Vinyl Diner Booths along Left Wall + Hanging Tabletop Spotlight Pendants + Retro CRT Arcade Cabinet
+    if S.meshes.bar_trophy then
+        spawn_mesh(S.pk.station, nil, "st_trophy", { 2.55, 3.25, -10.65 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_trophy,
+            { tex = S.texs.hulls.CORP, normal_tex = S.texs.hulls_n and S.texs.hulls_n.CORP, color = { 0.85, 0.85, 0.88, 1.0 }, metallic = 0.55, roughness = 0.38 }, false)
+        spawn_mesh(S.pk.station, nil, "st_trophy_g", { 2.55, 3.25, -10.65 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_trophy_g,
+            { color = { 1.0, 0.18, 0.16, 1.0 }, emissive = { 2.6, 0.24, 0.18 }, roughness = 0.08 }, false)
+    end
+    -- Bolted Steel & Tufted Oxblood Leather Diner Booths along Left Wall + Tight Downward Pendant Spotlights
     for di, dz in ipairs({ 0.4, 4.2, 8.0 }) do
-        spawn_mesh(S.pk.station, nil, "st_booth_" .. di, { -8.3, 0.0, dz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.booth, mat_bar, false)
+        spawn_mesh(S.pk.station, nil, "st_booth_" .. di, { -8.1, 0.0, dz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.booth, mat_bar, false)
+        if S.meshes.booth_m then spawn_mesh(S.pk.station, nil, "st_boothm_" .. di, { -8.1, 0.0, dz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.booth_m, mat_bar_m, false) end
         spawn_pendant_lamp(S.pk.station, "st_lamp_b" .. di, -7.8, 3.65, dz, 5.8, { 2.6, 1.45, 0.55 })
     end
     spawn_pendant_lamp(S.pk.station, "st_lamp_fixer", -0.3, 3.72, -6.2, 5.8, { 2.9, 1.85, 0.65 })
-    spawn_pendant_lamp(S.pk.station, "st_lamp_bar",    3.4, 3.72, -4.8, 5.8, { 2.8, 1.70, 0.62 })
-    spawn_box(S.pk.station, nil, "st_arcade_cab", { -9.4, 1.05, -7.8 }, { 1.1, 2.1, 1.1 }, bm, { color = { 0.14, 0.18, 0.34, 1.0 }, metallic = 0.4, roughness = 0.4 }, true)
-    spawn_box(S.pk.station, nil, "st_arcade_crt", { -8.82, 1.35, -7.8 }, { 0.08, 0.72, 0.78 }, bm, { color = { 0.25, 1.0, 0.78, 1.0 }, emissive = { 0.45, 1.9, 1.4 } }, false)
-    -- Bar Neon Signs ("J.E.N.S. COLD FUSION ON TAP" & "NO NUKES INDOORS!") lit sharply by close-range neon point lights
-    spawn_box(S.pk.station, nil, "st_jens_sign", { -0.4, 3.85, -10.5 }, { 5.8, 2.15, 0.18 }, bm, { tex = S.texs.neon_jens, color = { 1, 1, 1, 1 }, roughness = 0.24 }, false)
-    spawn_box(S.pk.station, nil, "st_nonuke_sign", { 6.2, 3.85, -10.5 }, { 4.6, 1.75, 0.18 }, bm, { tex = S.texs.neon_nonukes, color = { 1, 1, 1, 1 }, roughness = 0.24 }, false)
-    -- Contact Fixer Booth/Desk (Center-Front), BLOODMAKER Refit Workbench (Front-Left), Round Iris Airlock (Right)
-    spawn_mesh(S.pk.station, nil, "st_contact_desk", { -0.3, 0.0, -6.4 }, { 1.15, 1.0, 0.85 }, nil, S.meshes.booth, mat_bar, false)
-    spawn_box(S.pk.station, nil, "st_contact_col", { -0.3, 0.5, -6.4 }, { 2.4, 1.0, 1.3 }, bm, { color = { 0.20, 0.10, 0.07, 1.0 }, roughness = 0.4 }, true)
-    local contact_npc = eng.scene.spawn("station_contact")
-    eng.scene.set_pocket(contact_npc, S.pk.station); eng.scene.set_pos(contact_npc, -0.3, 0.0, -7.7)
-    eng.procgen.person(contact_npc, 707)
-    spawn_box(S.pk.station, nil, "st_repair_kiosk", { -7.4, 0.85, -4.2 }, { 2.0, 1.7, 1.3 }, bm, mat_cockpit, true)
-    spawn_mesh(S.pk.station, nil, "st_airlock_iris", { 10.4, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.iris, mat_cockpit, false)
-    local crew_spots = { { -7.6, 0.4 }, { -7.6, 4.2 }, { 4.2, -0.9 }, { 1.1, -6.0 } }
-    for ci = 1, 4 do
-        local mate = eng.scene.spawn("cantina_crew_" .. ci)
-        eng.scene.set_pocket(mate, S.pk.station)
-        eng.scene.set_pos(mate, crew_spots[ci][1], 0.0, crew_spots[ci][2])
-        eng.procgen.person(mate, 100 + ci * 17)
+    spawn_pendant_lamp(S.pk.station, "st_lamp_bar",    3.5, 3.72, -4.8, 5.8, { 2.8, 1.70, 0.62 })
+    spawn_pendant_lamp(S.pk.station, "st_lamp_bar2",   5.2, 3.72, -2.0, 5.8, { 2.6, 1.55, 0.58 })
+    -- Heavy Metal CRT Arcade Cabinet (Front-Left) + Pitch-Dark Steel Neon Sign Boards Framed by Glowing 3D Neon Tubes!
+    spawn_mesh(S.pk.station, nil, "st_arcade_cab", { -9.4, 0.0, -7.8 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_arcade or bm, mat_cockpit, false)
+    if S.meshes.bar_arcade_g then
+        spawn_mesh(S.pk.station, nil, "st_arcade_crt", { -9.4, 0.0, -7.8 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_arcade_g,
+            { color = { 0.24, 0.96, 1.0, 1.0 }, emissive = { 0.35, 1.75, 1.95 }, roughness = 0.10 }, false)
     end
+    spawn_collider(S.pk.station, "st_arcade_col", { -9.4, 1.05, -7.8 }, { 1.1, 2.1, 1.1 })
+    spawn_box(S.pk.station, nil, "st_jens_sign", { -0.4, 3.95, -10.55 }, { 5.2, 1.95, 0.16 }, bm,
+        { tex = S.texs.neon_jens, color = { 1.55, 1.55, 1.55, 1.0 }, roughness = 0.24 }, false)
+    spawn_box(S.pk.station, nil, "st_jens_ntop", { -0.4, 4.94, -10.44 }, { 5.26, 0.07, 0.07 }, bm, { color = { 1.0, 0.18, 0.70, 1.0 }, emissive = { 2.8, 0.28, 1.65 } }, false)
+    spawn_box(S.pk.station, nil, "st_jens_nbot", { -0.4, 2.96, -10.44 }, { 5.26, 0.07, 0.07 }, bm, { color = { 0.18, 0.96, 1.0, 1.0 }, emissive = { 0.24, 2.20, 2.70 } }, false)
+    spawn_box(S.pk.station, nil, "st_nonuke_sign", { 6.6, 4.10, -10.55 }, { 4.2, 1.60, 0.16 }, bm,
+        { tex = S.texs.neon_nonukes, color = { 1.55, 1.55, 1.55, 1.0 }, roughness = 0.24 }, false)
+    spawn_box(S.pk.station, nil, "st_nonuke_ntop", { 6.6, 4.92, -10.44 }, { 4.26, 0.07, 0.07 }, bm, { color = { 1.0, 0.26, 0.14, 1.0 }, emissive = { 2.8, 0.45, 0.16 } }, false)
+    spawn_box(S.pk.station, nil, "st_nonuke_nbot", { 6.6, 3.28, -10.44 }, { 4.26, 0.07, 0.07 }, bm, { color = { 1.0, 0.48, 0.14, 1.0 }, emissive = { 2.4, 0.85, 0.16 } }, false)
+    -- Vex's Open-Front Shady Fixer Contact Booth + Glowing Holo-Planet Contract Dossier & Ashtray (Center-Front)
+    spawn_mesh(S.pk.station, nil, "st_contact_desk", { -0.3, 0.0, -6.4 }, { 1.05, 1.0, 0.95 }, nil, S.meshes.fixer_booth or S.meshes.booth, mat_bar, false)
+    if S.meshes.fixer_booth_m then spawn_mesh(S.pk.station, nil, "st_contact_deskm", { -0.3, 0.0, -6.4 }, { 1.05, 1.0, 0.95 }, nil, S.meshes.fixer_booth_m, mat_bar_m, false) end
+    spawn_collider(S.pk.station, "st_contact_col", { -0.3, 0.5, -6.4 }, { 2.3, 1.0, 1.35 })
+    if S.meshes.bar_fixer_holo then
+        spawn_mesh(S.pk.station, nil, "st_fixer_holo", { -0.3, 0.86, -6.4 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_fixer_holo, mat_bar_m, false)
+        spawn_mesh(S.pk.station, nil, "st_fixer_holog", { -0.3, 0.86, -6.4 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_fixer_holo_g,
+            { color = { 0.24, 0.96, 1.0, 1.0 }, emissive = { 0.32, 1.55, 1.85 }, roughness = 0.10 }, false)
+    end
+    S.bar_fixer_planet = spawn_mesh(S.pk.station, nil, "st_fixer_planet", { -0.3, 1.16, -6.32 }, { 0.20, 0.20, 0.20 }, nil, sm,
+        { color = { 0.30, 0.95, 1.0, 1.0 }, emissive = { 0.30, 1.15, 1.40 }, roughness = 0.14 }, false)
+    -- BLOODMAKER's Heavy Metal Mech Refit Workbench + Rotating Cyan Mech Hologram (Front-Left)
+    spawn_mesh(S.pk.station, nil, "st_repair_kiosk", { -7.4, 0.0, -4.2 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_refit or bm, mat_bar, false)
+    if S.meshes.bar_refit_m then spawn_mesh(S.pk.station, nil, "st_repair_m", { -7.4, 0.0, -4.2 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_refit_m, mat_bar_m, false) end
+    if S.meshes.bar_refit_g then
+        spawn_mesh(S.pk.station, nil, "st_repair_g", { -7.4, 0.0, -4.2 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_refit_g,
+            { color = { 0.24, 0.96, 1.0, 1.0 }, emissive = { 0.35, 1.85, 2.15 }, roughness = 0.08 }, false)
+    end
+    spawn_collider(S.pk.station, "st_repair_col", { -7.5, 0.9, -4.2 }, { 1.3, 1.8, 2.8 })
+    S.bar_refit_holo = spawn_mesh(S.pk.station, nil, "st_refit_holo", { -7.48, 1.52, -2.15 }, { 0.14, 0.14, 0.14 }, nil, S.meshes.torsos.XRAY,
+        { color = { 0.24, 0.96, 1.0, 0.85 }, emissive = { 0.30, 1.45, 1.80 }, roughness = 0.10 }, false)
+    -- Bolted Heavy Metal Circular Iris Airlock (Right Wall -> Orbital Shuttle)
+    spawn_mesh(S.pk.station, nil, "st_airlock_iris", { 10.4, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.iris, mat_cockpit, false)
+    if S.meshes.iris_m then spawn_mesh(S.pk.station, nil, "st_airlock_m", { 10.4, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.iris_m, mat_bar_m, false) end
+    if S.meshes.iris_g then
+        spawn_mesh(S.pk.station, nil, "st_airlock_g", { 10.4, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.iris_g,
+            { color = { 0.24, 0.96, 1.0, 1.0 }, emissive = { 0.35, 1.85, 2.15 }, roughness = 0.08 }, false)
+    end
+    -- Seven Articulated Multi-Material Heavy Metal Bar Characters (Bitchin' Jensy, Vex, & all 5 CoreUnit Pilots!)
+    S.bar_npcs = {
+        jensy = spawn_bar_npc(S.pk.station, BAR_NPC_SPECS.jensy),
+        vex   = spawn_bar_npc(S.pk.station, BAR_NPC_SPECS.vex),
+        crew  = {},
+    }
+    for ci = 1, 5 do
+        S.bar_npcs.crew[ci] = spawn_bar_npc(S.pk.station, BAR_NPC_SPECS.crew[ci])
+    end
+    sync_station_crew()
 
     -- POCKET 3: CoreUnit Jumpship Hangar & Bridge (Shady Submarine Bridge Lit by Brass Orrery & Console Spots!)
     build_room_shell(S.pk.jumpship, "jumpship", 26.0, 6.8, 30.0, { 0.11, 0.13, 0.17, 1.0 }, { 0.09, 0.11, 0.15, 1.0 }, S.texs.rivets)
@@ -1227,22 +1501,25 @@ local function build_static_universe()
     S.cp_last_sw = -1
     S.cp_mist_acc = 0.0
 
-    -- Stage-Pooled Single-Source Practical Lights (4 point + 5 spot + 2 dir = 11 <= 16 C persist_lights cap!)
+    -- Stage-Pooled Single-Source Practical Lights (6 point + 7 spot + 2 dir = 15 <= 16 C persist_lights cap!)
     S.stage_pts = {}
-    for i = 1, 4 do
+    for i = 1, 6 do
         S.stage_pts[i] = eng.render.add_light({ type = "point", pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
     end
     S.stage_spots = {}
-    for i = 1, 5 do
+    for i = 1, 7 do
         S.stage_spots[i] = eng.render.add_light({ type = "spot", pocket = S.pk.station, pos = { 0, -100, 0 }, dir = { 0, -1, 0 }, color = { 0, 0, 0 }, range = 0.1, cone = 0.84 })
     end
 
-    -- Shared Particle Emitters (Planck Blackbody Fire, Soot Smoke, Sparks, BLOODMAKER Cockpit Coolant Mist)
+    -- Shared Particle Emitters (Planck Blackbody Fire, Soot Smoke, Sparks, Cockpit Coolant Mist & Dive-Bar FX)
     S.fx_fire = eng.fx.spawn(eng, "fire", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 1.4, size_end = 2.6, life = 1.35, speed = 5.5, spread = 1.4 })
     S.fx_smoke = eng.fx.spawn(eng, "smoke", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 1.8, size_end = 5.2, life = 2.60, speed = 3.2, spread = 1.6 })
     S.fx_sparks = eng.fx.spawn(eng, "sparks", 0, -50, 0, S.pk.planet, { rate = 0.0, size_start = 0.45, size_end = 0.12, life = 0.55, speed = 9.0, spread = 1.2 })
     S.fx_entry = eng.fx.spawn(eng, "fire", 0, 28, 46, S.pk.planet, { rate = 0.0, size_start = 1.2, size_end = 0.5, life = 0.5, speed = 10.0, spread = 1.2 })
     S.fx_cp_mist = eng.fx.spawn(eng, "smoke", -1.35, 1.35, -1.25, S.pk.cockpit, { rate = 0.0, size_start = 0.12, size_end = 0.34, life = 0.85, speed = 0.50, spread = 0.35 })
+    S.fx_bar_smoke = eng.fx.spawn(eng, "smoke", -0.92, 0.94, -6.28, S.pk.station, { rate = 0.0, size_start = 0.08, size_end = 0.28, life = 1.50, speed = 0.36, spread = 0.14 })
+    S.fx_bar_sparks = eng.fx.spawn(eng, "sparks", -7.25, 1.12, -4.20, S.pk.station, { rate = 0.0, size_start = 0.10, size_end = 0.03, life = 0.42, speed = 2.6, spread = 0.75 })
+    S.fx_bar_steam = eng.fx.spawn(eng, "smoke", 9.95, 0.65, 1.35, S.pk.station, { rate = 0.0, size_start = 0.16, size_end = 0.48, life = 1.05, speed = 0.85, spread = 0.45 })
 end
 
 local function rebuild_holomap()
@@ -1735,18 +2012,24 @@ local function apply_stage_lighting(stage)
     if stage == "station" then
         eng.render.set_retro({
             preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
-            ssao = 0.85, volumetric_fog = 0.44, fog_sun_scatter = 0.0,
-            fog_density = 0.025, fog_color = { 0.022, 0.016, 0.032 }, fog_height = 5.5, bloom = rm and 0.30 or 0.65,
+            ssao = 0.86, volumetric_fog = 0.48, fog_sun_scatter = 0.0,
+            fog_density = 0.026, fog_color = { 0.018, 0.014, 0.026 }, fog_height = 5.5, bloom = rm and 0.30 or 0.62,
         })
-        -- Behind-the-bar colorful neon glow + amber J.E.N.S. neon + 5 tight downward table/bar/arcade spotlights!
-        set_pt(1, S.pk.station, { 6.2, 2.35, -9.1 }, { 3.6, 0.48, 1.75 }, 9.2)
-        set_pt(2, S.pk.station, { 4.2, 3.35, -9.5 }, { 0.28, 2.45, 3.10 }, 8.5)
-        set_pt(3, S.pk.station, { -0.4, 3.60, -9.5 }, { 2.9, 1.45, 0.30 }, 8.5)
-        set_sp(1, S.pk.station, { -0.3, 3.35, -6.2 }, { 0, -1, 0 }, { 5.2, 3.25, 1.25 }, 6.4, 0.86)
-        set_sp(2, S.pk.station, {  3.4, 3.35, -4.8 }, { 0, -1, 0 }, { 4.8, 2.85, 1.05 }, 6.8, 0.82)
-        set_sp(3, S.pk.station, { -7.8, 3.25,  0.4 }, { 0, -1, 0 }, { 4.8, 2.40, 0.90 }, 6.0, 0.86)
-        set_sp(4, S.pk.station, { -7.8, 3.25,  4.2 }, { 0, -1, 0 }, { 4.8, 2.40, 0.90 }, 6.0, 0.86)
-        set_sp(5, S.pk.station, { -7.6, 3.35, -4.4 }, { -0.1, -1, -0.1 }, { 0.42, 2.70, 1.95 }, 6.4, 0.80)
+        -- Shady single-source practical lighting ONLY (zero global ceiling floodlight!):
+        -- 6 localized neon/holo/reactor point lights + 7 tight downward pendant spotlights!
+        set_pt(1, S.pk.station, {  6.6, 3.65, -9.1 }, { 3.80, 1.15, 1.55 }, 8.5) -- Back-bar & NO NUKES neon wash
+        set_pt(2, S.pk.station, {  4.8, 2.05, -9.2 }, { 0.26, 2.55, 3.10 }, 8.2) -- Back-bar electric cyan shelf
+        set_pt(3, S.pk.station, {  4.4, 1.75, -3.1 }, { 0.30, 2.50, 0.85 }, 5.0) -- Reactor beer tap uranium green
+        set_pt(4, S.pk.station, { -0.4, 3.95, -9.1 }, { 3.60, 2.35, 3.10 }, 8.2) -- J.E.N.S. neon sign wash
+        set_pt(5, S.pk.station, { -7.2, 1.85, -3.4 }, { 0.22, 2.30, 2.65 }, 7.2) -- Refit Mech hologram cyan spill
+        set_pt(6, S.pk.station, {  9.6, 2.10,  0.0 }, { 0.35, 1.65, 2.10 }, 6.5) -- Iris Airlock rim glow
+        set_sp(1, S.pk.station, { -0.3, 3.35, -6.3 }, { 0, -1, 0 }, { 5.6, 3.30, 1.15 }, 6.4, 0.88) -- Vex Fixer booth cone
+        set_sp(2, S.pk.station, {  3.5, 3.35, -4.9 }, { 0, -1, 0 }, { 4.8, 2.80, 1.05 }, 6.8, 0.84) -- Jensy & bar corner cone
+        set_sp(3, S.pk.station, { -7.8, 3.25,  0.4 }, { 0, -1, 0 }, { 5.0, 2.50, 0.90 }, 5.8, 0.86) -- Booth #1 (DRDOOM)
+        set_sp(4, S.pk.station, { -7.8, 3.25,  4.2 }, { 0, -1, 0 }, { 5.0, 2.50, 0.90 }, 5.8, 0.86) -- Booth #2 (FOENX)
+        set_sp(5, S.pk.station, { -7.8, 3.25,  8.0 }, { 0, -1, 0 }, { 4.4, 2.20, 0.80 }, 5.6, 0.86) -- Booth #3 foreground
+        set_sp(6, S.pk.station, { -8.5, 3.20, -7.8 }, { -0.2, -1, 0 }, { 0.65, 2.10, 2.50 }, 5.5, 0.82) -- Arcade CRT cone
+        set_sp(7, S.pk.station, {  5.2, 3.35, -2.0 }, { 0, -1, 0 }, { 4.4, 2.45, 0.95 }, 6.2, 0.85) -- Barstool #4 (C6P)
     elseif stage == "jumpship" then
         eng.render.set_retro({
             preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
@@ -1821,6 +2104,7 @@ function A.enter_stage(stage)
     if stage == "station" then
         S.pocket = S.pk.station
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.65, 5.5, 0.0, 0.0
+        sync_station_crew()
     elseif stage == "shuttle_walk" then
         S.pocket = S.pk.shuttle
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.65, 3.2, 0.0, 0.0
@@ -2195,17 +2479,65 @@ function init()
         cp_sw         = eng.asset.load_mesh("assets/meshes/cp_switch_lever.obj"),
         cp_charm      = eng.asset.load_mesh("assets/meshes/cp_drdoom_charm.obj"),
         proj_nuke     = eng.asset.load_mesh("assets/meshes/proj_mini_nuke.obj"),
-        rib_arch      = eng.asset.load_mesh("assets/meshes/station_rib_arch.obj"),
-        bar_counter   = eng.asset.load_mesh("assets/meshes/bar_counter_curved.obj"),
-        barstool      = eng.asset.load_mesh("assets/meshes/barstool_round.obj"),
-        booth         = eng.asset.load_mesh("assets/meshes/diner_booth.obj"),
-        bottles       = eng.asset.load_mesh("assets/meshes/bottle_trio.obj"),
-        fan           = eng.asset.load_mesh("assets/meshes/ceiling_fan.obj"),
-        iris          = eng.asset.load_mesh("assets/meshes/iris_airlock.obj"),
-        cp_lever      = eng.asset.load_mesh("assets/meshes/cockpit_throttle_lever.obj"),
-        shuttle       = eng.asset.load_mesh("assets/meshes/shuttle_sleek.obj"),
-        dropship      = eng.asset.load_mesh("assets/meshes/dropship_union.obj"),
-        orrery        = eng.asset.load_mesh("assets/meshes/orrery_rings.obj"),
+        rib_arch          = eng.asset.load_mesh("assets/meshes/station_rib_arch.obj"),
+        rib_arch_m        = eng.asset.load_mesh("assets/meshes/station_rib_arch_m.obj"),
+        bar_counter       = eng.asset.load_mesh("assets/meshes/bar_counter_curved.obj"),
+        bar_counter_m     = eng.asset.load_mesh("assets/meshes/bar_counter_m.obj"),
+        bar_counter_g     = eng.asset.load_mesh("assets/meshes/bar_counter_g.obj"),
+        bar_reactor_tap_g = eng.asset.load_mesh("assets/meshes/bar_reactor_tap_g.obj"),
+        bar_trophy        = eng.asset.load_mesh("assets/meshes/bar_mech_trophy.obj"),
+        bar_trophy_g      = eng.asset.load_mesh("assets/meshes/bar_mech_trophy_g.obj"),
+        barstool          = eng.asset.load_mesh("assets/meshes/barstool_round.obj"),
+        barstool_m        = eng.asset.load_mesh("assets/meshes/barstool_m.obj"),
+        booth             = eng.asset.load_mesh("assets/meshes/diner_booth.obj"),
+        booth_m           = eng.asset.load_mesh("assets/meshes/diner_booth_m.obj"),
+        bar_refit         = eng.asset.load_mesh("assets/meshes/bar_refit_bench.obj"),
+        bar_refit_m       = eng.asset.load_mesh("assets/meshes/bar_refit_bench_m.obj"),
+        bar_refit_g       = eng.asset.load_mesh("assets/meshes/bar_refit_bench_g.obj"),
+        fixer_booth       = eng.asset.load_mesh("assets/meshes/fixer_booth.obj"),
+        fixer_booth_m     = eng.asset.load_mesh("assets/meshes/fixer_booth_m.obj"),
+        bar_arcade        = eng.asset.load_mesh("assets/meshes/bar_arcade.obj"),
+        bar_arcade_g      = eng.asset.load_mesh("assets/meshes/bar_arcade_g.obj"),
+        bar_mug           = eng.asset.load_mesh("assets/meshes/bar_mug.obj"),
+        bar_mug_g         = eng.asset.load_mesh("assets/meshes/bar_mug_g.obj"),
+        bar_fixer_holo    = eng.asset.load_mesh("assets/meshes/bar_fixer_holo.obj"),
+        bar_fixer_holo_g  = eng.asset.load_mesh("assets/meshes/bar_fixer_holo_g.obj"),
+        bottles           = eng.asset.load_mesh("assets/meshes/bottle_trio.obj"),
+        fan               = eng.asset.load_mesh("assets/meshes/ceiling_fan.obj"),
+        iris              = eng.asset.load_mesh("assets/meshes/iris_airlock.obj"),
+        iris_m            = eng.asset.load_mesh("assets/meshes/iris_airlock_m.obj"),
+        iris_g            = eng.asset.load_mesh("assets/meshes/iris_airlock_g.obj"),
+        npcs = {
+            legs_stand = eng.asset.load_mesh("assets/meshes/npc_legs_stand.obj"),
+            legs_sit   = eng.asset.load_mesh("assets/meshes/npc_legs_sit.obj"),
+            head       = eng.asset.load_mesh("assets/meshes/npc_head.obj"),
+            arm        = eng.asset.load_mesh("assets/meshes/npc_arm.obj"),
+            arm_cyber  = eng.asset.load_mesh("assets/meshes/npc_arm_cyber.obj"),
+            wrench     = eng.asset.load_mesh("assets/meshes/npc_wrench.obj"),
+            hair = {
+                swept = eng.asset.load_mesh("assets/meshes/npc_hair_swept.obj"),
+                buzz  = eng.asset.load_mesh("assets/meshes/npc_hair_buzz.obj"),
+            },
+            visor = {
+                wide    = eng.asset.load_mesh("assets/meshes/npc_visor_wide.obj"),
+                shades  = eng.asset.load_mesh("assets/meshes/npc_visor_shades.obj"),
+                monocle = eng.asset.load_mesh("assets/meshes/npc_visor_monocle.obj"),
+                goggles = eng.asset.load_mesh("assets/meshes/npc_visor_goggles.obj"),
+            },
+            torsos = {
+                jensy      = { a = eng.asset.load_mesh("assets/meshes/npc_jensy.obj"),      m = eng.asset.load_mesh("assets/meshes/npc_jensy_m.obj"),      g = eng.asset.load_mesh("assets/meshes/npc_jensy_g.obj") },
+                vex        = { a = eng.asset.load_mesh("assets/meshes/npc_vex.obj"),        m = eng.asset.load_mesh("assets/meshes/npc_vex_m.obj"),        g = eng.asset.load_mesh("assets/meshes/npc_vex_g.obj") },
+                xray       = { a = eng.asset.load_mesh("assets/meshes/npc_xray.obj"),       m = eng.asset.load_mesh("assets/meshes/npc_xray_m.obj"),       g = eng.asset.load_mesh("assets/meshes/npc_xray_g.obj") },
+                c6p        = { a = eng.asset.load_mesh("assets/meshes/npc_c6p.obj"),        m = eng.asset.load_mesh("assets/meshes/npc_c6p_m.obj"),        g = eng.asset.load_mesh("assets/meshes/npc_c6p_g.obj") },
+                drdoom     = { a = eng.asset.load_mesh("assets/meshes/npc_drdoom.obj"),     m = eng.asset.load_mesh("assets/meshes/npc_drdoom_m.obj"),     g = eng.asset.load_mesh("assets/meshes/npc_drdoom_g.obj") },
+                bloodmaker = { a = eng.asset.load_mesh("assets/meshes/npc_bloodmaker.obj"), m = eng.asset.load_mesh("assets/meshes/npc_bloodmaker_m.obj"), g = eng.asset.load_mesh("assets/meshes/npc_bloodmaker_g.obj") },
+                foenx      = { a = eng.asset.load_mesh("assets/meshes/npc_foenx.obj"),      m = eng.asset.load_mesh("assets/meshes/npc_foenx_m.obj"),      g = eng.asset.load_mesh("assets/meshes/npc_foenx_g.obj") },
+            },
+        },
+        cp_lever          = eng.asset.load_mesh("assets/meshes/cockpit_throttle_lever.obj"),
+        shuttle           = eng.asset.load_mesh("assets/meshes/shuttle_sleek.obj"),
+        dropship          = eng.asset.load_mesh("assets/meshes/dropship_union.obj"),
+        orrery            = eng.asset.load_mesh("assets/meshes/orrery_rings.obj"),
     }
     S.texs = {
         rivets = eng.procgen.texture("metal_rivets", 101, 64),
@@ -2239,6 +2571,11 @@ function init()
             CORP       = eng.asset.load_texture("assets/textures/hull_corp_n.png", false),
         },
         bar_trim       = eng.asset.load_texture("assets/textures/bar_trim.png", false),
+        bar_trim_n     = eng.asset.load_texture("assets/textures/bar_trim_n.png", false),
+        bar_floor      = eng.asset.load_texture("assets/textures/bar_floor.png", false),
+        bar_floor_n    = eng.asset.load_texture("assets/textures/bar_floor_n.png", false),
+        npc_atlas      = eng.asset.load_texture("assets/textures/npc_atlas.png", false),
+        npc_atlas_n    = eng.asset.load_texture("assets/textures/npc_atlas_n.png", false),
         cockpit_trim   = eng.asset.load_texture("assets/textures/cockpit_trim.png", false),
         cockpit_trim_n = eng.asset.load_texture("assets/textures/cockpit_trim_n.png", false),
         neon_jens      = eng.asset.load_texture("assets/textures/neon_jens.png", false),
@@ -2707,8 +3044,10 @@ function update(dt)
 
     if S.stage == "station" then
         walk_fp(dt, 5.5)
+        step_station_npcs(dt)
         if tab then
             S.career.active_crew = (S.career.active_crew % 5) + 1
+            sync_station_crew()
             say("Selected CoreUnit Pilot: " .. S.data.crew[S.career.active_crew].name .. " (" .. S.data.crew[S.career.active_crew].callsign .. ")", 3.0)
         end
         if eng.math.dist3(S.px, 0, S.pz, 0.0, 0, -5.8) < 3.4 then
@@ -2743,7 +3082,7 @@ function update(dt)
                 S.prompt = "[E] Accept Contract: " .. pl.contract.title .. " | [Space] Next Planet"
                 S.act_pri = "ACCEPT CONTRACT"
                 S.act_sub = "NEXT PLANET"
-                if sub_btn then S.selected_planet = (S.selected_planet % #S.solar.planets) + 1 end
+                if sub_btn then S.selected_planet = (S.selected_planet % #S.solar.planets) + 1; sync_station_crew() end
                 if use then
                     S.active_contract = pl.contract
                     S.contract_phase = "BRIEFED"

@@ -611,34 +611,129 @@ def paint_mech_trim_sheet(path: Path, callsign: str, hull_rgb, accent_rgb, accen
 
 
 def paint_bar_trim_sheet(path: Path):
+    """256x256 Heavy Metal Rusty Reactor trim sheet + baked tangent-space normal map (bar_trim_n.png)."""
     w, h = 256, 256
     buf = bytearray(w * h * 4)
+    hm = [0.5] * (w * h)
     for y_gl in range(h):
         band = y_gl // 64
         ly = y_gl % 64
         for x in range(w):
             n = ((x * 13 + y_gl * 29) % 13) - 6
+            hv = 0.5 + n * 0.008
             if band == 0:
-                rib = -14 if (x % 32 < 3 or ly < 3) else (10 if (x % 32 == 4) else 0)
-                riv = 28 if (ly in (8, 55) and (x % 16 == 8)) else 0
-                c = (clamp_u8(84 + rib + riv + n), clamp_u8(78 + rib + riv + n), clamp_u8(74 + rib + riv + n), 255)
+                # Band 0: Riveted dark iron bulkhead & steel booth shells
+                seam = (x % 32 < 2) or (ly < 2) or (ly > 61)
+                bevel = (x % 32 == 3) or (ly == 3)
+                riv = (ly in (8, 55)) and (x % 16 == 8)
+                rust = 10 if ((x * 7 + y_gl * 11) % 37 < 4) else 0
+                hv = 0.14 if seam else (0.94 if riv else (0.72 if bevel else 0.50 + n * 0.01))
+                base = 44 if seam else (106 if riv else (82 if bevel else 64))
+                c = (clamp_u8(base + rust + n), clamp_u8(base - 2 + rust // 3 + n), clamp_u8(base + 2 + n), 255)
             elif band == 1:
-                spec = int(38 * math.sin((ly / 63.0) * math.pi))
-                is_brass = ly >= 36
-                base = (196 + spec, 156 + spec, 78 + spec // 2) if is_brass else (182 + spec, 190 + spec, 202 + spec)
+                # Band 1: Brushed steel (lower) & hammered aged brass (upper) pipework/trim
+                spec = int(34 * math.sin((ly / 63.0) * math.pi))
+                flange = (x % 64 < 3)
+                is_brass = ly >= 32
+                hv = 0.86 if flange else (0.52 + 0.10 * math.sin(ly * 0.55))
+                base = (206 + spec, 162 + spec, 76 + spec // 2) if is_brass else (188 + spec, 196 + spec, 208 + spec)
                 c = (clamp_u8(base[0] + n // 2), clamp_u8(base[1] + n // 2), clamp_u8(base[2] + n // 2), 255)
             elif band == 2:
-                grain = int(16 * math.sin(x * 0.09 + math.sin(ly * 0.25) * 2.5))
-                sheen = 22 if 26 <= ly <= 36 else 0
-                c = (clamp_u8(126 + grain + sheen + n // 2), clamp_u8(52 + grain // 2 + sheen // 2), clamp_u8(30 + grain // 3 + sheen // 3), 255)
+                # Band 2: Scarred dark mahogany bar top & drink-ring scuffs
+                grain = int(18 * math.sin(x * 0.10 + math.sin(ly * 0.24) * 2.6))
+                ring_d = abs(math.hypot((x % 64) - 32, ly - 32) - 18.0)
+                scuff = 14 if ring_d < 1.6 else 0
+                edge = (ly < 4) or (ly > 59)
+                hv = 0.78 if edge else (0.48 + grain * 0.006 - (0.12 if scuff else 0.0))
+                if edge:
+                    c = (clamp_u8(78 + n), clamp_u8(76 + n), clamp_u8(82 + n), 255)
+                else:
+                    c = (clamp_u8(116 + grain + scuff + n // 2), clamp_u8(48 + grain // 2 + scuff // 2), clamp_u8(28 + grain // 3 + scuff // 3), 255)
             else:
+                # Band 3: Deep diamond-tufted oxblood leather with steep button dimples & stitch seams
                 dx, dy = (x % 32) - 16, (ly % 32) - 16
                 d = math.sqrt(dx * dx + dy * dy)
-                tuft = -36 if d < 3.2 else int(16 * min(1.0, d / 16.0))
-                c = (clamp_u8(152 + tuft + n // 2), clamp_u8(28 + tuft // 3), clamp_u8(34 + tuft // 3), 255)
+                stitch = abs(abs(dx) + abs(dy) - 16.0) < 1.35
+                if d < 3.4:
+                    tuft, hv = -44, 0.12
+                elif stitch:
+                    tuft, hv = -24, 0.26
+                else:
+                    pillow = math.sin(min(1.0, (d - 3.4) / 13.0) * math.pi * 0.78)
+                    tuft, hv = int(20 * pillow), 0.42 + 0.44 * pillow
+                c = (clamp_u8(138 + tuft + n // 2), clamp_u8(26 + tuft // 3), clamp_u8(34 + tuft // 3), 255)
             i = (y_gl * w + x) * 4
             buf[i : i + 4] = bytes(c)
+            hm[y_gl * w + x] = hv
     write_png_topdown(path, w, h, buf)
+    write_normal_from_height(path.with_name(path.stem + "_n.png"), w, h, hm, strength=3.0)
+
+
+def paint_bar_floor_sheet(path: Path):
+    """256x256 industrial oil-stained steel-plate dive-bar floor + baked normal map (bar_floor_n.png)."""
+    w, h = 256, 256
+    buf = bytearray(w * h * 4)
+    hm = [0.5] * (w * h)
+    for y_gl in range(h):
+        for x in range(w):
+            n = ((x * 17 + y_gl * 31) % 15) - 7
+            tx, ty = x % 64, y_gl % 64
+            seam = (tx < 2) or (ty < 2)
+            # Diamond tread bumps on alternating metal grating tiles
+            tile_alt = ((x // 64) + (y_gl // 64)) % 2 == 0
+            dx, dy = (tx % 16) - 8, (ty % 16) - 8
+            tread = tile_alt and ((abs(dx - dy) < 2 and abs(dx + dy) < 6) or (abs(dx + dy) < 2 and abs(dx - dy) < 6))
+            oil = -10 if ((x * 5 + y_gl * 9) % 53 < 7) else 0
+            hv = 0.14 if seam else (0.86 if tread else 0.48 + n * 0.008)
+            base = 28 if seam else (74 if tread else 52)
+            c = (clamp_u8(base + 4 + oil + n), clamp_u8(base + oil + n), clamp_u8(base + 4 + oil + n), 255)
+            i = (y_gl * w + x) * 4
+            buf[i : i + 4] = bytes(c)
+            hm[y_gl * w + x] = hv
+    write_png_topdown(path, w, h, buf)
+    write_normal_from_height(path.with_name(path.stem + "_n.png"), w, h, hm, strength=2.8)
+
+
+def paint_npc_atlas(path: Path):
+    """256x256 neutral tintable Heavy Metal character cloth/armor/chrome/hazard atlas + normal map."""
+    w, h = 256, 256
+    buf = bytearray(w * h * 4)
+    hm = [0.5] * (w * h)
+    for y_gl in range(h):
+        band = y_gl // 64
+        ly = y_gl % 64
+        for x in range(w):
+            n = ((x * 11 + y_gl * 23) % 13) - 6
+            hv = 0.5 + n * 0.008
+            if band == 0:
+                # Band 0: Neutral bright stitched leather / armored flight jacket (cleanly tintable via color!)
+                seam = (x % 48 < 2) or (ly in (4, 59))
+                stitch = (x % 48 == 4 and ly % 8 < 4) or (ly == 8 and x % 8 < 4)
+                hv = 0.22 if seam else (0.76 if stitch else 0.54 + n * 0.01)
+                val = 166 if seam else (246 if stitch else 222)
+                c = (clamp_u8(val + n), clamp_u8(val + n), clamp_u8(val + n), 255)
+            elif band == 1:
+                # Band 1: Brushed cyber-chrome / armor plates & rivets (tintable to brass or silver!)
+                seam = (x % 32 < 2) or (ly < 2)
+                riv = (x % 16 == 8) and (ly in (10, 52))
+                hv = 0.18 if seam else (0.92 if riv else 0.56 + 0.08 * math.sin(ly * 0.45))
+                val = 152 if seam else (250 if riv else 218)
+                c = (clamp_u8(val + n // 2), clamp_u8(val + n // 2), clamp_u8(val + n // 2), 255)
+            elif band == 2:
+                # Band 2: Matte sculpted skin / trousers grain (smooth neutral for clean skin/trouser tinting)
+                val = 236 + n // 2
+                hv = 0.50 + n * 0.004
+                c = (clamp_u8(val), clamp_u8(val), clamp_u8(val), 255)
+            else:
+                # Band 3: High-contrast yellow-black Heavy Metal hazard stripes (C6P blast vest / airlock / bench!)
+                hz = ((x + ly) // 10) % 2 == 0
+                hv = 0.62 if hz else 0.42
+                c = (242, 186, 28, 255) if hz else (26, 28, 32, 255)
+            i = (y_gl * w + x) * 4
+            buf[i : i + 4] = bytes(c)
+            hm[y_gl * w + x] = hv
+    write_png_topdown(path, w, h, buf)
+    write_normal_from_height(path.with_name(path.stem + "_n.png"), w, h, hm, strength=2.6)
 
 
 def paint_cockpit_trim_sheet(path: Path):
@@ -692,24 +787,29 @@ def paint_cockpit_trim_sheet(path: Path):
     write_normal_from_height(path.with_name(path.stem + "_n.png"), w, h, hm, strength=2.6)
 
 
-def paint_neon_sign(path: Path, text: str, subtext: str, tube_rgb, bg_rgb=(26, 20, 18)):
+def paint_neon_sign(path: Path, text: str, subtext: str, tube_rgb, sub_rgb=None, frame_rgb=None, bg_rgb=(12, 10, 14)):
     w, h = 256, 96
+    sub_rgb = sub_rgb or tube_rgb
+    frame_rgb = frame_rgb or sub_rgb
     buf = bytearray(w * h * 4)
     for y in range(h):
         for x in range(w):
-            border = x < 5 or x >= w - 5 or y < 5 or y >= h - 5
-            brass = 5 <= x < 8 or w - 8 <= x < w - 5 or 5 <= y < 8 or h - 8 <= y < h - 5
-            if border:
-                c = (36, 30, 26, 255)
-            elif brass:
-                c = (186, 142, 68, 255)
+            outer = x < 4 or x >= w - 4 or y < 4 or y >= h - 4
+            tube = (4 <= x < 8 or w - 8 <= x < w - 4 or 4 <= y < 8 or h - 8 <= y < h - 4)
+            halo = (8 <= x < 12 or w - 12 <= x < w - 8 or 8 <= y < 12 or h - 12 <= y < h - 8)
+            if outer:
+                c = (18, 16, 22, 255)
+            elif tube:
+                c = (clamp_u8(frame_rgb[0]), clamp_u8(frame_rgb[1]), clamp_u8(frame_rgb[2]), 255)
+            elif halo:
+                c = (clamp_u8(bg_rgb[0] + frame_rgb[0] * 0.32), clamp_u8(bg_rgb[1] + frame_rgb[1] * 0.32), clamp_u8(bg_rgb[2] + frame_rgb[2] * 0.32), 255)
             else:
-                glow = max(0.0, 1.0 - math.hypot((x - w * 0.5) / (w * 0.48), (y - h * 0.5) / (h * 0.48)))
-                c = (clamp_u8(bg_rgb[0] + tube_rgb[0] * 0.25 * glow), clamp_u8(bg_rgb[1] + tube_rgb[1] * 0.25 * glow), clamp_u8(bg_rgb[2] + tube_rgb[2] * 0.25 * glow), 255)
+                glow = max(0.0, 1.0 - math.hypot((x - w * 0.5) / (w * 0.52), (y - h * 0.5) / (h * 0.52)))
+                c = (clamp_u8(bg_rgb[0] + tube_rgb[0] * 0.16 * glow), clamp_u8(bg_rgb[1] + sub_rgb[1] * 0.16 * glow), clamp_u8(bg_rgb[2] + sub_rgb[2] * 0.18 * glow), 255)
             buf[(y * w + x) * 4 : (y * w + x) * 4 + 4] = bytes(c)
-    draw_bitmap_text(buf, w, h, text, w // 2, 36 if subtext else h // 2, 4, (255, 248, 230, 255), shadow=(tube_rgb[0], tube_rgb[1], tube_rgb[2], 255))
+    draw_bitmap_text(buf, w, h, text, w // 2, 34 if subtext else h // 2, 4, (255, 246, 250, 255), shadow=(tube_rgb[0], tube_rgb[1], tube_rgb[2], 255))
     if subtext:
-        draw_bitmap_text(buf, w, h, subtext, w // 2, 72, 2, (tube_rgb[0], tube_rgb[1], tube_rgb[2], 255), shadow=(18, 12, 12, 255))
+        draw_bitmap_text(buf, w, h, subtext, w // 2, 72, 2, (sub_rgb[0], sub_rgb[1], sub_rgb[2], 255), shadow=(12, 16, 22, 255))
     flipped = bytearray(w * h * 4)
     for y in range(h):
         flipped[y * w * 4 : (y + 1) * w * 4] = buf[(h - 1 - y) * w * 4 : (h - y) * w * 4]
@@ -1155,54 +1255,246 @@ def build_five_heavy_metal_cockpits():
 
 
 def build_rusty_reactor_bar_and_ship_meshes():
-    # Preserves our beloved "Rusty Reactor" curved bar, stools, booths, bottles, fans, iris airlock, shuttle, dropship & orrery!
+    # 1. Heavy Metal Angular Bulkhead Ribs + Exposed Brass Overhead Pipes + Hanging Iron Chains
     arch = ObjBuilder()
-    pts = [(-math.cos(math.pi * (i / 10.0)) * 10.4, math.sin(math.pi * (i / 10.0)) * 3.2 + 2.8, 0.0) for i in range(11)]
-    arch.add_tube([(-10.4, 0.0, 0.0)] + pts + [(10.4, 0.0, 0.0)], 0.48, sides=8, band=0, cap=False)
-    for px in (-2.4, -1.6, 1.6, 2.4):
-        arch.add_tube([(px, 5.55, -2.8), (px, 5.55, 2.8)], 0.14, sides=8, band=1, cap=False)
+    arch_m = ObjBuilder()
+    rib_pts = [(-10.4, 0.0, 0.0), (-10.4, 3.0, 0.0), (-8.4, 5.2, 0.0), (-4.4, 5.65, 0.0), (4.4, 5.65, 0.0), (8.4, 5.2, 0.0), (10.4, 3.0, 0.0), (10.4, 0.0, 0.0)]
+    for i in range(len(rib_pts) - 1):
+        arch.add_strut(rib_pts[i], rib_pts[i + 1], w=0.30, h=0.38, band=0)
+    # Gusset knee braces on left & right haunches
+    for sx in (-1.0, 1.0):
+        arch.add_strut((sx * 10.2, 2.2, 0.0), (sx * 8.1, 4.9, 0.0), w=0.14, h=0.22, band=0)
+        arch_m.add_slab((sx * 9.3, 3.8, 0.0), (0.28, 0.28, 0.44), band=1)
+    # Exposed overhead triple brass pipe clusters running Z along the ceiling
+    for px, py, pr in ((-6.8, 4.9, 0.14), (-6.3, 5.15, 0.11), (-2.2, 5.45, 0.14), (2.2, 5.45, 0.14), (5.8, 5.15, 0.18), (6.45, 4.90, 0.13)):
+        arch_m.add_faceted_cyl((px, py, -2.85), pr, pr, 5.70, sides=8, band=1, rot=(90, 0, 0))
+    # Draped heavy-metal iron ceiling chains framing the center nave
+    arch_m.add_chain_drape([(-3.8, 5.55, 0.0), (-3.8, 4.85, 0.0), (-3.8, 4.15, 0.0)], link_r=0.08, band=0)
+    arch_m.add_chain_drape([(3.8, 5.55, 0.0), (3.8, 4.80, 0.0), (3.8, 4.05, 0.0)], link_r=0.08, band=0)
     arch.save(MESH_DIR / "station_rib_arch.obj")
+    arch_m.save(MESH_DIR / "station_rib_arch_m.obj")
 
+    # 2. Chamfered 45-deg Heavy Metal L-Bar Counter + Brass Footrail + Neon Lip + Uranium Reactor Beer Tap Tower
+    # Built in exact station-aligned coordinates (spawned at (0,0,0), rot=nil)
     bar = ObjBuilder()
-    path = [(-8.5, 0.0, -2.5), (-4.2, 0.0, -2.5), (-2.4, 0.0, -3.1), (-1.8, 0.0, -4.9), (-1.8, 0.0, -9.2)]
-    bar.add_tube([(x, 0.52, z) for (x, _, z) in path], 0.62, sides=10, band=0)
-    bar.add_tube([(x, 1.06, z) for (x, _, z) in path], 0.74, sides=10, band=2)
-    bar.add_tube([(x + 0.55, 1.08, z + 0.45) for (x, _, z) in path], 0.11, sides=8, band=1)
-    bar.add_tube([(x + 0.62, 0.20, z + 0.52) for (x, _, z) in path], 0.06, sides=8, band=1)
-    bar.add_lathe((-2.5, 1.12, -3.6), [(0.18, 0.0), (0.16, 0.52), (0.24, 0.60), (0.0, 0.64)], slices=12, band=1)
+    bar_m = ObjBuilder()
+    bar_g = ObjBuilder()
+    tap_g = ObjBuilder()
+    # West wing (z = -9.95 .. -4.25, x = 3.20)
+    bar.add_slab((3.20, 0.50, -7.10), (0.50, 0.50, 2.85), band=0, bevel=0.04)
+    bar.add_slab((3.10, 1.06, -7.10), (0.64, 0.06, 2.95), band=2, bevel=0.02)
+    for pz in (-9.1, -7.6, -6.1, -4.7):
+        bar.add_slab((2.68, 0.52, pz), (0.04, 0.38, 0.58), band=2)  # recessed mahogany front panel
+        bar_m.add_slab((2.64, 0.52, pz + 0.66), (0.05, 0.46, 0.06), band=1)  # steel/brass vertical ribs
+    # 45-degree chamfered hero corner connecting (3.20, -4.25) -> (4.45, -2.95), facing SW!
+    bar.add_slab((3.84, 0.50, -3.62), (0.94, 0.50, 0.52), band=0, rot=(0, -45, 0), bevel=0.04)
+    bar.add_slab((3.76, 1.06, -3.54), (1.06, 0.06, 0.64), band=2, rot=(0, -45, 0), bevel=0.02)
+    bar.add_slab((3.44, 0.52, -3.22), (0.64, 0.38, 0.04), band=2, rot=(0, -45, 0))
+    # South wing (x = 4.45 .. 10.35, z = -2.95)
+    bar.add_slab((7.40, 0.50, -2.95), (2.95, 0.50, 0.50), band=0, bevel=0.04)
+    bar.add_slab((7.40, 1.06, -2.85), (3.00, 0.06, 0.64), band=2, bevel=0.02)
+    for px in (5.2, 6.7, 8.2, 9.6):
+        bar.add_slab((px, 0.52, -2.43), (0.58, 0.38, 0.04), band=2)
+        bar_m.add_slab((px + 0.66, 0.52, -2.39), (0.06, 0.46, 0.05), band=1)
+    # Back-bar lower dark steel liquor cabinets along North wall (x = 4.2 .. 9.8, z = -10.32)
+    bar.add_slab((7.00, 0.55, -10.30), (2.85, 0.55, 0.38), band=0, bevel=0.03)
+    bar.add_slab((7.00, 1.12, -10.26), (2.90, 0.04, 0.42), band=2)
+    # Brass footrail wrapping outer perimeter of L-bar + brackets
+    rail_pts = [(2.46, 0.22, -9.85), (2.46, 0.22, -4.35), (4.35, 0.22, -2.22), (10.25, 0.22, -2.22)]
+    for i in range(len(rail_pts) - 1):
+        bar_m.add_strut(rail_pts[i], rail_pts[i + 1], w=0.035, h=0.035, band=1)
+    for bp in [(2.46, 0.22, -8.4), (2.46, 0.22, -5.6), (3.40, 0.22, -3.28), (5.8, 0.22, -2.22), (8.6, 0.22, -2.22)]:
+        bar_m.add_strut(bp, (bp[0], 0.0, bp[2]), w=0.03, h=0.03, band=1)
+    # Recessed under-lip neon strips (amber wings in bar_g)
+    bar_g.add_slab((2.50, 0.98, -7.10), (0.03, 0.03, 2.75), band=1)
+    bar_g.add_slab((7.40, 0.98, -2.26), (2.85, 0.03, 0.03), band=1)
+    # Uranium-Green Reactor Beer Tap Tower perched right by the 45-degree corner (4.55, 1.12, -2.92) without blocking Jensy!
+    tx, tz = 4.55, -2.92
+    bar_m.add_faceted_cyl((tx, 1.12, tz), 0.26, 0.22, 0.12, sides=8, band=1)
+    bar_m.add_faceted_cyl((tx, 1.72, tz), 0.24, 0.20, 0.14, sides=8, band=1)
+    for ang_d in (0, 90, 180, 270):
+        ar = math.radians(ang_d)
+        bar_m.add_strut((tx + math.cos(ar) * 0.20, 1.22, tz + math.sin(ar) * 0.20),
+                        (tx + math.cos(ar) * 0.20, 1.74, tz + math.sin(ar) * 0.20), w=0.025, h=0.025, band=1)
+    # 3 curved tap handles sticking out toward bartender
+    for ox, oz in ((-0.16, -0.16), (0.0, -0.22), (0.16, -0.16)):
+        bar_m.add_strut((tx + ox, 1.62, tz + oz), (tx + ox * 1.8, 1.82, tz + oz * 1.8), w=0.025, h=0.025, band=1)
+        bar_m.add_faceted_cyl((tx + ox * 1.9, 1.80, tz + oz * 1.9), 0.035, 0.04, 0.14, sides=6, band=1)
+    tap_g.add_faceted_cyl((tx, 1.24, tz), 0.16, 0.16, 0.48, sides=8, band=1)
     bar.save(MESH_DIR / "bar_counter_curved.obj")
+    bar_m.save(MESH_DIR / "bar_counter_m.obj")
+    bar_g.save(MESH_DIR / "bar_counter_g.obj")
+    tap_g.save(MESH_DIR / "bar_reactor_tap_g.obj")
 
+    # 3. Battle-Scarred Mounted Corporate Mech Skull Trophy + Blazing Red Eyes
+    trp = ObjBuilder()
+    trp_g = ObjBuilder()
+    trp.add_faceted_cyl((0.0, 0.0, -0.06), 0.56, 0.52, 0.10, sides=6, band=0, rot=(90, 0, 0))  # Hex plaque
+    trp.add_slab((0.0, 0.10, 0.22), (0.34, 0.34, 0.30), band=2, top_scale=(0.86, 0.90), bot_scale=(0.72, 0.80), bevel=0.06)  # Cranium
+    trp.add_slab((0.0, -0.22, 0.24), (0.22, 0.16, 0.22), band=1, bot_scale=(0.65, 0.80), bevel=0.04)  # Armored jaw
+    for sx in (-1.0, 1.0):
+        trp.add_slab((sx * 0.28, 0.18, 0.38), (0.12, 0.06, 0.10), band=0, rot=(0, 0, sx * -18))  # Angry brow ridge
+        trp.add_spike((sx * 0.24, 0.36, 0.18), (sx * 0.48, 0.64, 0.28), radius=0.07, sides=4, band=1)  # Trophy horns
+        trp.add_spike((sx * 0.12, -0.34, 0.34), (sx * 0.12, -0.46, 0.38), radius=0.035, sides=4, band=1)  # Jaw fangs
+        trp_g.add_slab((sx * 0.14, 0.08, 0.48), (0.09, 0.045, 0.04), band=1, rot=(0, 0, sx * -16))  # Red glowing eyes
+    trp.save(MESH_DIR / "bar_mech_trophy.obj")
+    trp_g.save(MESH_DIR / "bar_mech_trophy_g.obj")
+
+    # 4. Faceted Heavy-Metal Swivel Barstool (Oxblood leather pad + heavy chrome pedestal/footring)
     stool = ObjBuilder()
-    stool.add_lathe((0.0, 0.0, 0.0), [(0.34, 0.0), (0.30, 0.06), (0.08, 0.14), (0.07, 0.66), (0.32, 0.70)], slices=14, band=1)
-    stool.add_tube([(math.cos(a * math.pi / 6) * 0.24, 0.28, math.sin(a * math.pi / 6) * 0.24) for a in range(13)], 0.03, sides=6, band=1, cap=False)
-    stool.add_lathe((0.0, 0.68, 0.0), [(0.36, 0.0), (0.40, 0.08), (0.37, 0.18), (0.0, 0.21)], slices=16, band=3)
+    stool_m = ObjBuilder()
+    stool.add_faceted_cyl((0.0, 0.66, 0.0), 0.34, 0.36, 0.12, sides=8, band=3)
+    stool_m.add_faceted_cyl((0.0, 0.0, 0.0), 0.32, 0.26, 0.07, sides=8, band=1)
+    stool_m.add_faceted_cyl((0.0, 0.06, 0.0), 0.065, 0.065, 0.60, sides=8, band=1)
+    ring_s = [(math.cos(a * math.pi / 4) * 0.25, 0.28, math.sin(a * math.pi / 4) * 0.25) for a in range(9)]
+    for i in range(8):
+        stool_m.add_strut(ring_s[i], ring_s[i + 1], w=0.022, h=0.022, band=1)
     stool.save(MESH_DIR / "barstool_round.obj")
+    stool_m.save(MESH_DIR / "barstool_m.obj")
 
+    # 5. Bolted Steel & Tufted Oxblood Leather Heavy Metal Diner Booth (replaces rounded marshmallows!)
     booth = ObjBuilder()
-    for sz in (-1.15, 1.15):
-        booth.add_superellipsoid((0.0, 0.26, sz), (1.35, 0.26, 0.42), 0.65, 0.65, 6, 12, band=3)
-        booth.add_superellipsoid((0.0, 0.68, sz + (0.28 if sz > 0 else -0.28)), (1.35, 0.48, 0.18), 0.70, 0.70, 6, 12, band=3)
-    booth.add_lathe((0.0, 0.0, 0.0), [(0.32, 0.0), (0.09, 0.10), (0.09, 0.72)], slices=10, band=1)
-    booth.add_superellipsoid((0.0, 0.76, 0.0), (1.15, 0.07, 0.68), 0.72, 0.72, 6, 14, band=2)
+    booth_m = ObjBuilder()
+    for sz in (-1.06, 1.06):
+        sgn = 1.0 if sz > 0 else -1.0
+        # Bolted steel outer shell + angled X-braced side cheeks
+        booth.add_slab((0.0, 0.22, sz + sgn * 0.04), (1.32, 0.22, 0.38), band=0, bevel=0.03)
+        booth.add_slab((0.0, 0.72, sz + sgn * 0.34), (1.32, 0.56, 0.10), band=0, bevel=0.03)
+        for sx in (-1.30, 1.30):
+            booth.add_slab((sx, 0.58, sz + sgn * 0.04), (0.06, 0.58, 0.42), band=0)
+            booth_m.add_strut((sx + (0.05 if sx > 0 else -0.05), 0.14, sz - 0.30),
+                              (sx + (0.05 if sx > 0 else -0.05), 1.06, sz + 0.34), w=0.03, h=0.03, band=1)
+        # Deep tufted oxblood leather seat cushion (top at y = 0.48!) & angled backrest
+        booth.add_slab((0.0, 0.42, sz - sgn * 0.02), (1.22, 0.07, 0.34), band=3, bevel=0.02)
+        booth.add_slab((0.0, 0.80, sz + sgn * 0.22), (1.22, 0.34, 0.09), band=3, rot=(sgn * 7, 0, 0), bevel=0.02)
+    # Scarred metallic table top (y = 0.78..0.86) + chrome pedestal
+    booth.add_slab((0.0, 0.82, 0.0), (1.12, 0.04, 0.56), band=2, bevel=0.02)
+    booth_m.add_faceted_cyl((0.0, 0.0, 0.0), 0.34, 0.24, 0.08, sides=8, band=1)
+    booth_m.add_faceted_cyl((0.0, 0.06, 0.0), 0.09, 0.09, 0.72, sides=8, band=1)
+    booth_m.add_slab((0.0, 0.82, 0.0), (1.15, 0.025, 0.59), band=1)  # Chrome bumper rim
     booth.save(MESH_DIR / "diner_booth.obj")
+    booth_m.save(MESH_DIR / "diner_booth_m.obj")
 
+    # 5b. Open-Front Shady Fixer Booth (single back bench at -Z + open scarred mahogany table in front so Vex is 100% visible!)
+    fb = ObjBuilder()
+    fb_m = ObjBuilder()
+    sz, sgn = -1.06, -1.0
+    fb.add_slab((0.0, 0.22, sz + sgn * 0.04), (1.36, 0.22, 0.38), band=0, bevel=0.03)
+    fb.add_slab((0.0, 0.72, sz + sgn * 0.34), (1.36, 0.56, 0.10), band=0, bevel=0.03)
+    for sx in (-1.34, 1.34):
+        fb.add_slab((sx, 0.58, sz + sgn * 0.04), (0.06, 0.58, 0.42), band=0)
+        fb_m.add_strut((sx + (0.05 if sx > 0 else -0.05), 0.14, sz - 0.30),
+                       (sx + (0.05 if sx > 0 else -0.05), 1.06, sz + 0.34), w=0.03, h=0.03, band=1)
+    fb.add_slab((0.0, 0.44, sz - sgn * 0.02), (1.26, 0.07, 0.36), band=3, bevel=0.02)
+    fb.add_slab((0.0, 0.80, sz + sgn * 0.22), (1.26, 0.34, 0.09), band=3, rot=(sgn * 7, 0, 0), bevel=0.02)
+    fb.add_slab((0.0, 0.82, 0.02), (1.20, 0.04, 0.58), band=2, bevel=0.02)
+    fb_m.add_faceted_cyl((0.0, 0.0, 0.02), 0.36, 0.24, 0.08, sides=8, band=1)
+    fb_m.add_faceted_cyl((0.0, 0.06, 0.02), 0.09, 0.09, 0.72, sides=8, band=1)
+    fb_m.add_slab((0.0, 0.82, 0.02), (1.23, 0.025, 0.61), band=1)
+    fb.save(MESH_DIR / "fixer_booth.obj")
+    fb_m.save(MESH_DIR / "fixer_booth_m.obj")
+
+    # 6. Heavy Metal Mech Refit Workbench + Hanging Wrenches + Cyan Holo Pedestal (replaces st_repair_kiosk cube!)
+    rf = ObjBuilder()
+    rf_m = ObjBuilder()
+    rf_g = ObjBuilder()
+    # Heavy bolted steel table legs & workbench slab (local back at x = -0.65, facing +X)
+    for lx in (-0.58, 0.42):
+        for lz in (-1.28, 1.28):
+            rf.add_slab((lx, 0.46, lz), (0.08, 0.46, 0.08), band=0)
+    rf.add_slab((-0.08, 0.94, 0.0), (0.62, 0.06, 1.42), band=0, bevel=0.02)
+    rf.add_slab((-0.08, 0.34, 0.0), (0.50, 0.04, 1.28), band=0)  # Lower shelf
+    # Steel pegboard backsplash + overhanging work lamp hood
+    rf.add_slab((-0.62, 1.56, 0.0), (0.06, 0.64, 1.42), band=0)
+    rf.add_slab((-0.34, 2.22, 0.0), (0.34, 0.08, 1.44), band=0, bevel=0.03)
+    rf_g.add_slab((-0.30, 2.13, 0.0), (0.08, 0.03, 1.18), band=1)  # Overhead work lamp bar
+    # Hanging steel wrenches on pegboard + bench vise + toolbox
+    for wi in range(5):
+        wz = -0.95 + wi * 0.28
+        wh = 0.24 + wi * 0.035
+        rf_m.add_slab((-0.54, 1.58, wz), (0.025, wh, 0.035), band=1)
+        rf_m.add_faceted_cyl((-0.54, 1.58 + wh, wz), 0.06, 0.06, 0.04, sides=6, band=1, rot=(0, 0, 90))
+    rf_m.add_slab((0.26, 1.08, -0.78), (0.14, 0.12, 0.16), band=1)  # Heavy bench vise
+    rf.add_slab((0.05, 1.08, 0.85), (0.18, 0.11, 0.28), band=3)  # Red mechanic toolbox
+    # Separate Mech Hologram Pedestal sitting beside bench at z = +2.05 (local x = -0.08, z = 2.05)
+    rf.add_faceted_cyl((-0.08, 0.0, 2.05), 0.56, 0.46, 0.86, sides=8, band=0)
+    rf_m.add_faceted_cyl((-0.08, 0.84, 2.05), 0.48, 0.42, 0.08, sides=8, band=1)
+    rf_g.add_faceted_cyl((-0.08, 0.91, 2.05), 0.34, 0.34, 0.05, sides=8, band=1)  # Glowing cyan emitter ring
+    rf.save(MESH_DIR / "bar_refit_bench.obj")
+    rf_m.save(MESH_DIR / "bar_refit_bench_m.obj")
+    rf_g.save(MESH_DIR / "bar_refit_bench_g.obj")
+
+    # 7. Retro Heavy Metal CRT Arcade Cabinet (facing +X, replaces plain st_arcade_cab cube!)
+    arc = ObjBuilder()
+    arc_g = ObjBuilder()
+    arc.add_slab((-0.05, 0.52, 0.0), (0.46, 0.52, 0.46), band=0, bevel=0.03)  # Base pedestal
+    arc.add_slab((-0.14, 1.48, 0.0), (0.38, 0.48, 0.46), band=0, top_scale=(0.82, 1.0), bevel=0.03)  # Upper CRT hood
+    arc.add_slab((0.36, 0.98, 0.0), (0.20, 0.08, 0.46), band=1, rot=(0, 0, -12))  # Control deck
+    arc.add_slab((0.12, 2.04, 0.0), (0.28, 0.14, 0.46), band=0, rot=(0, 0, 14))  # Marquee box
+    arc_g.add_slab((0.25, 1.42, 0.0), (0.04, 0.32, 0.34), band=1, rot=(0, 0, 16))  # Glowing CRT screen
+    arc_g.add_slab((0.38, 2.02, 0.0), (0.03, 0.10, 0.38), band=1, rot=(0, 0, 14))  # Glowing marquee
+    arc.save(MESH_DIR / "bar_arcade.obj")
+    arc_g.save(MESH_DIR / "bar_arcade_g.obj")
+
+    # 8. Bolted Heavy Metal Circular Iris Airlock (Bulkhead Frame + Protruding Brass Spoked Handwheel + Cyan Lock Arcs)
+    iris = ObjBuilder()
+    iris_m = ObjBuilder()
+    iris_g = ObjBuilder()
+    iris.add_slab((0.18, 1.85, 0.0), (0.22, 2.15, 2.25), band=0, bevel=0.06)  # Heavy wall bulkhead collar
+    ring_pts = [(0.0, 1.85 + math.sin(a * math.pi / 8) * 1.72, math.cos(a * math.pi / 8) * 1.72) for a in range(17)]
+    iris.add_tube(ring_pts, 0.28, sides=8, band=0, cap=False)
+    iris.add_faceted_cyl((0.06, 1.85, 0.0), 1.50, 1.46, 0.18, sides=12, band=0, rot=(0, 0, 90))  # Blast door disc
+    # Interlocking steel crossbars + protruding central spoked brass handwheel + 8 perimeter bolts (-X into bar!)
+    iris_m.add_slab((-0.14, 1.85, 0.0), (0.06, 0.18, 1.42), band=1)
+    iris_m.add_slab((-0.14, 1.85, 0.0), (0.06, 1.42, 0.18), band=1)
+    iris_m.add_faceted_cyl((-0.16, 1.85, 0.0), 0.20, 0.18, 0.18, sides=8, band=1, rot=(0, 0, 90))  # Central axle hub
+    wheel_pts = [(-0.30, 1.85 + math.sin(a * math.pi / 6) * 0.48, math.cos(a * math.pi / 6) * 0.48) for a in range(13)]
+    iris_m.add_tube(wheel_pts, 0.055, sides=6, band=1, cap=False)  # Spoked brass locking handwheel
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        iris_m.add_strut((-0.28, 1.85, 0.0), (-0.30, 1.85 + math.sin(ang) * 0.48, math.cos(ang) * 0.48), w=0.04, h=0.04, band=1)
+    for k in range(8):
+        ang = k * math.pi / 4.0
+        iris_m.add_faceted_cyl((-0.22, 1.85 + math.sin(ang) * 1.66, math.cos(ang) * 1.66), 0.09, 0.08, 0.10, sides=6, band=1, rot=(0, 0, 90))
+    # Segmented glowing perimeter status light arcs hugging the circular iris rim tangentially (-0.27 X!)
+    for k in (-3, -2, -1, 1, 2, 3):
+        ang = k * (math.pi / 7.5)
+        iris_g.add_slab((-0.27, 1.85 + math.cos(ang) * 1.72, math.sin(ang) * 1.72), (0.04, 0.065, 0.28), band=1, rot=(math.degrees(ang), 0, 0))
+    iris.save(MESH_DIR / "iris_airlock.obj")
+    iris_m.save(MESH_DIR / "iris_airlock_m.obj")
+    iris_g.save(MESH_DIR / "iris_airlock_g.obj")
+
+    # 9. Bottles, Glowing Fusion-Ale Mug, Fixer Holo-Dossier & Ashtray, Ceiling Fan, Ships & Orrery
     btl = ObjBuilder()
     for ox, h_s in ((-0.28, 1.0), (0.0, 1.18), (0.28, 0.92)):
         btl.add_lathe((ox, 0.0, 0.0), [(0.0, 0.0), (0.11, 0.0), (0.12, 0.34 * h_s), (0.05, 0.46 * h_s), (0.05, 0.62 * h_s), (0.06, 0.65 * h_s), (0.0, 0.65 * h_s)], slices=10, band=1)
     btl.save(MESH_DIR / "bottle_trio.obj")
 
+    mug = ObjBuilder()
+    mug_g = ObjBuilder()
+    mug.add_faceted_cyl((0.0, 0.0, 0.0), 0.075, 0.082, 0.18, sides=8, band=1)
+    mug.add_strut((0.08, 0.04, 0.0), (0.13, 0.09, 0.0), w=0.014, h=0.014, band=1)
+    mug.add_strut((0.13, 0.09, 0.0), (0.08, 0.14, 0.0), w=0.014, h=0.014, band=1)
+    mug_g.add_faceted_cyl((0.0, 0.03, 0.0), 0.068, 0.078, 0.165, sides=8, band=1)  # Glowing foaming ale core
+    mug.save(MESH_DIR / "bar_mug.obj")
+    mug_g.save(MESH_DIR / "bar_mug_g.obj")
+
+    fh = ObjBuilder()
+    fh_g = ObjBuilder()
+    fh.add_faceted_cyl((0.0, 0.0, 0.04), 0.22, 0.18, 0.05, sides=8, band=1)  # Holo projector disc
+    fh.add_faceted_cyl((-0.66, 0.0, 0.14), 0.11, 0.12, 0.04, sides=8, band=1)  # Brass ashtray
+    fh.add_strut((-0.66, 0.045, 0.14), (-0.56, 0.065, 0.20), w=0.012, h=0.012, band=2)  # Smoldering cigar
+    fh_g.add_faceted_cyl((0.0, 0.045, 0.04), 0.15, 0.15, 0.025, sides=8, band=1)  # Projector lens
+    fh_g.add_slab((0.58, 0.06, 0.10), (0.24, 0.015, 0.17), band=1, rot=(-16, -22, 0))  # Flat angled cyan contract slate beside planet!
+    fh.save(MESH_DIR / "bar_fixer_holo.obj")
+    fh_g.save(MESH_DIR / "bar_fixer_holo_g.obj")
+
     fan = ObjBuilder()
-    fan.add_lathe((0.0, 0.0, 0.0), [(0.0, -0.12), (0.32, -0.10), (0.35, 0.10), (0.0, 0.12)], slices=12, band=0)
+    fan.add_faceted_cyl((0.0, -0.10, 0.0), 0.32, 0.34, 0.22, sides=8, band=0)
     for k in range(4):
         ang = k * 90.0
-        fan.add_superellipsoid(rot_xyz((1.05, 0.0, 0.0), 0, ang, 0), rot_xyz((0.88, 0.04, 0.24), 16, ang, 0), 0.7, 0.7, 4, 8, band=1)
+        fan.add_slab(rot_xyz((1.05, 0.0, 0.0), 0, ang, 0), (0.88, 0.03, 0.20), band=1, rot=(14, ang, 0))
     fan.save(MESH_DIR / "ceiling_fan.obj")
-
-    iris = ObjBuilder()
-    ring_pts = [(0.0, 1.85 + math.sin(a * math.pi / 8) * 1.75, math.cos(a * math.pi / 8) * 1.75) for a in range(17)]
-    iris.add_tube(ring_pts, 0.34, sides=8, band=3, cap=False)
-    iris.add_lathe((0.0, 1.85, 0.0), [(0.0, -0.12), (1.52, -0.10), (1.52, 0.10), (0.0, 0.12)], slices=16, band=0, rot=(0, 0, 90))
-    iris.save(MESH_DIR / "iris_airlock.obj")
 
     shuttle = ObjBuilder()
     shuttle.add_slab((0.0, 0.2, 0.0), (2.25, 1.25, 4.45), band=2, top_scale=(0.65, 0.75), bevel=0.35)
@@ -1224,6 +1516,179 @@ def build_rusty_reactor_bar_and_ship_meshes():
     orrery.save(MESH_DIR / "orrery_rings.obj")
 
 
+def build_heavy_metal_bar_characters():
+    """Articulated hard-surface multi-material Heavy Metal NPCs (Bitchin' Jensy, Vex, and 5 CoreUnit Pilots)."""
+    # 1. Shared Standing Legs (y = 0.0 .. 0.90) & Seated Legs (seat at y = 0.48, torso mount at y = 0.50!)
+    st = ObjBuilder()
+    st.add_slab((0.0, 0.84, 0.0), (0.21, 0.10, 0.14), band=0, bevel=0.02)
+    for sx in (-1.0, 1.0):
+        st.add_slab((sx * 0.13, 0.58, 0.0), (0.095, 0.22, 0.10), band=2, bot_scale=(0.86, 0.86), bevel=0.02)
+        st.add_slab((sx * 0.14, 0.39, -0.05), (0.085, 0.07, 0.06), band=1)  # Armored knee pad
+        st.add_slab((sx * 0.14, 0.22, 0.01), (0.085, 0.18, 0.095), band=0, bevel=0.02)
+        st.add_slab((sx * 0.14, 0.06, -0.05), (0.09, 0.06, 0.15), band=0, bevel=0.02)  # Chunky boot
+    st.save(MESH_DIR / "npc_legs_stand.obj")
+
+    sit = ObjBuilder()
+    sit.add_slab((0.0, 0.50, 0.02), (0.22, 0.09, 0.16), band=0, bevel=0.02)
+    for sx in (-1.0, 1.0):
+        sit.add_slab((sx * 0.13, 0.49, -0.18), (0.09, 0.08, 0.22), band=2, bevel=0.02)  # Horizontal thigh along -Z
+        sit.add_slab((sx * 0.14, 0.46, -0.38), (0.08, 0.07, 0.06), band=1)  # Knee pad
+        sit.add_slab((sx * 0.14, 0.24, -0.35), (0.08, 0.20, 0.085), band=0, bevel=0.02)  # Shin down to floor/footring
+        sit.add_slab((sx * 0.14, 0.06, -0.41), (0.085, 0.06, 0.14), band=0, bevel=0.02)  # Boot
+    sit.save(MESH_DIR / "npc_legs_sit.obj")
+
+    # 2. Shared Faceted Heavy Metal Head (origin at neck base y = 0.0, crown at y = 0.34, facing -Z)
+    hd = ObjBuilder()
+    hd.add_faceted_cyl((0.0, 0.0, 0.0), 0.075, 0.07, 0.10, sides=8, band=2)  # Neck
+    hd.add_slab((0.0, 0.21, 0.0), (0.115, 0.135, 0.12), band=2, top_scale=(1.04, 1.02), bot_scale=(0.76, 0.84), bevel=0.035)  # Jaw & skull
+    hd.add_slab((0.0, 0.20, -0.125), (0.022, 0.042, 0.03), band=2)  # Nose ridge
+    hd.save(MESH_DIR / "npc_head.obj")
+
+    # 2 Hair Silhouettes (swept pompadour/commander/pilot hair + buzzcut/mohawk ridge; C6P is bald!)
+    hs = ObjBuilder()
+    hs.add_slab((0.0, 0.32, 0.01), (0.125, 0.065, 0.135), band=0, top_scale=(0.88, 0.92), top_shift=(0.0, 0.04), bevel=0.02)
+    hs.add_slab((0.0, 0.24, 0.09), (0.118, 0.11, 0.055), band=0, bevel=0.02)
+    hs.save(MESH_DIR / "npc_hair_swept.obj")
+
+    hb = ObjBuilder()
+    hb.add_slab((0.0, 0.33, 0.0), (0.075, 0.05, 0.12), band=0, bevel=0.02)  # High buzz / mohawk ridge
+    hb.add_slab((0.0, 0.12, -0.09), (0.08, 0.045, 0.04), band=0)  # Beard / goatee chin guard
+    hb.save(MESH_DIR / "npc_hair_buzz.obj")
+
+    # 4 Cyber-Eyewear Visors (origin at neck base matching npc_head, eyes at y = 0.23, z = -0.125)
+    vw = ObjBuilder()
+    vw.add_slab((0.0, 0.23, -0.12), (0.122, 0.042, 0.045), band=1, bevel=0.01)  # Wide visor (Jensy / FOENX)
+    vw.save(MESH_DIR / "npc_visor_wide.obj")
+
+    vs = ObjBuilder()
+    for sx in (-1.0, 1.0):
+        vs.add_slab((sx * 0.055, 0.23, -0.122), (0.048, 0.032, 0.028), band=1, rot=(0, sx * 12, sx * -10))  # Angular shades (Vex / DRDOOM)
+    vs.save(MESH_DIR / "npc_visor_shades.obj")
+
+    vm = ObjBuilder()
+    vm.add_slab((0.062, 0.23, -0.125), (0.046, 0.036, 0.03), band=1)  # Single tactical eyepiece (XRAY)
+    vm.save(MESH_DIR / "npc_visor_monocle.obj")
+
+    vg = ObjBuilder()
+    for sx in (-1.0, 1.0):
+        vg.add_faceted_cyl((sx * 0.055, 0.23, -0.105), 0.042, 0.042, 0.05, sides=8, band=1, rot=(90, 0, 0))  # Chunky goggles (C6P / BLOODMAKER)
+    vg.save(MESH_DIR / "npc_visor_goggles.obj")
+
+    # 3. Shared Faceted Arms (origin at shoulder joint (0,0,0), hanging down/forward along -Y/-Z) & Hand Props
+    arm = ObjBuilder()
+    arm.add_slab((0.0, -0.14, 0.0), (0.075, 0.16, 0.08), band=0, bevel=0.02)  # Upper sleeve / bicep
+    arm.add_slab((0.0, -0.34, -0.12), (0.068, 0.07, 0.18), band=0, rot=(-16, 0, 0), bevel=0.02)  # Forearm reaching forward
+    arm.add_slab((0.0, -0.36, -0.31), (0.055, 0.055, 0.075), band=1, bevel=0.015)  # Gloved fist
+    arm.save(MESH_DIR / "npc_arm.obj")
+
+    cyb = ObjBuilder()
+    cyb.add_faceted_cyl((0.0, -0.02, 0.0), 0.095, 0.085, 0.12, sides=8, band=1, rot=(0, 0, 90))  # Chrome shoulder joint
+    cyb.add_slab((0.0, -0.15, 0.0), (0.085, 0.16, 0.085), band=1, bevel=0.02)  # Piston bicep
+    cyb.add_slab((0.0, -0.34, -0.13), (0.082, 0.078, 0.19), band=1, rot=(-14, 0, 0), bevel=0.02)  # Bulky chrome forearm
+    cyb.add_slab((0.0, -0.35, -0.33), (0.065, 0.065, 0.085), band=1, bevel=0.015)  # Cyber claw hand
+    cyb.save(MESH_DIR / "npc_arm_cyber.obj")
+
+    wr = ObjBuilder()
+    wr.add_slab((0.0, 0.0, -0.12), (0.025, 0.032, 0.22), band=1)
+    wr.add_faceted_cyl((0.0, 0.0, -0.34), 0.08, 0.08, 0.04, sides=6, band=1)
+    wr.save(MESH_DIR / "npc_wrench.obj")
+
+    # 4. Seven Bespoke Multi-Material Heavy Metal Character Torsos (origin at waist y = 0.0, neck at y = 0.56!)
+    def save_torso(tag, a, m, g):
+        a.save(MESH_DIR / f"npc_{tag}.obj")
+        m.save(MESH_DIR / f"npc_{tag}_m.obj")
+        g.save(MESH_DIR / f"npc_{tag}_g.obj")
+
+    # (1) BITCHIN' JENSY — Stocky scarred leather bartender apron + exposed chrome cyber-ribs + reactor belt
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.28, 0.0), (0.28, 0.30, 0.18), band=0, top_scale=(1.10, 1.04), bot_scale=(0.94, 0.96), bevel=0.04)  # Leather apron torso
+    a.add_slab((0.0, -0.10, -0.04), (0.25, 0.22, 0.14), band=0, bevel=0.02)  # Hanging lower apron flap
+    for sx in (-1.0, 1.0):
+        m.add_slab((sx * 0.24, 0.44, -0.02), (0.10, 0.12, 0.16), band=1, bevel=0.02)  # Exposed chrome cyber-shoulders
+        m.add_strut((sx * 0.14, 0.54, -0.14), (sx * 0.14, 0.34, -0.19), w=0.025, h=0.02, band=1)  # Brass apron straps
+        for ry in (0.34, 0.42, 0.50):
+            m.add_slab((sx * 0.26, ry, 0.0), (0.04, 0.022, 0.15), band=1)  # Cybernetic rib bars
+    m.add_slab((0.0, 0.06, -0.16), (0.27, 0.05, 0.04), band=1)  # Heavy belt
+    g.add_slab((0.0, 0.06, -0.20), (0.08, 0.045, 0.025), band=1)  # Glowing belt reactor buckle
+    save_torso("jensy", a, m, g)
+
+    # (2) VEX (Shady Fixer) — Tall lean popped-collar spiked noir trenchcoat + shoulder studs + cyan lapel glow
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.28, 0.0), (0.24, 0.30, 0.15), band=0, top_scale=(1.16, 1.04), bot_scale=(0.86, 0.90), bevel=0.03)
+    a.add_slab((0.0, -0.14, 0.04), (0.26, 0.26, 0.16), band=0, bot_scale=(1.18, 1.10), bevel=0.02)  # Flared trenchcoat skirts
+    for sx in (-1.0, 1.0):
+        a.add_slab((sx * 0.17, 0.58, 0.04), (0.06, 0.14, 0.12), band=0, rot=(10, 0, sx * -20))  # Dramatic popped collar!
+        a.add_slab((sx * 0.27, 0.50, 0.0), (0.10, 0.06, 0.15), band=0, rot=(0, 0, sx * -12))  # Armored epaulets
+        for k in range(3):
+            m.add_spike((sx * (0.22 + k * 0.05), 0.55, -0.04 + k * 0.04),
+                        (sx * (0.25 + k * 0.06), 0.65, -0.04 + k * 0.04), radius=0.025, sides=4, band=1)  # Shoulder spikes!
+    m.add_slab((0.0, 0.36, -0.15), (0.06, 0.18, 0.02), band=1)  # Cyber tie / lapel trim
+    g.add_slab((0.0, 0.26, -0.34), (0.18, 0.12, 0.02), band=1, rot=(-25, 0, 0))  # Glowing cyan holo-tablet held in front
+    save_torso("vex", a, m, g)
+
+    # (3) XRAY (Jack Ware) — Royal-cobalt armored flight jacket + asymmetric brass knight shoulder pauldron + gold collar
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.28, 0.0), (0.26, 0.30, 0.16), band=0, top_scale=(1.14, 1.06), bot_scale=(0.88, 0.90), bevel=0.04)
+    for sx in (-1.0, 1.0):
+        a.add_slab((sx * 0.14, 0.56, 0.03), (0.06, 0.09, 0.11), band=0, rot=(8, 0, sx * -14))  # High flight collar
+    # Heroic asymmetric brass knight pauldron on left viewer side (-X / right shoulder) + gold V-collar & belt
+    m.add_slab((-0.30, 0.48, 0.0), (0.14, 0.14, 0.18), band=1, rot=(0, 0, 18), top_scale=(0.82, 0.92), bevel=0.03)
+    m.add_slab((0.0, 0.46, -0.15), (0.15, 0.06, 0.03), band=1)  # Gold chest trim
+    m.add_slab((0.0, 0.04, 0.0), (0.25, 0.045, 0.17), band=1)  # Brass commander belt
+    g.add_slab((0.12, 0.40, -0.175), (0.055, 0.035, 0.02), band=1)  # Glowing amber tactical wing badge
+    save_torso("xray", a, m, g)
+
+    # (4) C6P (Meza Jocke) — Wide burly rust-orange & hazard-striped blast vest + checkered mini-nuke bandolier!
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.28, 0.0), (0.33, 0.30, 0.21), band=0, top_scale=(1.08, 1.05), bot_scale=(1.02, 1.02), bevel=0.04)
+    a.add_slab((0.0, 0.10, -0.21), (0.28, 0.11, 0.03), band=3)  # Bold hazard-striped belly armor plate!
+    # Diagonal bandolier of 5 chunky miniature nuclear warheads across chest
+    for k in range(5):
+        t = (k - 2) / 2.0
+        m.add_faceted_cyl((t * 0.24, 0.30 + t * 0.18, -0.22), 0.042, 0.028, 0.10, sides=6, band=3, rot=(0, 0, -40))
+    m.add_slab((0.0, 0.56, 0.02), (0.24, 0.06, 0.18), band=1)  # Heavy armored blast collar
+    g.add_slab((-0.18, 0.44, -0.22), (0.06, 0.04, 0.025), band=1)  # Amber ordnance readout
+    save_torso("c6p", a, m, g)
+
+    # (5) DRDOOM (Dr Ben Hedges) — Sleek angular olive/carbon interceptor flight bomber jacket + high V-collar
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.28, 0.0), (0.23, 0.30, 0.14), band=0, top_scale=(1.14, 1.04), bot_scale=(0.82, 0.88), bevel=0.04)
+    for sx in (-1.0, 1.0):
+        a.add_slab((sx * 0.13, 0.57, 0.02), (0.055, 0.11, 0.11), band=0, rot=(10, 0, sx * -16))  # Swept flight collar
+        m.add_strut((sx * 0.18, 0.52, -0.14), (sx * 0.08, 0.08, -0.15), w=0.024, h=0.02, band=1)  # Chrome harness straps
+    m.add_slab((0.0, 0.04, 0.0), (0.22, 0.04, 0.15), band=1)
+    g.add_slab((0.0, 0.42, -0.155), (0.12, 0.03, 0.02), band=1)  # Cyan flight telemetry bar
+    save_torso("drdoom", a, m, g)
+
+    # (6) BLOODMAKER (Balduin Makau) — Massive crimson-and-brass welding apron + back-mounted glowing cyan cryo-tank!
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.29, 0.0), (0.31, 0.31, 0.19), band=0, top_scale=(1.12, 1.04), bot_scale=(0.94, 0.96), bevel=0.04)
+    a.add_slab((0.0, -0.12, -0.04), (0.26, 0.24, 0.14), band=0, bevel=0.02)  # Long crimson forge apron
+    m.add_slab((0.0, 0.38, -0.195), (0.16, 0.09, 0.03), band=1)  # Heavy brass chest shield
+    m.add_slab((0.0, 0.05, 0.0), (0.30, 0.06, 0.20), band=1)  # Brass welding tool belt
+    m.add_slab((0.0, -0.28, -0.12), (0.25, 0.08, 0.03), band=1)  # Brass apron hem plate
+    # Back-mounted glowing cyan Cryo-Coolant Tank + twin brass shoulder straps!
+    m.add_faceted_cyl((0.0, 0.22, 0.21), 0.11, 0.11, 0.34, sides=8, band=1)
+    for sx in (-1.0, 1.0):
+        m.add_strut((sx * 0.10, 0.56, 0.19), (sx * 0.12, 0.52, -0.04), w=0.024, h=0.024, band=1)
+    g.add_faceted_cyl((0.0, 0.26, 0.22), 0.095, 0.095, 0.24, sides=8, band=1)  # Glowing cryo fluid!
+    save_torso("bloodmaker", a, m, g)
+
+    # (7) FOENX (Steve Strach) — Crisp white ceramic-plated field-medic trench jacket + glowing emerald cross!
+    a, m, g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    a.add_slab((0.0, 0.28, 0.0), (0.24, 0.30, 0.15), band=0, top_scale=(1.12, 1.04), bot_scale=(0.88, 0.90), bevel=0.04)
+    a.add_slab((0.0, -0.14, 0.03), (0.26, 0.26, 0.16), band=0, bot_scale=(1.14, 1.08), bevel=0.02)  # Crisp white medic coat tails
+    for sx in (-1.0, 1.0):
+        a.add_slab((sx * 0.14, 0.56, 0.03), (0.055, 0.10, 0.11), band=0, rot=(8, 0, sx * -14))
+    m.add_slab((0.0, 0.26, 0.17), (0.16, 0.20, 0.07), band=1, bevel=0.02)  # Compact back trauma pack
+    m.add_slab((0.0, 0.04, 0.0), (0.24, 0.04, 0.16), band=1)
+    # Glowing emerald medic cross on chest & shoulder band!
+    g.add_slab((0.11, 0.38, -0.165), (0.055, 0.018, 0.018), band=1)
+    g.add_slab((0.11, 0.38, -0.165), (0.018, 0.055, 0.018), band=1)
+    g.add_slab((0.26, 0.42, 0.0), (0.025, 0.06, 0.10), band=1)
+    save_torso("foenx", a, m, g)
+
+
 def main():
     MESH_DIR.mkdir(parents=True, exist_ok=True)
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -1237,15 +1702,18 @@ def main():
     paint_mech_trim_sheet(TEX_DIR / "hull_corp.png",       "CORP",       ( 72,  76,  86), (225,  48,  42), "checkers",  (255, 190, 185, 255))
 
     paint_bar_trim_sheet(TEX_DIR / "bar_trim.png")
+    paint_bar_floor_sheet(TEX_DIR / "bar_floor.png")
+    paint_npc_atlas(TEX_DIR / "npc_atlas.png")
     paint_cockpit_trim_sheet(TEX_DIR / "cockpit_trim.png")
-    paint_neon_sign(TEX_DIR / "neon_jens.png",    "J.E.N.S.",  "COLD FUSION ON TAP", (255, 176, 40), (24, 16, 12))
-    paint_neon_sign(TEX_DIR / "neon_nonukes.png", "NO NUKES",  "INDOORS PLEASE",     (255,  56, 72), (24, 12, 16))
+    paint_neon_sign(TEX_DIR / "neon_jens.png",    "J.E.N.S.",  "COLD FUSION ON TAP", (255,  52, 178), ( 48, 238, 255), ( 56, 232, 255))
+    paint_neon_sign(TEX_DIR / "neon_nonukes.png", "NO NUKES",  "INDOORS!",           (255,  72,  46), (255, 148,  48), (255,  64,  48))
 
-    # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Big Guns & Swords, 5 Bespoke Cockpits, Bar & Ships!
+    # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Cockpits, Rusty Reactor Bar & 7 Bar Characters!
     build_hard_surface_leg_meshes()
     build_five_heavy_metal_torsos_and_arms()
     build_five_heavy_metal_cockpits()
     build_rusty_reactor_bar_and_ship_meshes()
+    build_heavy_metal_bar_characters()
 
     objs = sorted(MESH_DIR.glob("*.obj"))
     pngs = sorted(TEX_DIR.glob("*.png"))

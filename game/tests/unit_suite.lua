@@ -681,4 +681,23 @@ reset_inputs(); pressed_map.p2_act = true; update(0.10)
 bm_m.melee_cd = 0.0; bm_m.zones.RA.lost = true
 assert(not A.fire_mech_melee(bm_m, nil, "CT", S.pk.planet), "severed blade arm blocks cleave")
 
+-- 9. Phase 5: Heavy Metal "Rusty Reactor" Bar, 7 Articulated Characters, Active-Pilot Seat Swap & Dive-Bar FX
+assert(S.bar_npcs and S.bar_npcs.jensy and S.bar_npcs.vex and #S.bar_npcs.crew == 5, "all 7 Heavy Metal bar characters spawned")
+assert(#S.stage_pts == 6 and #S.stage_spots == 7, "6 point + 7 spot shady noir stage light pool allocated")
+S.settings.reduced_motion = false
+A.enter_stage("station")
+S.px, S.pz = 0.0, 5.5
+for tick = 1, 12 do
+    reset_inputs()
+    if tick == 2 or tick == 6 then pressed_map.switch_crew = true end
+    update(0.95) -- exercises head look-at (near & far), Jensy/Vex/C6P/BLOODMAKER animations, smoke, sparks & airlock steam!
+end
+-- Walk near Vex & cycle planets to verify holo-planet refresh
+S.px, S.pz = 0.0, -4.8; S.contract_phase = "NONE"
+reset_inputs(); pressed_map.jump = true; update(0.10)
+-- Move far away to exercise far-range idle head scan branch
+S.px, S.pz = 10.0, 10.0
+reset_inputs(); update(0.20)
+
+
 

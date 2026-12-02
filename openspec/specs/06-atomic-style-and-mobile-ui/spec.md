@@ -12,8 +12,12 @@ All five CoreUnit mechs (`XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, `FOENX`) and hos
 - **WHEN** the five CoreUnit mechs spawn in the Dropship bay or on a planetary drop zone
 - **THEN** `XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, and `FOENX` load distinct multi-material hard-surface `.obj` rigs, `256×256` albedo and normal maps, and bespoke glowing weapons
 
-### Requirement: Lived-In "Rusty Reactor" Bar and Five Bespoke Heavy Metal Cockpits
-The Space Station hub SHALL render as "The Rusty Reactor" bar with curved mahogany-and-chrome counter, swivel barstools, backlit bottles, diner booths, rotating fans, neon signs, and iris airlock, while each of the five CoreUnit mechs SHALL provide a bespoke hard-surface angular 1st-person cockpit with shaped portal framing, animated overhead ignition switches, moving throttle and yoke/stick, personal props, and visible exterior weapons outside the canopy.
+### Requirement: Lived-In "Rusty Reactor" Bar, Seven Heavy Metal Characters, and Five Bespoke Cockpits
+The Space Station hub SHALL render as "The Rusty Reactor" Heavy Metal noir dive bar with faceted bulkheads, wet steel floor, chamfered L-bar with uranium-green reactor taps, backlit bottles, mech skull trophy, oxblood booths, Refit Holo-Workbench, arcade, Iris Airlock, baked normal maps, and seven articulated characters (`Bitchin' Jensy`, `Vex`, and the five CoreUnit pilots), while each CoreUnit mech SHALL provide a bespoke hard-surface 1st-person cockpit.
+
+#### Scenario: Entering the Rusty Reactor bar renders all Heavy Metal props and swaps active-pilot seats
+- **WHEN** the player spawns in `station` and cycles active CoreUnit pilots or target planets
+- **THEN** the bar displays the chamfered wet L-bar, reactor taps, mounted mech skull trophy, Refit Holo-Workbench, animated `Bitchin' Jensy`, `Vex`, and the four non-active CoreUnit pilots in seated/working poses while updating Vex's holographic planet and hiding the active pilot's bar seat
 
 #### Scenario: Entering each CoreUnit mech swaps in its bespoke hard-surface cockpit and props
 - **WHEN** the player boards `XRAY`, `C6P`, `DRDOOM`, `BLOODMAKER`, or `FOENX` in `mech_cockpit`
