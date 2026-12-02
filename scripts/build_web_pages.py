@@ -1072,10 +1072,10 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       injectFn('p3_left',  (n & 4)  ? 1 : 0);
       injectFn('p3_right', (n & 8)  ? 1 : 0);
       injectFn('p3_act',   (n & 16) ? 1 : 0);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      setTimeout(() => requestAnimationFrame(() => {
         injectFn('p3_up', 0); injectFn('p3_down', 0); injectFn('p3_left', 0); injectFn('p3_right', 0); injectFn('p3_act', 0);
-        requestAnimationFrame(() => pumpWebCmd());
-      }));
+        setTimeout(() => requestAnimationFrame(() => pumpWebCmd()), 50);
+      }), 75);
     }
     window._jensSendCmd = sendWebCmd;
 

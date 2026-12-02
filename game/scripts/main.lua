@@ -1186,7 +1186,24 @@ local function build_static_universe()
         planet   = eng.scene.register_pocket("planet"),
     }
 
-    -- POCKET 0: Orbital Space (Pure Deep Starfield — Station Hub, Jumpship Hull, Looming Planet, Drifting Debris, Steerable Shuttle)
+    -- Reclaim eng.space auto-created white vehicle ceiling floodlights so cabins stay shady & total persist lights <= 15/16!
+    S.veh_lights = {}
+    local eng_veh = {
+        scene = eng.scene, physics = eng.physics, portal = eng.portal, math = eng.math, asset = eng.asset,
+        render = { add_light = function(d) local id = eng.render.add_light(d); S.veh_lights[#S.veh_lights + 1] = id; return id end },
+    }
+    local mat_ship   = { tex = S.texs.ship_trim, normal_tex = S.texs.ship_trim_n, color = { 0.92, 0.94, 0.98, 1.0 }, metallic = 0.54, roughness = 0.34, cast_shadow = true }
+    local mat_ship_m = { tex = S.texs.ship_trim, normal_tex = S.texs.ship_trim_n, color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.88, roughness = 0.22, cast_shadow = true }
+    local mat_deck   = { tex = S.texs.bar_floor, normal_tex = S.texs.bar_floor_n, color = { 0.34, 0.38, 0.44, 1.0 }, metallic = 0.42, roughness = 0.46, wetness = 0.26 }
+    local mat_cp_int = { tex = S.texs.cockpit_trim, normal_tex = S.texs.cockpit_trim_n, color = { 0.72, 0.76, 0.82, 1.0 }, metallic = 0.52, roughness = 0.34, cast_shadow = true }
+    local mat_cp_m   = { tex = S.texs.cockpit_trim, normal_tex = S.texs.cockpit_trim_n, color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.86, roughness = 0.22 }
+    local mat_crt_cy = { tex = S.texs.cockpit_trim, color = { 0.55, 0.88, 0.95, 1.0 }, emissive = { 0.09, 0.28, 0.34 }, roughness = 0.14 }
+    local mat_crt_am = { tex = S.texs.cockpit_trim, color = { 0.95, 0.72, 0.35, 1.0 }, emissive = { 0.30, 0.16, 0.05 }, roughness = 0.14 }
+    local mat_g_cyan = { color = { 0.22, 0.96, 1.0, 1.0 }, emissive = { 0.30, 1.95, 2.35 }, roughness = 0.10 }
+    local mat_g_amb  = { color = { 1.0, 0.72, 0.20, 1.0 }, emissive = { 2.10, 1.15, 0.22 }, roughness = 0.10 }
+    local mat_g_red  = { color = { 1.0, 0.24, 0.12, 1.0 }, emissive = { 2.40, 0.35, 0.14 }, roughness = 0.10 }
+
+    -- POCKET 0: Orbital Space (Heavy Metal Station Drum, Colossal Jumpship + Cyan K-F Ring, Jagged Debris & Iron Dart Shuttle!)
     eng.render.set_sky_fx({
         pocket = S.pk.orbital, reset = true,
         zenith = { 0.01, 0.02, 0.05 }, horizon = { 0.02, 0.03, 0.08 }, ground = { 0.01, 0.01, 0.03 },
@@ -1194,11 +1211,13 @@ local function build_static_universe()
         stars = 1.0, star_scale = 175.0,
     })
     S.orb_sun_light = eng.render.add_light({ type = "dir", pocket = S.pk.orbital, dir = { -0.45, -0.55, -0.70 }, color = { 1.15, 1.05, 0.94 }, shadow = true })
-    spawn_box(S.pk.orbital, nil, "orb_station_hub", { 0.0, 2.0, 96.0 }, { 26.0, 12.0, 18.0 }, bm, { tex = S.texs.panel, color = { 0.34, 0.38, 0.48, 1.0 }, metallic = 0.6, roughness = 0.35 }, false)
-    spawn_box(S.pk.orbital, nil, "orb_station_sign", { 0.0, 5.2, 86.8 }, { 10.0, 4.0, 0.3 }, bm, { tex = S.texs.sign_jens, color = { 1, 1, 1, 1 }, roughness = 0.4 }, false)
-    spawn_box(S.pk.orbital, nil, "orb_jumpship_hull", { 0.0, 3.0, -48.0 }, { 18.0, 14.0, 44.0 }, bm, { tex = S.texs.rivets, color = { 0.30, 0.36, 0.44, 1.0 }, metallic = 0.65, roughness = 0.32 }, false)
-    spawn_box(S.pk.orbital, nil, "orb_kf_ring", { 0.0, 3.0, -56.0 }, { 32.0, 32.0, 2.2 }, cm, { color = { 0.25, 0.85, 1.0, 0.72 }, emissive = { 0.4, 1.4, 1.8 }, roughness = 0.15 }, false)
-    spawn_box(S.pk.orbital, nil, "orb_js_hangar", { 0.0, 1.5, -25.5 }, { 12.0, 8.0, 0.8 }, bm, { color = { 0.18, 0.92, 0.85, 0.65 }, emissive = { 0.2, 1.2, 1.1 } }, false)
+    spawn_mesh(S.pk.orbital, nil, "orb_station_hub", { 0.0, 2.0, 96.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station or bm, mat_ship, false)
+    if S.meshes.orb_station_m then spawn_mesh(S.pk.orbital, nil, "orb_station_m", { 0.0, 2.0, 96.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station_m, mat_ship_m, false) end
+    if S.meshes.orb_station_g then spawn_mesh(S.pk.orbital, nil, "orb_station_g", { 0.0, 2.0, 96.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station_g, mat_g_amb, false) end
+    spawn_box(S.pk.orbital, nil, "orb_station_sign", { 0.0, 6.4, 83.2 }, { 10.0, 3.8, 0.3 }, bm, { tex = S.texs.sign_jens, color = { 1.1, 1.1, 1.1, 1 }, roughness = 0.35 }, false)
+    spawn_mesh(S.pk.orbital, nil, "orb_jumpship_hull", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext or bm, mat_ship, false)
+    if S.meshes.jumpship_ext_m then spawn_mesh(S.pk.orbital, nil, "orb_jumpship_m", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext_m, mat_ship_m, false) end
+    if S.meshes.jumpship_ext_g then spawn_mesh(S.pk.orbital, nil, "orb_jumpship_g", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext_g, mat_g_cyan, false) end
 
     S.orb_planet_ent = eng.scene.spawn("orb_planet_backdrop")
     eng.scene.set_pocket(S.orb_planet_ent, S.pk.orbital)
@@ -1208,34 +1227,56 @@ local function build_static_universe()
 
     S.orb_debris = {}
     for i = 1, 8 do
-        local dx = ((i % 2 == 0) and 1 or -1) * (6.0 + (i % 3) * 4.5)
+        local dx = ((i % 2 == 0) and 1 or -1) * (7.0 + (i % 3) * 4.5)
         local dz = 68.0 - i * 10.5
-        local de = spawn_box(S.pk.orbital, nil, "orb_debris_" .. i, { dx, 1.5 + (i % 3), dz }, { 2.6, 2.2, 2.6 }, sm, { tex = S.texs.rust, color = { 0.48, 0.38, 0.32, 1.0 }, roughness = 0.8 }, false)
+        local de = spawn_mesh(S.pk.orbital, nil, "orb_debris_" .. i, { dx, 1.5 + (i % 3), dz }, { 1.4, 1.4, 1.4 }, nil, S.meshes.orb_debris or sm, mat_ship, false)
         S.orb_debris[i] = { ent = de, x = dx, y = 1.5 + (i % 3), z = dz }
     end
 
-    -- Steerable Orbital Shuttle (Pocket 2 via eng.space.create_steerable_vehicle with sculpted aerodynamic hull!)
+    -- Steerable Heavy Metal Orbital Shuttle ("IRON DART" — Multi-Material Exterior + Walkable Shady Flight Deck!)
     local sh_hull = eng.scene.spawn("coreunit_shuttle")
     eng.scene.set_pocket(sh_hull, S.pk.orbital)
     eng.scene.set_pos(sh_hull, 0.0, 1.5, 78.0)
-    spawn_mesh(S.pk.orbital, sh_hull, "shuttle_body", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle,
-        { tex = S.texs.hulls.XRAY, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.52, roughness = 0.34 }, false)
-    S.shuttle = eng.space.create_steerable_vehicle(eng, sh_hull, {
+    spawn_mesh(S.pk.orbital, sh_hull, "shuttle_body", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle, mat_ship, false)
+    if S.meshes.shuttle_m then spawn_mesh(S.pk.orbital, sh_hull, "shuttle_m", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle_m, mat_ship_m, false) end
+    if S.meshes.shuttle_g then spawn_mesh(S.pk.orbital, sh_hull, "shuttle_g", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle_g, mat_g_amb, false) end
+    if S.meshes.shuttle_thruster_g then spawn_mesh(S.pk.orbital, sh_hull, "shuttle_tg", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle_thruster_g, mat_g_cyan, false) end
+    S.shuttle = eng.space.create_steerable_vehicle(eng_veh, sh_hull, {
         pocket = "shuttle",
         interior_size = { 7.5, 3.6, 10.5 },
         door_size = { 1.8, 2.3 },
-        hatch_local_pos = { 0.0, 1.0, 4.4 },
-        windshield_local_pos = { 0.0, 0.8, -4.4 },
+        hatch_local_pos = { 0.0, 0.9, 3.6 },
+        windshield_local_pos = { 0.0, 1.48, -3.45 },
         windshield_size = { 4.8, 2.0 },
         side_windows = true,
-        side_window_offset = { 2.7, 0.6, -0.5 },
+        side_window_offset = { 2.08, 0.55, 0.2 },
         side_window_size = { 2.4, 1.4 },
-        stations = { { name = "helm", pos = { 0.0, 0.0, -3.4 }, color = { 0.20, 0.88, 0.96, 1.0 } } },
+        stations = { { name = "helm", pos = { 0.0, 0.0, -3.4 }, color = { 0.06, 0.07, 0.09, 1.0 } } },
+        wall_color = { 0.06, 0.07, 0.09, 1.0 },
+        deck_color = { 0.05, 0.06, 0.08, 1.0 },
         max_speed = 11.0, max_turn_deg = 52.0, accel = 16.0, inertial_sway = 0.14,
         mesh_id = bm,
     })
     S.pk.shuttle = S.shuttle.pocket_id
     set_dark_indoor_sky(S.pk.shuttle)
+    if S.shuttle.stations and S.shuttle.stations[1] then eng.scene.set_pos(S.shuttle.stations[1].ent, 0.0, -80.0, 0.0) end
+    spawn_box(S.pk.shuttle, nil, "sh_deck_plate", { 0.0, 0.01, 0.0 }, { 7.2, 0.04, 10.2 }, bm, mat_deck, false)
+    if S.meshes.shuttle_ribs then
+        spawn_mesh(S.pk.shuttle, nil, "sh_ribs",   { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_ribs, mat_cp_int, false)
+        spawn_mesh(S.pk.shuttle, nil, "sh_ribs_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_ribs_m, mat_cp_m, false)
+    end
+    if S.meshes.shuttle_win_frame then spawn_mesh(S.pk.shuttle, nil, "sh_wframe", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_win_frame, mat_cp_int, false) end
+    if S.meshes.shuttle_helm then
+        spawn_mesh(S.pk.shuttle, nil, "sh_helm",   { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_helm, mat_cp_int, false)
+        spawn_mesh(S.pk.shuttle, nil, "sh_helm_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_helm_m, mat_cp_m, false)
+        spawn_mesh(S.pk.shuttle, nil, "sh_helm_g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_helm_g, mat_crt_cy, false)
+    end
+    if S.meshes.shuttle_props then
+        spawn_mesh(S.pk.shuttle, nil, "sh_props",   { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_props, mat_ship, false)
+        spawn_mesh(S.pk.shuttle, nil, "sh_props_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.shuttle_props_m, mat_cp_m, false)
+    end
+    S.sh_yoke = S.meshes.cp_yoke and spawn_mesh(S.pk.shuttle, nil, "sh_yoke", { 0.0, 0.90, -3.96 }, { 0.90, 0.90, 0.90 }, nil, S.meshes.cp_yoke, mat_cp_m, false) or nil
+    S.sh_lever = S.meshes.cp_lever and spawn_mesh(S.pk.shuttle, nil, "sh_lever", { 0.92, 1.06, -4.16 }, { 0.85, 0.85, 0.85 }, nil, S.meshes.cp_lever, mat_cp_m, false) or nil
     S.shuttle_dock = "station" -- "station" or "jumpship"
 
     -- POCKET 1: "The Rusty Reactor" Heavy Metal Shady Noir Space Dive Bar (Lit ONLY by Neons, Holo & Table Spotlights!)
@@ -1380,42 +1421,108 @@ local function build_static_universe()
     end
     sync_station_crew()
 
-    -- POCKET 3: CoreUnit Jumpship Hangar & Bridge (Shady Submarine Bridge Lit by Brass Orrery & Console Spots!)
-    build_room_shell(S.pk.jumpship, "jumpship", 26.0, 6.8, 30.0, { 0.11, 0.13, 0.17, 1.0 }, { 0.09, 0.11, 0.15, 1.0 }, S.texs.rivets)
-    spawn_box(S.pk.jumpship, nil, "js_banner", { 0.0, 4.6, -14.4 }, { 7.5, 2.8, 0.2 }, bm, { tex = S.texs.sign_coreunit, color = { 0.9, 0.9, 0.95, 1 }, roughness = 0.4 }, false)
-    spawn_box(S.pk.jumpship, nil, "js_shuttle_pad", { 0.0, 0.06, 11.2 }, { 6.5, 0.12, 6.5 }, bm, { color = { 0.62, 0.46, 0.14, 1.0 }, roughness = 0.5 }, false)
-    spawn_box(S.pk.jumpship, nil, "js_jump_console", { -7.0, 0.65, -4.5 }, { 2.4, 1.3, 1.6 }, bm, mat_cockpit, true)
-    spawn_box(S.pk.jumpship, nil, "js_eng_console", { 7.0, 0.65, -4.5 }, { 2.4, 1.3, 1.6 }, bm, mat_cockpit, true)
-    spawn_mesh(S.pk.jumpship, nil, "js_dropship_dock", { 0.0, 0.0, -14.4 }, { 1.15, 1.15, 1.0 }, { 0.0, 90.0, 0.0 }, S.meshes.iris, mat_cockpit, false)
-    spawn_box(S.pk.jumpship, nil, "js_holo_sun", { 0.0, 1.8, -4.5 }, { 0.9, 0.9, 0.9 }, sm, { color = { 1.0, 0.90, 0.35, 1.0 }, emissive = { 2.2, 1.6, 0.45 } }, false)
-    S.orrery_ent = spawn_mesh(S.pk.jumpship, nil, "js_orrery_rings", { 0.0, 1.8, -4.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orrery, eng.fx.material("gold"), false)
+    -- POCKET 3: CoreUnit Jumpship Submarine Command Bridge & Shuttle Bay (Wet Steel Deck, Cathedral Ribs, Orrery Pedestal & Parked Shuttle!)
+    build_room_shell(S.pk.jumpship, "jumpship", 26.0, 6.8, 30.0, { 0.30, 0.34, 0.42, 1.0 }, { 0.16, 0.18, 0.22, 1.0 },
+        S.texs.bar_floor, S.texs.bar_floor, S.texs.bar_floor_n, S.texs.bar_floor_n, 0.28)
+    for _, rz in ipairs({ -11.5, -4.5, 2.5, 9.5 }) do
+        if S.meshes.js_rib then
+            spawn_mesh(S.pk.jumpship, nil, "js_rib_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_rib, mat_cp_int, false)
+            spawn_mesh(S.pk.jumpship, nil, "js_ribm_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_rib_m, mat_cp_m, false)
+        end
+    end
+    spawn_box(S.pk.jumpship, nil, "js_banner", { 0.0, 5.38, -14.45 }, { 5.4, 1.72, 0.18 }, bm,
+        { tex = S.texs.sign_coreunit, color = { 1.45, 1.45, 1.45, 1.0 }, roughness = 0.24 }, false)
+    spawn_box(S.pk.jumpship, nil, "js_ban_ntop", { 0.0, 6.26, -14.32 }, { 5.48, 0.07, 0.07 }, bm, mat_g_cyan, false)
+    spawn_box(S.pk.jumpship, nil, "js_ban_nbot", { 0.0, 4.50, -14.32 }, { 5.48, 0.07, 0.07 }, bm, mat_g_cyan, false)
+    -- Aft Octagonal Hazard Shuttle Landing Pad + Parked Heavy Metal Orbital Shuttle!
+    if S.meshes.js_pad then
+        spawn_mesh(S.pk.jumpship, nil, "js_shuttle_pad",  { 0.0, 0.0, 11.2 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_pad, mat_ship, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_shuttle_padg", { 0.0, 0.0, 11.2 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_pad_g, mat_g_cyan, false)
+    else
+        spawn_box(S.pk.jumpship, nil, "js_shuttle_pad", { 0.0, 0.06, 11.2 }, { 6.5, 0.12, 6.5 }, bm, { color = { 0.62, 0.46, 0.14, 1.0 }, roughness = 0.5 }, false)
+    end
+    spawn_mesh(S.pk.jumpship, nil, "js_parked_sh", { 0.0, 1.02, 12.6 }, { 0.68, 0.68, 0.68 }, { 0.0, 180.0, 0.0 }, S.meshes.shuttle, mat_ship, false)
+    if S.meshes.shuttle_m then spawn_mesh(S.pk.jumpship, nil, "js_parked_shm", { 0.0, 1.02, 12.6 }, { 0.68, 0.68, 0.68 }, { 0.0, 180.0, 0.0 }, S.meshes.shuttle_m, mat_ship_m, false) end
+    if S.meshes.shuttle_g then spawn_mesh(S.pk.jumpship, nil, "js_parked_shg", { 0.0, 1.02, 12.6 }, { 0.68, 0.68, 0.68 }, { 0.0, 180.0, 0.0 }, S.meshes.shuttle_g, mat_g_amb, false) end
+    -- Port Jump Navigation Console (Cyan CRTs) & Starboard K-F Reactor Console (Amber CRTs) angled toward Orrery!
+    if S.meshes.js_console then
+        spawn_mesh(S.pk.jumpship, nil, "js_jump_console",  { -7.2, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, { 0.0, -42.0, 0.0 }, S.meshes.js_console, mat_cp_int, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_jump_conm",     { -7.2, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, { 0.0, -42.0, 0.0 }, S.meshes.js_console_m, mat_cp_m, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_jump_cong",     { -7.2, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, { 0.0, -42.0, 0.0 }, S.meshes.js_console_g, mat_crt_cy, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_eng_console",   {  7.2, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, { 0.0,  42.0, 0.0 }, S.meshes.js_console, mat_cp_int, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_eng_conm",      {  7.2, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, { 0.0,  42.0, 0.0 }, S.meshes.js_console_m, mat_cp_m, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_eng_cong",      {  7.2, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, { 0.0,  42.0, 0.0 }, S.meshes.js_console_g, mat_crt_am, false)
+        spawn_collider(S.pk.jumpship, "js_jump_col", { -7.2, 0.65, -4.5 }, { 2.4, 1.3, 1.4 })
+        spawn_collider(S.pk.jumpship, "js_eng_col",  {  7.2, 0.65, -4.5 }, { 2.4, 1.3, 1.4 })
+    else
+        spawn_box(S.pk.jumpship, nil, "js_jump_console", { -7.0, 0.65, -4.5 }, { 2.4, 1.3, 1.6 }, bm, mat_cockpit, true)
+        spawn_box(S.pk.jumpship, nil, "js_eng_console",  {  7.0, 0.65, -4.5 }, { 2.4, 1.3, 1.6 }, bm, mat_cockpit, true)
+    end
+    -- Full 3-Layer Bolted Circular Iris Airlock leading forward into the Union Dropship!
+    spawn_mesh(S.pk.jumpship, nil, "js_dropship_dock", { 0.0, 0.0, -14.4 }, { 1.05, 1.05, 1.05 }, { 0.0, 90.0, 0.0 }, S.meshes.iris, mat_cockpit, false)
+    if S.meshes.iris_m then spawn_mesh(S.pk.jumpship, nil, "js_dropship_dockm", { 0.0, 0.0, -14.4 }, { 1.05, 1.05, 1.05 }, { 0.0, 90.0, 0.0 }, S.meshes.iris_m, mat_bar_m, false) end
+    if S.meshes.iris_g then spawn_mesh(S.pk.jumpship, nil, "js_dropship_dockg", { 0.0, 0.0, -14.4 }, { 1.05, 1.05, 1.05 }, { 0.0, 90.0, 0.0 }, S.meshes.iris_g, mat_g_cyan, false) end
+    -- Octagonal Bolted Steel Solar System Orrery Holo-Table Pedestal + Golden Sun + 3-Ring Brass Gimbal!
+    if S.meshes.js_orrery_base then
+        spawn_mesh(S.pk.jumpship, nil, "js_orr_base",  { 0.0, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_orrery_base, mat_cp_int, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_orr_basem", { 0.0, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_orrery_base_m, mat_bar_m, false)
+        spawn_mesh(S.pk.jumpship, nil, "js_orr_baseg", { 0.0, 0.0, -4.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.js_orrery_base_g, mat_g_amb, false)
+    end
+    spawn_box(S.pk.jumpship, nil, "js_holo_sun", { 0.0, 2.35, -4.5 }, { 0.9, 0.9, 0.9 }, sm, { color = { 1.0, 0.90, 0.35, 1.0 }, emissive = { 2.2, 1.6, 0.45 } }, false)
+    S.orrery_ent = spawn_mesh(S.pk.jumpship, nil, "js_orrery_rings", { 0.0, 2.35, -4.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orrery, eng.fx.material("gold"), false)
     S.holo_orbs = {}
 
-    -- POCKET 4: Spheroid Union-Parody Dropship (Steerable Vehicle with 5 Sculpted Callsign Mechs Under Bay Spotlights!)
+    -- POCKET 4: Union-Parody Spheroid Dropship ("IRON EGG" — Faceted Exterior + Heavy Metal Cathedral Mech Bay & Re-Entry Bridge!)
     local ds_hull = eng.scene.spawn("coreunit_dropship")
     eng.scene.set_pocket(ds_hull, S.pk.planet)
     eng.scene.set_pos(ds_hull, 0.0, 32.0, 56.0)
-    spawn_mesh(S.pk.planet, ds_hull, "ds_dome", { 0.0, 0.0, 0.0 }, { 1.05, 1.0, 1.05 }, nil, S.meshes.dropship,
-        { tex = S.texs.hulls.C6P, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = 0.52, roughness = 0.38, cast_shadow = true }, false)
-    spawn_box(S.pk.planet, ds_hull, "ds_ramp", { 0.0, 0.25, -10.5 }, { 7.2, 0.4, 5.5 }, bm, { color = { 0.78, 0.58, 0.16, 1.0 }, metallic = 0.4, roughness = 0.5 }, false)
-    S.dropship = eng.space.create_steerable_vehicle(eng, ds_hull, {
+    spawn_mesh(S.pk.planet, ds_hull, "ds_dome", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.dropship, mat_ship, false)
+    if S.meshes.dropship_m then spawn_mesh(S.pk.planet, ds_hull, "ds_dome_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.dropship_m, mat_ship_m, false) end
+    if S.meshes.dropship_g then spawn_mesh(S.pk.planet, ds_hull, "ds_dome_g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.dropship_g, mat_g_amb, false) end
+    spawn_box(S.pk.planet, ds_hull, "ds_ramp", { 0.0, 0.20, -9.2 }, { 6.2, 0.36, 4.6 }, bm, mat_ship, false)
+    S.dropship = eng.space.create_steerable_vehicle(eng_veh, ds_hull, {
         pocket = "dropship",
         interior_size = { 22.0, 12.0, 26.0 },
         door_size = { 4.2, 4.0 },
-        hatch_local_pos = { 0.0, 2.0, -9.5 },
-        windshield_local_pos = { 0.0, 9.0, -9.2 },
+        hatch_local_pos = { 0.0, 2.0, -8.3 },
+        windshield_local_pos = { 0.0, 9.2, -5.8 },
         windshield_size = { 7.4, 3.0 },
         side_windows = true,
-        side_window_offset = { 8.2, 8.5, 0.0 },
+        side_window_offset = { 7.0, 7.6, 0.0 },
         side_window_size = { 4.4, 2.2 },
-        stations = { { name = "helm", pos = { 0.0, 0.0, -9.6 }, color = { 0.95, 0.52, 0.18, 1.0 } } },
+        stations = { { name = "helm", pos = { 0.0, 0.0, -9.6 }, color = { 0.06, 0.07, 0.09, 1.0 } } },
+        wall_color = { 0.05, 0.06, 0.08, 1.0 },
+        deck_color = { 0.04, 0.05, 0.07, 1.0 },
         max_speed = 14.0, max_turn_deg = 42.0, accel = 18.0, inertial_sway = 0.20,
         mesh_id = bm,
     })
     S.pk.dropship = S.dropship.pocket_id
     set_dark_indoor_sky(S.pk.dropship)
-    spawn_box(S.pk.dropship, nil, "ds_roof_full", { 0.0, 12.2, 0.0 }, { 22.4, 0.4, 26.4 }, bm, { tex = S.texs.rivets, color = { 0.07, 0.08, 0.11, 1.0 }, roughness = 0.8 }, false)
-    -- Five Gantry Mech Bays inside Dropship with Distinct Sculpted Silhouettes & Visible Callsigns!
+    if S.dropship.stations and S.dropship.stations[1] then eng.scene.set_pos(S.dropship.stations[1].ent, 0.0, -80.0, 0.0) end
+    spawn_box(S.pk.dropship, nil, "ds_roof_full", { 0.0, 12.1, 0.0 }, { 22.4, 0.4, 26.4 }, bm, mat_deck, false)
+    spawn_box(S.pk.dropship, nil, "ds_deck_plate", { 0.0, 0.01, 0.0 }, { 21.6, 0.04, 25.6 }, bm, mat_deck, false)
+    -- Twin Yellow-Black Hazard Runway Strips bordering central walkway!
+    for _, hx in ipairs({ -2.55, 2.55 }) do
+        spawn_box(S.pk.dropship, nil, "ds_haz_" .. tostring(hx), { hx, 0.04, 1.2 }, { 0.42, 0.03, 20.5 }, bm,
+            { color = { 0.92, 0.72, 0.14, 1.0 }, roughness = 0.42 }, false)
+    end
+    -- Towering Cathedral Steel Hangar Arches + Overhead Gantry Hoist Crane + Hanging Chains + Crimson Drop Strobes!
+    for _, rz in ipairs({ -7.5, -1.5, 4.5, 10.2 }) do
+        if S.meshes.ds_rib then
+            spawn_mesh(S.pk.dropship, nil, "ds_rib_" .. tostring(rz),  { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_rib, mat_ship, false)
+            spawn_mesh(S.pk.dropship, nil, "ds_ribm_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_rib_m, mat_cp_m, false)
+            spawn_mesh(S.pk.dropship, nil, "ds_ribg_" .. tostring(rz), { 0.0, 0.0, rz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_rib_g, mat_g_red, false)
+        end
+    end
+    -- Armored 3-Pane Re-Entry Windshield Roll-Cage + Wrap-Around Re-Entry Bridge Helm Console + Animated Thrust Lever!
+    if S.meshes.ds_win_frame then spawn_mesh(S.pk.dropship, nil, "ds_wframe", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_win_frame, mat_cp_int, false) end
+    if S.meshes.ds_helm then
+        spawn_mesh(S.pk.dropship, nil, "ds_helm",   { 0.0, 0.0, -10.8 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_helm, mat_cp_int, false)
+        spawn_mesh(S.pk.dropship, nil, "ds_helm_m", { 0.0, 0.0, -10.8 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_helm_m, mat_cp_m, false)
+        spawn_mesh(S.pk.dropship, nil, "ds_helm_g", { 0.0, 0.0, -10.8 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.ds_helm_g, mat_crt_cy, false)
+    end
+    S.ds_lever = S.meshes.cp_lever and spawn_mesh(S.pk.dropship, nil, "ds_lever", { 0.0, 1.18, -11.0 }, { 1.15, 1.15, 1.15 }, nil, S.meshes.cp_lever, mat_cp_m, false) or nil
+    -- Five Heavy Bolted Gantry Mech Clamp Bays + Distinct Heavy Metal CoreUnit Mechs + Callsign Floor Pads!
     S.gantry_spots = {}
     for i = 1, 5 do
         local gx = (i <= 3) and -7.2 or 7.2
@@ -1425,6 +1532,12 @@ local function build_static_universe()
         local bay_m = A.create_mech_state(i, false, gx, gz, gyaw, S.data, 0)
         local vp = spawn_mech_visual(bay_m, S.pk.dropship, S.meshes, S.texs, "bay_" .. c.callsign)
         eng.scene.set_scale(vp.root, 0.64, 0.64, 0.64)
+        if S.meshes.ds_mech_bay then
+            local brot = (gx < 0) and { 0.0, 0.0, 0.0 } or { 0.0, 180.0, 0.0 }
+            spawn_mesh(S.pk.dropship, nil, "ds_bay_" .. i,  { gx, 0.0, gz }, { 1.0, 1.0, 1.0 }, brot, S.meshes.ds_mech_bay, mat_ship, false)
+            spawn_mesh(S.pk.dropship, nil, "ds_baym_" .. i, { gx, 0.0, gz }, { 1.0, 1.0, 1.0 }, brot, S.meshes.ds_mech_bay_m, mat_cp_m, false)
+            spawn_mesh(S.pk.dropship, nil, "ds_bayg_" .. i, { gx, 0.0, gz }, { 1.0, 1.0, 1.0 }, brot, S.meshes.ds_mech_bay_g, mat_g_amb, false)
+        end
         spawn_box(S.pk.dropship, nil, "gantry_pad_" .. i, { gx * 0.55, 0.12, gz }, { 2.4, 0.24, 2.6 }, bm,
             { tex = S.texs.plates[c.callsign], color = { 1, 1, 1, 1 }, roughness = 0.45 }, false)
         S.gantry_spots[i] = { crew_idx = i, x = gx * 0.55, z = gz, callsign = c.callsign }
@@ -1501,10 +1614,10 @@ local function build_static_universe()
     S.cp_last_sw = -1
     S.cp_mist_acc = 0.0
 
-    -- Stage-Pooled Single-Source Practical Lights (6 point + 7 spot + 2 dir = 15 <= 16 C persist_lights cap!)
+    -- Stage-Pooled Single-Source Practical Lights (reuses S.veh_lights[1..2] -> 6 pt + 7 spot + 2 dir = 15 <= 16 persist_lights cap!)
     S.stage_pts = {}
     for i = 1, 6 do
-        S.stage_pts[i] = eng.render.add_light({ type = "point", pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+        S.stage_pts[i] = (S.veh_lights and S.veh_lights[i]) or eng.render.add_light({ type = "point", pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
     end
     S.stage_spots = {}
     for i = 1, 7 do
@@ -1531,7 +1644,7 @@ local function rebuild_holomap()
         local ang = (i - 1) * (2.0 * math.pi / #planets)
         local rad = 1.6 + i * 0.45
         local e = spawn_box(S.pk.jumpship, nil, "holo_p_" .. i,
-            { math.cos(ang) * rad, 1.8, -4.5 + math.sin(ang) * rad },
+            { math.cos(ang) * rad, 2.35, -4.5 + math.sin(ang) * rad },
             { 0.34, 0.34, 0.34 }, S.meshes.sph,
             { color = pl.biome.ground, emissive = { pl.biome.ground[1] * 0.8, pl.biome.ground[2] * 0.8, pl.biome.ground[3] * 0.8 } }, false)
         S.holo_orbs[i] = e
@@ -2033,33 +2146,38 @@ local function apply_stage_lighting(stage)
     elseif stage == "jumpship" then
         eng.render.set_retro({
             preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
-            ssao = 0.82, volumetric_fog = 0.36, fog_sun_scatter = 0.0,
-            fog_density = 0.016, fog_color = { 0.015, 0.020, 0.032 }, fog_height = 6.5, bloom = rm and 0.28 or 0.56,
+            ssao = 0.84, volumetric_fog = 0.36, fog_sun_scatter = 0.0,
+            fog_density = 0.015, fog_color = { 0.014, 0.018, 0.030 }, fog_height = 6.5, bloom = rm and 0.28 or 0.56,
         })
-        set_pt(1, S.pk.jumpship, {  0.0, 2.2,  -4.5 }, { 2.6, 1.85, 0.55 }, 11.0)
-        set_pt(2, S.pk.jumpship, {  0.0, 3.4, -13.2 }, { 0.35, 1.55, 2.30 }, 8.5)
-        set_sp(1, S.pk.jumpship, { -7.0, 4.4,  -4.5 }, { 0, -1, 0 }, { 0.35, 2.10, 2.60 }, 8.5, 0.82)
-        set_sp(2, S.pk.jumpship, {  7.0, 4.4,  -4.5 }, { 0, -1, 0 }, { 2.50, 1.35, 0.38 }, 8.5, 0.82)
-        set_sp(3, S.pk.jumpship, {  0.0, 5.2,  11.2 }, { 0, -1, 0 }, { 2.10, 1.35, 0.45 }, 9.0, 0.78)
+        set_pt(1, S.pk.jumpship, {  0.0, 2.55,  -4.5 }, { 3.10, 2.15, 0.62 }, 11.5) -- Golden Brass Orrery sun glow
+        set_pt(2, S.pk.jumpship, {  0.0, 4.60, -12.6 }, { 0.36, 1.95, 2.75 }, 9.5)  -- COREUNIT crest & Iris Airlock wash
+        set_pt(3, S.pk.jumpship, {  0.0, 2.60,  10.8 }, { 0.35, 1.25, 1.75 }, 8.5)  -- Parked Orbital Shuttle rim glow
+        set_sp(1, S.pk.jumpship, { -7.2, 4.60,  -4.5 }, { 0, -1, 0 }, { 0.42, 2.35, 2.85 }, 8.5, 0.82) -- Jump Nav console cone
+        set_sp(2, S.pk.jumpship, {  7.2, 4.60,  -4.5 }, { 0, -1, 0 }, { 2.80, 1.55, 0.42 }, 8.5, 0.82) -- K-F Reactor console cone
+        set_sp(3, S.pk.jumpship, {  0.0, 5.60,  11.8 }, { 0, -1, 0 }, { 2.55, 1.65, 0.65 }, 9.5, 0.78) -- Aft Shuttle Landing Pad cone
     elseif stage == "dropship_walk" or stage == "dropship_fly" then
         eng.render.set_retro({
             preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
-            ssao = 0.86, volumetric_fog = 0.38, fog_sun_scatter = 0.0,
-            fog_density = 0.022, fog_color = { 0.014, 0.013, 0.020 }, fog_height = 9.0, bloom = rm and 0.28 or 0.56,
+            ssao = 0.88, volumetric_fog = 0.42, fog_sun_scatter = 0.0,
+            fog_density = 0.020, fog_color = { 0.014, 0.012, 0.018 }, fog_height = 9.5, bloom = rm and 0.28 or 0.58,
         })
-        set_pt(1, S.pk.dropship, {  0.0,  4.5,  9.5 }, { 1.8, 0.38, 0.16 }, 8.5)
-        set_pt(2, S.pk.dropship, {  0.0,  2.8, -9.5 }, { 0.28, 1.25, 1.65 }, 6.5)
-        set_sp(1, S.pk.dropship, { -6.5, 10.6,  0.5 }, { 0, -1, 0 }, { 3.2, 2.25, 1.25 }, 13.5, 0.82)
-        set_sp(2, S.pk.dropship, {  6.5, 10.6,  1.0 }, { 0, -1, 0 }, { 3.0, 2.05, 1.15 }, 13.5, 0.82)
-        set_sp(3, S.pk.dropship, {  0.0, 10.6, -4.0 }, { 0, -1, 0 }, { 1.2, 1.45, 1.85 }, 11.5, 0.85)
+        set_pt(1, S.pk.dropship, {  0.0, 9.6,   1.5 }, { 2.65, 0.45, 0.16 }, 13.5) -- Crimson overhead gantry drop strobes
+        set_pt(2, S.pk.dropship, {  0.0, 2.3,  -9.8 }, { 0.36, 1.85, 2.30 },  7.8) -- Re-Entry Bridge cyan CRT glow
+        set_pt(3, S.pk.dropship, {  0.0, 2.6,  10.8 }, { 2.15, 0.48, 0.18 },  8.5) -- Aft blast-ramp crimson warning glow
+        set_sp(1, S.pk.dropship, { -6.3, 7.2,  -4.0 }, { 0, -1, 0 }, { 4.2, 2.45, 0.95 }, 11.5, 0.84) -- XRAY bay spotlight
+        set_sp(2, S.pk.dropship, { -6.3, 7.2,   1.8 }, { 0, -1, 0 }, { 4.2, 2.45, 0.95 }, 11.5, 0.84) -- C6P bay spotlight
+        set_sp(3, S.pk.dropship, { -6.3, 7.2,   7.6 }, { 0, -1, 0 }, { 4.0, 2.35, 0.90 }, 11.5, 0.84) -- DRDOOM bay spotlight
+        set_sp(4, S.pk.dropship, {  6.3, 7.2,  -1.5 }, { 0, -1, 0 }, { 4.2, 2.45, 0.95 }, 11.5, 0.84) -- BLOODMAKER bay spotlight
+        set_sp(5, S.pk.dropship, {  6.3, 7.2,   4.7 }, { 0, -1, 0 }, { 4.2, 2.45, 0.95 }, 11.5, 0.84) -- FOENX bay spotlight
     elseif stage == "shuttle_walk" or stage == "shuttle_fly" then
         eng.render.set_retro({
             preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
-            ssao = 0.78, volumetric_fog = 0.25, fog_sun_scatter = 0.0,
-            fog_density = 0.008, fog_color = { 0.012, 0.016, 0.028 }, fog_height = 4.0, bloom = rm and 0.26 or 0.52,
+            ssao = 0.82, volumetric_fog = 0.28, fog_sun_scatter = 0.0,
+            fog_density = 0.008, fog_color = { 0.010, 0.014, 0.024 }, fog_height = 4.0, bloom = rm and 0.26 or 0.54,
         })
-        set_pt(1, S.pk.shuttle, { 0.0, 1.9, -3.1 }, { 0.35, 1.45, 1.85 }, 5.5)
-        set_sp(1, S.pk.shuttle, { 0.0, 3.1,  2.8 }, { 0, -1, 0 }, { 2.2, 1.35, 0.55 }, 5.5, 0.78)
+        set_pt(1, S.pk.shuttle, { -0.85, 1.55, -3.75 }, { 0.32, 1.85, 2.35 }, 5.6) -- Port cyan nav radar console glow
+        set_pt(2, S.pk.shuttle, {  0.90, 1.55, -3.75 }, { 2.05, 1.10, 0.28 }, 5.2) -- Starboard amber thruster gauge glow
+        set_sp(1, S.pk.shuttle, {  0.00, 3.15,  2.85 }, { 0, -1, 0 }, { 2.30, 1.35, 0.48 }, 5.8, 0.78) -- Aft airlock hatch spotlight
     else
         local pl = S.solar and S.solar.planets[S.selected_planet]
         local b = pl and pl.biome
@@ -2534,10 +2652,50 @@ function init()
                 foenx      = { a = eng.asset.load_mesh("assets/meshes/npc_foenx.obj"),      m = eng.asset.load_mesh("assets/meshes/npc_foenx_m.obj"),      g = eng.asset.load_mesh("assets/meshes/npc_foenx_g.obj") },
             },
         },
-        cp_lever          = eng.asset.load_mesh("assets/meshes/cockpit_throttle_lever.obj"),
-        shuttle           = eng.asset.load_mesh("assets/meshes/shuttle_sleek.obj"),
-        dropship          = eng.asset.load_mesh("assets/meshes/dropship_union.obj"),
-        orrery            = eng.asset.load_mesh("assets/meshes/orrery_rings.obj"),
+        cp_lever           = eng.asset.load_mesh("assets/meshes/cockpit_throttle_lever.obj"),
+        shuttle            = eng.asset.load_mesh("assets/meshes/shuttle_sleek.obj"),
+        shuttle_m          = eng.asset.load_mesh("assets/meshes/shuttle_sleek_m.obj"),
+        shuttle_g          = eng.asset.load_mesh("assets/meshes/shuttle_sleek_g.obj"),
+        shuttle_thruster_g = eng.asset.load_mesh("assets/meshes/shuttle_thruster_g.obj"),
+        shuttle_ribs       = eng.asset.load_mesh("assets/meshes/shuttle_ribs.obj"),
+        shuttle_ribs_m     = eng.asset.load_mesh("assets/meshes/shuttle_ribs_m.obj"),
+        shuttle_win_frame  = eng.asset.load_mesh("assets/meshes/shuttle_win_frame.obj"),
+        shuttle_helm       = eng.asset.load_mesh("assets/meshes/shuttle_helm.obj"),
+        shuttle_helm_m     = eng.asset.load_mesh("assets/meshes/shuttle_helm_m.obj"),
+        shuttle_helm_g     = eng.asset.load_mesh("assets/meshes/shuttle_helm_g.obj"),
+        shuttle_props      = eng.asset.load_mesh("assets/meshes/shuttle_props.obj"),
+        shuttle_props_m    = eng.asset.load_mesh("assets/meshes/shuttle_props_m.obj"),
+        jumpship_ext       = eng.asset.load_mesh("assets/meshes/jumpship_ext.obj"),
+        jumpship_ext_m     = eng.asset.load_mesh("assets/meshes/jumpship_ext_m.obj"),
+        jumpship_ext_g     = eng.asset.load_mesh("assets/meshes/jumpship_ext_g.obj"),
+        orb_station        = eng.asset.load_mesh("assets/meshes/orb_station.obj"),
+        orb_station_m      = eng.asset.load_mesh("assets/meshes/orb_station_m.obj"),
+        orb_station_g      = eng.asset.load_mesh("assets/meshes/orb_station_g.obj"),
+        orb_debris         = eng.asset.load_mesh("assets/meshes/orb_debris.obj"),
+        js_rib             = eng.asset.load_mesh("assets/meshes/js_rib_arch.obj"),
+        js_rib_m           = eng.asset.load_mesh("assets/meshes/js_rib_arch_m.obj"),
+        js_orrery_base     = eng.asset.load_mesh("assets/meshes/js_orrery_base.obj"),
+        js_orrery_base_m   = eng.asset.load_mesh("assets/meshes/js_orrery_base_m.obj"),
+        js_orrery_base_g   = eng.asset.load_mesh("assets/meshes/js_orrery_base_g.obj"),
+        js_console         = eng.asset.load_mesh("assets/meshes/js_console.obj"),
+        js_console_m       = eng.asset.load_mesh("assets/meshes/js_console_m.obj"),
+        js_console_g       = eng.asset.load_mesh("assets/meshes/js_console_g.obj"),
+        js_pad             = eng.asset.load_mesh("assets/meshes/js_pad.obj"),
+        js_pad_g           = eng.asset.load_mesh("assets/meshes/js_pad_g.obj"),
+        dropship           = eng.asset.load_mesh("assets/meshes/dropship_union.obj"),
+        dropship_m         = eng.asset.load_mesh("assets/meshes/dropship_union_m.obj"),
+        dropship_g         = eng.asset.load_mesh("assets/meshes/dropship_union_g.obj"),
+        ds_rib             = eng.asset.load_mesh("assets/meshes/ds_rib_arch.obj"),
+        ds_rib_m           = eng.asset.load_mesh("assets/meshes/ds_rib_arch_m.obj"),
+        ds_rib_g           = eng.asset.load_mesh("assets/meshes/ds_rib_arch_g.obj"),
+        ds_mech_bay        = eng.asset.load_mesh("assets/meshes/ds_mech_bay.obj"),
+        ds_mech_bay_m      = eng.asset.load_mesh("assets/meshes/ds_mech_bay_m.obj"),
+        ds_mech_bay_g      = eng.asset.load_mesh("assets/meshes/ds_mech_bay_g.obj"),
+        ds_helm            = eng.asset.load_mesh("assets/meshes/ds_helm.obj"),
+        ds_helm_m          = eng.asset.load_mesh("assets/meshes/ds_helm_m.obj"),
+        ds_helm_g          = eng.asset.load_mesh("assets/meshes/ds_helm_g.obj"),
+        ds_win_frame       = eng.asset.load_mesh("assets/meshes/ds_win_frame.obj"),
+        orrery             = eng.asset.load_mesh("assets/meshes/orrery_rings.obj"),
     }
     S.texs = {
         rivets = eng.procgen.texture("metal_rivets", 101, 64),
@@ -2578,6 +2736,8 @@ function init()
         npc_atlas_n    = eng.asset.load_texture("assets/textures/npc_atlas_n.png", false),
         cockpit_trim   = eng.asset.load_texture("assets/textures/cockpit_trim.png", false),
         cockpit_trim_n = eng.asset.load_texture("assets/textures/cockpit_trim_n.png", false),
+        ship_trim      = eng.asset.load_texture("assets/textures/ship_trim.png", false),
+        ship_trim_n    = eng.asset.load_texture("assets/textures/ship_trim_n.png", false),
         neon_jens      = eng.asset.load_texture("assets/textures/neon_jens.png", false),
         neon_nonukes   = eng.asset.load_texture("assets/textures/neon_nonukes.png", false),
         plates = {
@@ -2588,7 +2748,7 @@ function init()
             FOENX      = eng.asset.load_texture("assets/textures/callsign_foenx.png", true),
         },
         sign_jens     = eng.asset.load_texture("assets/textures/sign_jens.png", true),
-        sign_coreunit = eng.asset.load_texture("assets/textures/sign_coreunit.png", true),
+        sign_coreunit = eng.asset.load_texture("assets/textures/sign_coreunit.png", false),
         sp_nuke       = eng.asset.load_texture("assets/textures/sprite_nuke.png", true),
         sp_target     = eng.asset.load_texture("assets/textures/sprite_target.png", true),
         sp_vip        = eng.asset.load_texture("assets/textures/sprite_vip.png", true),
@@ -3142,6 +3302,8 @@ function update(dt)
         S.shuttle.yaw_deg = to_js and (turn * -18.0) or (180.0 + turn * -18.0)
         S.shuttle:set_helm_input(fwd, turn * 0.25)
         S.shuttle:step(dt)
+        if S.sh_yoke then eng.scene.set_rot_deg(S.sh_yoke, -fwd * 10.0, 0.0, turn * -28.0) end
+        if S.sh_lever then eng.scene.set_rot_deg(S.sh_lever, -fwd * 24.0, 0.0, 0.0) end
         S.prompt = "[W/Space] Thrust [A/D] Dodge Debris [E] Auto-Dock (" .. tostring(math.floor(math.abs(S.shuttle.pos_z - (to_js and -22.0 or 78.0)))) .. "m)"
         S.act_pri = "AUTO-DOCK"
         local arrived = (to_js and S.shuttle.pos_z <= -18.0) or ((not to_js) and S.shuttle.pos_z >= 74.0) or (S.stage_t >= S.transit_dur)
@@ -3222,13 +3384,21 @@ function update(dt)
         local descending = not S.dropship_landed
         local target_y = descending and 0.0 or 32.0
         local cur_x, cur_y, cur_z = eng.scene.get_pos(S.dropship.entity)
-        local step_y = (descending and -2.4 or 2.8) * (eng.input.down("jump") and 1.8 or 1.0) * dt
+        local burn = eng.input.down("jump")
+        local step_y = (descending and -2.4 or 2.8) * (burn and 1.8 or 1.0) * dt
         local ny = descending and math.max(target_y, cur_y + step_y) or math.min(target_y, cur_y + step_y)
         eng.scene.set_pos(S.dropship.entity, cur_x, ny, cur_z)
         eng.portal.sync_kinematics(dt)
+        if S.ds_lever then eng.scene.set_rot_deg(S.ds_lever, (descending and 1 or -1) * (burn and 30.0 or 16.0), 0.0, 0.0) end
+        if S.stage_pts and S.stage_pts[1] and not (S.settings and S.settings.reduced_motion) then
+            local p = 0.65 + 0.55 * math.sin((S.t or 0.0) * 7.5)
+            eng.render.set_light(S.stage_pts[1], { color = { 2.8 * p, 0.45 * p, 0.14 * p } })
+        end
         if descending and ny > 2.0 then
-            eng.particles.set_pos(S.fx_entry, cur_x, ny + 4.0, cur_z - 10.0, S.pk.planet)
-            eng.particles.burst(S.fx_entry, 6)
+            for _, fxo in ipairs({ -2.2, 0.0, 2.2 }) do
+                eng.particles.set_pos(S.fx_entry, cur_x + fxo, ny + 9.0, cur_z - 9.4, S.pk.planet)
+                eng.particles.burst(S.fx_entry, 4)
+            end
         end
         S.prompt = (descending and "ATMOSPHERIC DROP: " or "ORBITAL ASCENT: ") .. tostring(math.floor(ny * 10)) .. "m | [Space] Burn [E] Touchdown/Dock"
         S.act_pri = descending and "TOUCHDOWN" or "DOCK JUMPSHIP"

@@ -787,6 +787,60 @@ def paint_cockpit_trim_sheet(path: Path):
     write_normal_from_height(path.with_name(path.stem + "_n.png"), w, h, hm, strength=2.6)
 
 
+def paint_ship_trim_sheet(path: Path):
+    """256x256 Heavy Metal spacecraft hull trim (steel-blue armor, chrome/brass, rust dropship armor, hazard stripes) + normal map."""
+    w, h = 256, 256
+    buf = bytearray(w * h * 4)
+    hm = [0.5] * (w * h)
+    for y_gl in range(h):
+        band = y_gl // 64
+        ly = y_gl % 64
+        for x in range(w):
+            n = ((x * 17 + y_gl * 29) % 15) - 7
+            hv = 0.50 + n * 0.008
+            if band == 0:
+                # Band 0: Riveted dark steel-blue Heavy Metal hull plating + panel seams & battle scorches
+                seam = (x % 64 < 3) or (ly < 3) or (ly > 60)
+                riv = (x % 16 == 8) and (ly in (10, 52))
+                scorch = ((x * 7 + ly * 13) % 97) < 4
+                hv = 0.16 if seam else (0.94 if riv else (0.42 if scorch else 0.56 + n * 0.008))
+                base = (44, 58, 76) if not seam else (24, 30, 40)
+                if riv:
+                    base = (138, 152, 168)
+                elif scorch:
+                    base = (52, 42, 38)
+                c = (clamp_u8(base[0] + n), clamp_u8(base[1] + n), clamp_u8(base[2] + n), 255)
+            elif band == 1:
+                # Band 1: Brushed heavy ship steel / brass conduits & radiator louvers
+                louver = (ly % 8 < 2) and (x % 32 > 4)
+                riv = (x % 32 == 2) and (ly % 16 == 8)
+                hv = 0.24 if louver else (0.92 if riv else 0.58 + 0.06 * math.sin(ly * 0.4))
+                v = 116 if louver else (218 if riv else 168)
+                c = (clamp_u8(v + 8 + n // 2), clamp_u8(v + 4 + n // 2), clamp_u8(v - 6 + n // 2), 255)
+            elif band == 2:
+                # Band 2: Weathered rust-orange Union Dropship heavy armor plates + rivets & blast burns
+                seam = (x % 48 < 3) or (ly < 3) or (ly > 60)
+                riv = (x % 16 == 8) and (ly in (10, 52))
+                chip = ((x * 13 + ly * 5) % 83) < 5
+                hv = 0.16 if seam else (0.92 if riv else (0.36 if chip else 0.54 + n * 0.01))
+                base = (146, 70, 38) if not seam else (56, 30, 22)
+                if riv:
+                    base = (188, 156, 114)
+                elif chip:
+                    base = (76, 68, 66)
+                c = (clamp_u8(base[0] + n), clamp_u8(base[1] + n // 2), clamp_u8(base[2] + n // 2), 255)
+            else:
+                # Band 3: Bold yellow-black Heavy Metal hangar/docking hazard chevrons
+                hz = ((x + ly) // 12) % 2 == 0
+                hv = 0.64 if hz else 0.40
+                c = (242, 188, 26, 255) if hz else (22, 24, 28, 255)
+            i = (y_gl * w + x) * 4
+            buf[i : i + 4] = bytes(c)
+            hm[y_gl * w + x] = hv
+    write_png_topdown(path, w, h, buf)
+    write_normal_from_height(path.with_name(path.stem + "_n.png"), w, h, hm, strength=2.8)
+
+
 def paint_neon_sign(path: Path, text: str, subtext: str, tube_rgb, sub_rgb=None, frame_rgb=None, bg_rgb=(12, 10, 14)):
     w, h = 256, 96
     sub_rgb = sub_rgb or tube_rgb
@@ -1496,24 +1550,342 @@ def build_rusty_reactor_bar_and_ship_meshes():
         fan.add_slab(rot_xyz((1.05, 0.0, 0.0), 0, ang, 0), (0.88, 0.03, 0.20), band=1, rot=(14, ang, 0))
     fan.save(MESH_DIR / "ceiling_fan.obj")
 
-    shuttle = ObjBuilder()
-    shuttle.add_slab((0.0, 0.2, 0.0), (2.25, 1.25, 4.45), band=2, top_scale=(0.65, 0.75), bevel=0.35)
+
+def build_heavy_metal_spacecraft_meshes():
+    """Heavy Metal hard-surface multi-material exteriors & walkable interiors for Orbital Shuttle, Jumpship, Dropship & Orbital Space."""
+    # ------------------------------------------------------------------
+    # 1. COREUNIT ORBITAL SHUTTLE ("IRON DART") EXTERIOR (forward -Z, stern +Z)
+    # ------------------------------------------------------------------
+    sh, sh_m, sh_g, sh_t = ObjBuilder(), ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # Chiseled armored fuselage & aggressive sloped wedge nose prow
+    sh.add_slab((0.0, 0.20, 0.35), (2.10, 1.05, 3.35), band=0, top_scale=(0.72, 0.86), bot_scale=(0.88, 0.94), bevel=0.22)
+    sh.add_slab((0.0, -0.06, -3.75), (1.58, 0.62, 1.45), band=0, top_scale=(0.48, 0.56), bot_scale=(0.74, 0.86), top_shift=(0.0, 0.35), bevel=0.14)
+    sh.add_slab((0.0, 1.32, -0.45), (1.28, 0.38, 1.85), band=0, top_scale=(0.74, 0.78), bevel=0.12)  # Dorsal armored spine
     for sx in (-1.0, 1.0):
-        shuttle.add_slab((sx * 2.95, -0.10, 0.75), (1.65, 0.14, 1.85), band=1, rot=(0, 0, sx * -12), top_scale=(0.55, 0.65))
-        shuttle.add_faceted_cyl((sx * 1.45, 0.15, 4.15), 0.58, 0.42, 0.95, sides=8, band=0, rot=(90, 0, 0))
-    shuttle.save(MESH_DIR / "shuttle_sleek.obj")
+        # Angled Heavy Metal stubby delta wings + hazard yellow-black leading-edge strip + upturned wingtip fins!
+        sh.add_slab((sx * 3.05, -0.18, 0.95), (1.55, 0.16, 1.65), band=0, rot=(0, sx * 14, sx * -10), top_scale=(0.68, 0.74), bevel=0.06)
+        sh.add_slab((sx * 3.05, -0.14, -0.58), (1.42, 0.12, 0.24), band=3, rot=(0, sx * 16, sx * -10), bevel=0.03)  # Hazard edge
+        sh.add_slab((sx * 4.55, 0.24, 1.45), (0.14, 0.78, 1.10), band=0, rot=(14, 0, sx * -14), top_scale=(0.8, 0.65), bevel=0.04)  # Wingtip
+        sh.add_slab((sx * 1.42, 1.72, 1.95), (0.14, 0.92, 1.15), band=0, rot=(20, 0, sx * -12), top_scale=(0.7, 0.55), bevel=0.04)  # Twin dorsal fins
+        sh.add_slab((sx * 2.02, 0.22, 2.45), (0.58, 0.58, 1.25), band=0, bevel=0.10)  # Armored engine nacelles
+        # Heavy underside landing skids + angled hydraulic struts + stern thruster bells
+        sh_m.add_slab((sx * 1.62, -1.28, 0.15), (0.24, 0.12, 2.75), band=1, bevel=0.04)
+        sh_m.add_strut((sx * 1.45, -0.55, -1.25), (sx * 1.62, -1.22, -1.45), w=0.12, h=0.12, band=1)
+        sh_m.add_strut((sx * 1.45, -0.55,  1.55), (sx * 1.62, -1.22,  1.65), w=0.12, h=0.12, band=1)
+        sh_m.add_strut((sx * 0.58, 0.95, -2.55), (sx * 0.42, 1.34, -1.55), w=0.08, h=0.08, band=1)  # Canopy roll-cage struts
+        # Twin quad thruster bells (upper + lower per side)
+        for ty in (0.36, -0.22):
+            sh_m.add_faceted_cyl((sx * 1.18, ty, 3.65), 0.44, 0.34, 0.95, sides=8, band=1, rot=(90, 0, 0))
+            sh_t.add_faceted_cyl((sx * 1.18, ty, 4.48), 0.30, 0.18, 0.45, sides=8, band=1, rot=(90, 0, 0))
+        sh_g.add_slab((sx * 4.62, 0.72, 1.55), (0.06, 0.14, 0.28), band=1)  # Wingtip amber nav strobes
+    # Glowing 4-pane faceted amber cockpit canopy core + horizontal crossbar
+    sh_g.add_slab((0.0, 0.88, -2.25), (0.98, 0.40, 0.92), band=1, top_scale=(0.68, 0.72), rot=(18, 0, 0), bevel=0.06)
+    sh_m.add_strut((-0.92, 0.96, -2.35), (0.92, 0.96, -2.35), w=0.07, h=0.07, band=1)
+    sh_m.add_strut((0.0, 0.56, -2.95), (0.0, 1.28, -1.65), w=0.07, h=0.07, band=1)
+    sh.save(MESH_DIR / "shuttle_sleek.obj")
+    sh_m.save(MESH_DIR / "shuttle_sleek_m.obj")
+    sh_g.save(MESH_DIR / "shuttle_sleek_g.obj")
+    sh_t.save(MESH_DIR / "shuttle_thruster_g.obj")
 
-    dropship = ObjBuilder()
-    dropship.add_lathe((0.0, 0.0, 0.0), [(0.0, 0.2), (6.8, 0.6), (8.6, 4.2), (8.2, 8.8), (5.4, 12.2), (2.2, 13.6), (0.0, 13.8)], slices=12, band=2)
+    # ------------------------------------------------------------------
+    # 2. COREUNIT JUMPSHIP EXTERIOR (spawned at (0,3,-48) facing +Z toward shuttle!)
+    # ------------------------------------------------------------------
+    js, js_m, js_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # Forward hollow armored hangar prow housing (z = +5..+22.5, mouth at z = +22.5 -> world z = -25.5!)
+    js.add_slab((0.0,  5.2, 13.5), (8.8, 1.5, 9.0), band=0, top_scale=(0.82, 0.96), bevel=0.4)  # Upper hangar roof
+    js.add_slab((0.0, -5.2, 13.5), (8.8, 1.5, 9.0), band=0, bot_scale=(0.82, 0.96), bevel=0.4)  # Lower hangar deck
+    for sx in (-1.0, 1.0):
+        js.add_slab((sx * 7.6, 0.0, 13.5), (1.6, 5.2, 9.0), band=0, bevel=0.4)  # Port & Starboard hangar walls
+        js.add_slab((sx * 6.8, 0.0, 22.3), (0.65, 4.8, 0.55), band=3)  # Vertical yellow-black hazard mouth trim!
+    js.add_slab((0.0,  4.4, 22.3), (7.4, 0.65, 0.55), band=3)  # Top hazard lip
+    js.add_slab((0.0, -4.4, 22.3), (7.4, 0.65, 0.55), band=3)  # Bottom hazard lip
+    # Ribbed midship battleship carrier spine (z = -24..+6) + 6 external armor bulkhead ribs
+    js.add_slab((0.0, 0.0, -9.0), (7.2, 5.8, 15.5), band=0, top_scale=(0.88, 0.96), bot_scale=(0.88, 0.96), bevel=0.5)
+    for rz in (-20.0, -14.5, -9.0, -3.5, 2.0, 7.5):
+        js.add_slab((0.0, 0.0, rz), (8.4, 6.8, 1.15), band=0, bevel=0.3)
+    # Towering dorsal armored bridge superstructure + stern engineering block
+    js.add_slab((0.0, 9.2, -16.0), (4.6, 3.6, 5.8), band=0, top_scale=(0.74, 0.78), bevel=0.35)
+    js_m.add_strut((0.0, 12.6, -17.0), (0.0, 18.5, -17.0), w=0.35, h=0.35, band=1)  # Comm mast
+    js_m.add_strut((-2.2, 15.2, -17.0), (2.2, 15.2, -17.0), w=0.22, h=0.22, band=1)
+    # Colossal Octagonal Kearny-Fuchida Hyper-Drive Ring encircling midship (z = -7.0, R = 16.2m!)
+    kf_out = [(math.cos(a * math.pi / 4.0 + math.pi / 8.0) * 16.8, math.sin(a * math.pi / 4.0 + math.pi / 8.0) * 16.8, -7.0) for a in range(9)]
+    kf_in  = [(math.cos(a * math.pi / 4.0 + math.pi / 8.0) * 15.1, math.sin(a * math.pi / 4.0 + math.pi / 8.0) * 15.1, -7.0) for a in range(9)]
+    js_m.add_tube(kf_out, 1.45, sides=6, band=1, cap=False)
+    js_g.add_tube(kf_in,  0.95, sides=6, band=1, cap=False)  # Blazing electric-cyan K-F ring!
     for k in range(4):
-        ang = 45.0 + k * 90.0
-        dropship.add_slab(rot_xyz((7.6, 1.6, 0.0), 0, ang, 0), (1.4, 2.2, 1.2), band=0, rot=(0, ang, -18), bevel=0.22)
-    dropship.save(MESH_DIR / "dropship_union.obj")
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        js_m.add_strut((math.cos(ang) * 6.5, math.sin(ang) * 6.5, -7.0),
+                       (math.cos(ang) * 16.2, math.sin(ang) * 16.2, -7.0), w=1.0, h=1.0, band=1)
+    # Glowing electric-cyan Hangar Bay Interior Backwall & Guide Strips facing incoming shuttle!
+    js_g.add_slab((0.0, 0.0, 14.5), (6.0, 3.6, 0.4), band=1)  # Deep glowing cyan hangar core
+    for sx in (-5.6, 5.6):
+        js_g.add_slab((sx, -3.5, 18.5), (0.35, 0.25, 3.6), band=1)
+        js_g.add_slab((sx,  3.5, 18.5), (0.35, 0.25, 3.6), band=1)
+    js_g.add_slab((0.0, 10.6, -10.2), (3.4, 0.65, 0.35), band=1)  # Bridge command viewport slit
+    for sx in (-3.2, 3.2):
+        for sy in (-2.4, 2.4):
+            js_m.add_faceted_cyl((sx, sy, -25.0), 1.9, 1.5, 2.4, sides=8, band=1, rot=(-90, 0, 0))
+            js_g.add_faceted_cyl((sx, sy, -26.8), 1.3, 0.9, 0.8, sides=8, band=1, rot=(-90, 0, 0))
+    js.save(MESH_DIR / "jumpship_ext.obj")
+    js_m.save(MESH_DIR / "jumpship_ext_m.obj")
+    js_g.save(MESH_DIR / "jumpship_ext_g.obj")
 
-    orrery = ObjBuilder()
-    orrery.add_tube([(math.cos(a * math.pi / 12) * 3.2, math.sin(a * math.pi / 12) * 0.9, math.sin(a * math.pi / 12) * 3.0) for a in range(25)], 0.07, sides=6, band=1, cap=False)
-    orrery.add_tube([(math.cos(a * math.pi / 12) * 2.2, -math.sin(a * math.pi / 12) * 0.8, math.sin(a * math.pi / 12) * 2.2) for a in range(25)], 0.06, sides=6, band=1, cap=False)
-    orrery.save(MESH_DIR / "orrery_rings.obj")
+    # ------------------------------------------------------------------
+    # 3. SPACE STATION EXTERIOR & JAGGED ORBITAL DEBRIS (S.pk.orbital)
+    # ------------------------------------------------------------------
+    st, st_m, st_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    st.add_faceted_cyl((0.0, -5.5, 0.0), 13.5, 12.2, 11.0, sides=8, band=0)  # Heavy octagonal station drum
+    st.add_slab((0.0, 0.0, -10.2), (6.2, 4.4, 4.5), band=0, bevel=0.35)  # Forward docking bay collar
+    st.add_slab((0.0, 0.0, -14.6), (5.2, 3.6, 0.4), band=3)  # Hazard docking ring
+    for sx in (-1.0, 1.0):
+        st_m.add_slab((sx * 16.8, 0.5, 0.0), (4.6, 0.55, 6.2), band=1, bevel=0.1)  # Industrial radiator wings
+        st_m.add_strut((sx * 11.5, 0.5, 0.0), (sx * 15.5, 0.5, 0.0), w=0.8, h=0.8, band=1)
+        st_g.add_slab((sx * 6.5, 1.2, -11.5), (1.8, 0.6, 0.3), band=1)  # Glowing station bar windows
+    st_m.add_strut((0.0, 5.4, 0.0), (0.0, 12.8, 0.0), w=0.55, h=0.55, band=1)  # Comms spire
+    st_g.add_slab((0.0, 12.8, 0.0), (0.8, 0.8, 0.8), band=1)  # Spire beacon
+    st_g.add_slab((0.0, 0.0, -14.3), (3.6, 2.2, 0.35), band=1)  # Glowing docking bay interior
+    st.save(MESH_DIR / "orb_station.obj")
+    st_m.save(MESH_DIR / "orb_station_m.obj")
+    st_g.save(MESH_DIR / "orb_station_g.obj")
+
+    deb = ObjBuilder()
+    deb.add_slab((0.0, 0.0, 0.0), (0.95, 0.62, 0.78), band=0, top_scale=(0.62, 0.74), bot_scale=(0.82, 0.55), rot=(18, 26, -14), bevel=0.14)
+    deb.add_strut((-1.25, -0.35, 0.15), (1.35, 0.45, -0.25), w=0.18, h=0.22, band=1)
+    deb.add_slab((0.45, 0.52, -0.35), (0.48, 0.36, 0.42), band=2, rot=(-22, 15, 30), bevel=0.08)
+    deb.save(MESH_DIR / "orb_debris.obj")
+
+    # ------------------------------------------------------------------
+    # 4. UNION-PARODY SPHEROID DROPSHIP ("IRON EGG") EXTERIOR (origin at y = 0 ground plane!)
+    # ------------------------------------------------------------------
+    ds, ds_m, ds_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # Hard-surface 12-sided beveled Heavy Metal fortress dome (Band 2 rust-orange armor skirt + Band 0 gunmetal dome!)
+    ds.add_faceted_cyl((0.0, 2.4, 0.0), 6.2, 8.8, 3.0, sides=12, band=2)  # Lower rust-orange sloped armor skirt
+    ds.add_faceted_cyl((0.0, 5.4, 0.0), 8.8, 7.6, 3.4, sides=12, band=0)  # Midship gunmetal battle belt
+    ds.add_faceted_cyl((0.0, 8.8, 0.0), 7.6, 4.4, 2.6, sides=12, band=0)  # Upper sloped armored cap
+    ds.add_faceted_cyl((0.0, 11.4, 0.0), 3.6, 2.8, 1.8, sides=12, band=0)  # Dorsal armored bridge cupola
+    for k in range(12):
+        ang = k * (math.pi / 6.0)
+        ds.add_slab((math.cos(ang) * 8.4, 5.4, math.sin(ang) * 8.4), (0.35, 2.2, 0.72), band=0, rot=(0, -math.degrees(ang), 0), bevel=0.06)
+    ds.add_slab((0.0, 3.4, -7.8), (3.2, 2.2, 1.2), band=3, bevel=0.14)  # Ventral mech bay hazard collar
+    # 4 massive articulated hydraulic landing strut legs with clawed feet planted on y = 0.0!
+    for k in range(4):
+        ang = math.radians(45.0 + k * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        ds_m.add_strut((ca * 6.4, 3.8, sa * 6.4), (ca * 8.8, 1.5, sa * 8.8), w=0.85, h=0.85, band=1)  # Upper hydraulic thigh
+        ds_m.add_strut((ca * 8.8, 1.5, sa * 8.8), (ca * 9.5, 0.25, sa * 9.5), w=0.68, h=0.68, band=1)  # Lower leg piston
+        ds_m.add_faceted_cyl((ca * 8.8, 1.15, sa * 8.8), 0.72, 0.72, 0.75, sides=6, band=1)  # Knee drum
+        ds_m.add_slab((ca * 9.6, 0.22, sa * 9.6), (1.35, 0.24, 1.35), band=1, rot=(0, -math.degrees(ang), 0), bevel=0.08)  # Blast foot
+        # 4 ventral fusion thruster bells + glowing plasma cores underneath!
+        ds_m.add_faceted_cyl((ca * 3.8, 1.55, sa * 3.8), 1.45, 1.10, 1.15, sides=8, band=1)
+        ds_g.add_faceted_cyl((ca * 3.8, 1.32, sa * 3.8), 1.05, 0.78, 0.45, sides=8, band=1)
+        # Upper shoulder point-defense turrets
+        ds_m.add_slab((ca * 5.8, 10.1, sa * 5.8), (0.65, 0.48, 0.65), band=1, rot=(0, -math.degrees(ang), 0))
+        ds_m.add_strut((ca * 6.1, 10.2, sa * 6.1), (ca * 7.6, 10.4, sa * 7.6), w=0.14, h=0.14, band=1)
+    # Blazing orange bridge cupola wrap-around viewport slit + dorsal antenna spire!
+    ds_g.add_faceted_cyl((0.0, 12.05, 0.0), 3.35, 3.18, 0.45, sides=12, band=1)
+    ds_m.add_strut((0.0, 13.1, 0.0), (0.0, 16.4, 0.0), w=0.22, h=0.22, band=1)
+    ds.save(MESH_DIR / "dropship_union.obj")
+    ds_m.save(MESH_DIR / "dropship_union_m.obj")
+    ds_g.save(MESH_DIR / "dropship_union_g.obj")
+
+    # ------------------------------------------------------------------
+    # 5. ORBITAL SHUTTLE WALKABLE INTERIOR (7.5 x 3.6 x 10.5m, X -3.75..3.75, Y 0..3.6, Z -5.25..5.25)
+    # ------------------------------------------------------------------
+    srib, srib_m = ObjBuilder(), ObjBuilder()
+    # Full dark riveted ceiling hull deck (y = 3.55) so interior is sealed tight
+    srib.add_slab((0.0, 3.56, 0.0), (3.65, 0.12, 5.15), band=0)
+    # 4 heavy angled steel fuselage arch ribs (avoiding z = -1.2..+1.2 side windows!)
+    for rz in (-3.45, -1.65, 1.65, 3.55):
+        for sx in (-1.0, 1.0):
+            srib.add_slab((sx * 3.52, 1.25, rz), (0.20, 1.25, 0.22), band=0, bevel=0.03)
+            srib.add_strut((sx * 3.48, 2.45, rz), (sx * 2.55, 3.45, rz), w=0.24, h=0.24, band=0)
+        srib.add_slab((0.0, 3.42, rz), (2.60, 0.14, 0.22), band=0, bevel=0.03)
+    # Overhead brass hydraulic ceiling pipes & conduits
+    for sx in (-1.95, -1.60, 1.60, 1.95):
+        srib_m.add_strut((sx, 3.30, -4.60), (sx, 3.30, 4.65), w=0.06, h=0.06, band=1)
+    srib.save(MESH_DIR / "shuttle_ribs.obj")
+    srib_m.save(MESH_DIR / "shuttle_ribs_m.obj")
+
+    # Heavy beveled 3-pane armored windshield roll-cage (z = -4.76, cleanly 0.24m proud of portal at z = -5.0!) + side/aft frames
+    swf = ObjBuilder()
+    swf.add_slab((0.0, 3.24, -4.76), (2.64, 0.16, 0.16), band=0, bevel=0.03)  # Top windshield brow
+    swf.add_slab((0.0, 1.16, -4.76), (2.64, 0.14, 0.18), band=0, bevel=0.03)  # Bottom sill
+    for sx in (-1.0, 1.0):
+        swf.add_slab((sx * 2.48, 2.20, -4.76), (0.18, 1.14, 0.16), band=0, bevel=0.03)  # Outer pillars
+        # Iconic Heavy Metal angled diagonal mullions splitting windshield into 3 trapezoidal panes!
+        swf.add_strut((sx * 1.16, 1.18, -4.74), (sx * 0.84, 3.22, -4.74), w=0.18, h=0.18, band=0)
+        # Side viewport frames (x = +-3.46, y = 1.3..2.7, z = -1.2..+1.2)
+        swf.add_slab((sx * 3.44, 2.74, 0.0), (0.14, 0.10, 1.34), band=0)
+        swf.add_slab((sx * 3.44, 1.26, 0.0), (0.14, 0.10, 1.34), band=0)
+        swf.add_slab((sx * 3.44, 2.00, -1.24), (0.14, 0.78, 0.10), band=0)
+        swf.add_slab((sx * 3.44, 2.00,  1.24), (0.14, 0.78, 0.10), band=0)
+        # Aft boarding hatch frame pillars (z = +5.02, door width 1.8m, height 2.3m)
+        swf.add_slab((sx * 0.98, 1.18, 5.02), (0.14, 1.18, 0.16), band=0)
+    swf.add_slab((0.0, 2.40, 5.02), (1.14, 0.14, 0.16), band=3)  # Aft hazard door header!
+    swf.save(MESH_DIR / "shuttle_win_frame.obj")
+
+    # Sculpted Heavy Metal Shuttle Flight Deck Console (z = -4.25..-5.00, y = 0..1.14 strictly below windshield!)
+    shlm, shlm_m, shlm_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    shlm.add_slab((0.0, 0.44, -4.65), (2.28, 0.44, 0.46), band=0, bevel=0.05)  # Main console steel base
+    shlm.add_slab((0.0, 0.96, -4.56), (2.26, 0.16, 0.50), band=0, rot=(-16, 0, 0), bevel=0.04)  # Sloped upper instrument hood
+    for sx in (-1.0, 1.0):
+        shlm.add_slab((sx * 2.15, 0.64, -4.18), (0.42, 0.56, 0.52), band=0, rot=(0, sx * -24, 0), bevel=0.04)  # Wrap side wings
+    shlm.add_slab((0.0, 3.30, -4.62), (1.55, 0.12, 0.24), band=0, bevel=0.03)  # Overhead toggle-switch header
+    # Brass throttle quadrant housing + yoke column + overhead toggle switches
+    shlm_m.add_slab((0.92, 1.04, -4.18), (0.26, 0.10, 0.28), band=1, bevel=0.02)
+    shlm_m.add_faceted_cyl((0.0, 0.56, -4.08), 0.11, 0.10, 0.46, sides=8, band=1, rot=(-24, 0, 0))
+    for k in range(5):
+        shlm_m.add_faceted_cyl((-0.60 + k * 0.30, 3.16, -4.56), 0.02, 0.02, 0.12, sides=6, band=1)
+    # Calibrated CRTs & Gauges angled cleanly toward pilot camera (Band 2 radar CRT + analog dials!)
+    shlm_g.add_slab((-0.82, 1.12, -4.34), (0.44, 0.26, 0.03), band=2, rot=(-36, 12, 0))  # Port Cyan Radar CRT
+    shlm_g.add_slab(( 0.00, 1.12, -4.40), (0.30, 0.22, 0.03), band=2, rot=(-34,  0, 0))  # Center Attitude Indicator
+    shlm_g.add_slab(( 0.86, 1.12, -4.34), (0.44, 0.24, 0.03), band=2, rot=(-36, -12, 0))  # Starboard Thruster Gauges
+    shlm.save(MESH_DIR / "shuttle_helm.obj")
+    shlm_m.save(MESH_DIR / "shuttle_helm_m.obj")
+    shlm_g.save(MESH_DIR / "shuttle_helm_g.obj")
+
+    # Aft Shuttle Cabin Jump-Seats, Bolted Wall Lockers & Supply Crates (tucked at x = +-3.12, clear of center aisle!)
+    sp, sp_m = ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        # Bolted wall cabinet + 2 jump seats + bolted cargo crate
+        sp.add_slab((sx * 3.30, 2.15, -2.55), (0.34, 0.72, 0.78), band=0, bevel=0.03)
+        sp.add_slab((sx * 3.22, 0.56,  2.35), (0.42, 0.48, 0.74), band=0, bevel=0.04)  # Jump seat base
+        sp.add_slab((sx * 3.45, 1.18,  2.35), (0.14, 0.56, 0.72), band=2, bevel=0.03)  # Padded seat back
+        sp.add_slab((sx * 3.05, 0.42,  3.85), (0.56, 0.42, 0.56), band=3, bevel=0.04)  # Hazard-striped cargo crate!
+        sp_m.add_strut((sx * 3.20, 2.85, -3.20), (sx * 3.20, 2.85, 4.40), w=0.05, h=0.05, band=1)  # Overhead grab rail
+    sp.save(MESH_DIR / "shuttle_props.obj")
+    sp_m.save(MESH_DIR / "shuttle_props_m.obj")
+
+    # ------------------------------------------------------------------
+    # 6. COREUNIT JUMPSHIP SUBMARINE COMMAND BRIDGE & SHUTTLE BAY (26 x 6.8 x 30m)
+    # ------------------------------------------------------------------
+    jrib, jrib_m = ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        jrib.add_slab((sx * 12.55, 2.25, 0.0), (0.55, 2.25, 0.72), band=0, bevel=0.08)
+        jrib.add_strut((sx * 12.45, 4.35, 0.0), (sx * 9.20, 6.45, 0.0), w=0.62, h=0.68, band=0)
+        jrib_m.add_strut((sx * 10.60, 5.55, -2.8), (sx * 10.60, 5.55, 2.8), w=0.14, h=0.14, band=1)  # Longitudinal brass pipes
+    jrib.add_slab((0.0, 6.48, 0.0), (9.45, 0.34, 0.72), band=0, bevel=0.08)
+    jrib.save(MESH_DIR / "js_rib_arch.obj")
+    jrib_m.save(MESH_DIR / "js_rib_arch_m.obj")
+
+    # Octagonal Bolted Steel Solar System Orrery Holo-Table Pedestal (y = 0..0.95m, sits under golden sun & rings!)
+    ob, ob_m, ob_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    ob.add_faceted_cyl((0.0, 0.0, 0.0), 2.25, 2.05, 0.72, sides=8, band=0)  # Heavy bolted octagonal base
+    ob.add_faceted_cyl((0.0, 0.72, 0.0), 1.85, 1.65, 0.22, sides=8, band=0)  # Upper stepped rim
+    ob_m.add_faceted_cyl((0.0, 0.90, 0.0), 1.56, 1.48, 0.08, sides=8, band=1)  # Brass compass ring bezel
+    for k in range(8):
+        ang = k * math.pi / 4.0
+        ob_m.add_slab((math.cos(ang) * 2.16, 0.38, math.sin(ang) * 2.16), (0.14, 0.36, 0.22), band=1, rot=(0, -math.degrees(ang), 0))
+    ob_g.add_faceted_cyl((0.0, 0.95, 0.0), 1.28, 1.28, 0.05, sides=8, band=1)  # Blazing golden holo emitter disc!
+    ob.save(MESH_DIR / "js_orrery_base.obj")
+    ob_m.save(MESH_DIR / "js_orrery_base_m.obj")
+    ob_g.save(MESH_DIR / "js_orrery_base_g.obj")
+
+    # Upgraded 3-Ring Brass Solar System Orrery Gimbal (replaces thin 2-ring tube)
+    orr = ObjBuilder()
+    orr.add_tube([(math.cos(a * math.pi / 12) * 3.1,  math.sin(a * math.pi / 12) * 0.95, math.sin(a * math.pi / 12) * 2.9) for a in range(25)], 0.08, sides=6, band=1, cap=False)
+    orr.add_tube([(math.cos(a * math.pi / 12) * 2.2, -math.sin(a * math.pi / 12) * 0.85, math.sin(a * math.pi / 12) * 2.1) for a in range(25)], 0.07, sides=6, band=1, cap=False)
+    orr.add_tube([(math.cos(a * math.pi / 12) * 1.45, math.sin(a * math.pi / 12) * 1.10, math.cos(a * math.pi / 12) * 0.65) for a in range(25)], 0.055, sides=6, band=1, cap=False)
+    orr.save(MESH_DIR / "orrery_rings.obj")
+
+    # Heavy Metal Jumpship Command Consoles (Jump Nav & K-F Reactor Engineering) + Swivel Chair
+    jc, jc_m, jc_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    jc.add_slab((0.0, 0.45, 0.0), (1.35, 0.45, 0.62), band=0, bevel=0.05)  # Armored desk body
+    jc.add_slab((0.0, 1.02, -0.18), (1.38, 0.24, 0.48), band=0, rot=(-26, 0, 0), bevel=0.04)  # Sloped CRT cowl
+    jc.add_slab((0.0, 0.48, 1.02), (0.34, 0.08, 0.34), band=0, bevel=0.02)  # Bridge chair seat
+    jc.add_slab((0.0, 0.88, 1.28), (0.34, 0.36, 0.09), band=0, bevel=0.02)  # Chair backrest
+    jc_m.add_faceted_cyl((0.0, 0.0, 1.02), 0.28, 0.22, 0.44, sides=8, band=1)  # Chair pedestal
+    jc_m.add_strut((0.92, 0.92, 0.14), (0.92, 1.38, -0.08), w=0.05, h=0.05, band=1)  # Giant brass Hyper-Jump lever!
+    jc_m.add_faceted_cyl((0.92, 1.38, -0.08), 0.08, 0.08, 0.24, sides=6, band=1, rot=(0, 0, 90))
+    jc_g.add_slab((-0.44, 1.12, -0.05), (0.48, 0.26, 0.04), band=2, rot=(-28, 0, 0))  # Main CRT screen
+    jc_g.add_slab(( 0.40, 1.12, -0.05), (0.34, 0.24, 0.04), band=2, rot=(-28, 0, 0))  # Aux telemetry CRT
+    jc.save(MESH_DIR / "js_console.obj")
+    jc_m.save(MESH_DIR / "js_console_m.obj")
+    jc_g.save(MESH_DIR / "js_console_g.obj")
+
+    # Octagonal Hazard Shuttle Landing Deck Collar + Cyan Guidance Beacons (z = +11.2)
+    jpad, jpad_g = ObjBuilder(), ObjBuilder()
+    jpad.add_faceted_cyl((0.0, 0.0, 0.0), 4.45, 4.15, 0.14, sides=8, band=3)  # Hazard-striped landing octagon
+    jpad.add_faceted_cyl((0.0, 0.14, 0.0), 3.45, 3.40, 0.04, sides=8, band=0)  # Inner steel deck plate
+    for k in range(8):
+        ang = k * math.pi / 4.0 + math.pi / 8.0
+        jpad_g.add_slab((math.cos(ang) * 3.85, 0.18, math.sin(ang) * 3.85), (0.28, 0.06, 0.14), band=1, rot=(0, -math.degrees(ang), 0))
+    jpad.save(MESH_DIR / "js_pad.obj")
+    jpad_g.save(MESH_DIR / "js_pad_g.obj")
+
+    # ------------------------------------------------------------------
+    # 7. UNION DROPSHIP CATHEDRAL MECH BAY & RE-ENTRY BRIDGE (22 x 12 x 26m)
+    # ------------------------------------------------------------------
+    drib, drib_m, drib_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        drib.add_slab((sx * 10.65, 3.60, 0.0), (0.48, 3.60, 0.68), band=0, bevel=0.08)  # Lower cathedral buttress
+        drib.add_strut((sx * 10.55, 7.10, 0.0), (sx * 6.80, 11.45, 0.0), w=0.68, h=0.72, band=0)  # Upper vault curve
+        drib_m.add_strut((sx * 8.40, 9.60, -2.9), (sx * 8.40, 9.60, 2.9), w=0.16, h=0.16, band=1)  # Overhead conduits
+    drib.add_slab((0.0, 11.52, 0.0), (7.10, 0.42, 0.68), band=0, bevel=0.08)
+    # Overhead yellow-black hazard gantry hoist crane beam + hanging iron chains + crimson drop-warning strobes!
+    drib.add_slab((0.0, 9.85, 0.0), (7.60, 0.34, 0.46), band=3, bevel=0.05)  # Hazard hoist crane girder!
+    drib_m.add_slab((-1.80, 9.40, 0.0), (0.68, 0.36, 0.56), band=1, bevel=0.04)  # Hoist winch trolley
+    for cx, ch in ((-1.95, 2.4), (-1.65, 2.4), (2.45, 1.8)):
+        drib_m.add_strut((cx, 9.40, 0.0), (cx, 9.40 - ch, 0.0), w=0.07, h=0.07, band=1)  # Hanging steel hoist chains
+    drib_m.add_faceted_cyl((-1.80, 6.85, 0.0), 0.22, 0.16, 0.36, sides=6, band=1)  # Heavy winch hook block
+    for sx in (-3.2, 3.2):
+        drib_g.add_slab((sx, 10.30, 0.0), (0.36, 0.16, 0.24), band=1)  # Crimson overhead drop warning strobes!
+    drib.save(MESH_DIR / "ds_rib_arch.obj")
+    drib_m.save(MESH_DIR / "ds_rib_arch_m.obj")
+    drib_g.save(MESH_DIR / "ds_rib_arch_g.obj")
+
+    # Heavy Bolted Mech Gantry Clamp Bay Frame (origin at mech center, facing +X into aisle; rotated 180 for starboard!)
+    mb, mb_m, mb_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    for sz in (-2.45, 2.45):
+        mb.add_slab((-1.85, 3.90, sz), (0.48, 3.90, 0.36), band=0, bevel=0.05)  # Rear clamp stanchions
+        mb.add_strut((-1.75, 7.65, sz), (1.35, 7.65, sz), w=0.38, h=0.42, band=0)  # Overhead gantry bracket arms
+        mb_m.add_strut((-1.65, 4.40, sz), (-0.45, 4.40, sz * 0.72), w=0.14, h=0.14, band=1)  # Hydraulic mech shoulder clamp arms
+    mb.add_slab((-1.85, 7.75, 0.0), (0.44, 0.38, 2.75), band=0, bevel=0.05)  # Overhead bay lintel beam
+    mb.add_slab((1.15, 7.65, 0.0), (0.32, 0.28, 2.70), band=3, bevel=0.04)  # Hazard-striped front gantry brow!
+    # Steel maintenance catwalk ladder & overhead warm-amber bay lamp hood
+    for ly in (1.2, 2.2, 3.2, 4.2, 5.2, 6.2):
+        mb_m.add_strut((-1.55, ly, -2.05), (-1.55, ly, -1.35), w=0.05, h=0.05, band=1)
+    mb_m.add_faceted_cyl((0.95, 7.18, 0.0), 0.44, 0.22, 0.36, sides=8, band=1)  # Bay spotlight shade
+    mb_g.add_faceted_cyl((0.95, 7.06, 0.0), 0.34, 0.34, 0.12, sides=8, band=1)  # Glowing amber bay spotlight lens!
+    mb.save(MESH_DIR / "ds_mech_bay.obj")
+    mb_m.save(MESH_DIR / "ds_mech_bay_m.obj")
+    mb_g.save(MESH_DIR / "ds_mech_bay_g.obj")
+
+    # Wrap-Around Heavy Metal Dropship Re-Entry Bridge Helm Console (placed at (0,0,-10.6), clear of (0,-9.0) trigger!)
+    dh, dh_m, dh_g = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    dh.add_slab((0.0, 0.48, -0.55), (2.45, 0.48, 0.56), band=0, bevel=0.06)  # Heavy bridge desk pedestal
+    dh.add_slab((0.0, 1.05, -0.50), (2.52, 0.18, 0.58), band=0, rot=(-16, 0, 0), bevel=0.04)  # Sloped re-entry dash
+    for sx in (-1.0, 1.0):
+        dh.add_slab((sx * 2.48, 0.62, 0.22), (0.52, 0.62, 0.85), band=0, rot=(0, sx * -20, 0), bevel=0.05)  # Angled side wings
+    dh.add_slab((0.0, 4.42, -1.65), (2.85, 0.24, 0.36), band=0, bevel=0.04)  # Overhead bridge instrument visor
+    dh_m.add_slab((0.0, 1.18, -0.20), (0.48, 0.10, 0.24), band=1, bevel=0.02)  # Center throttle quadrant housing
+    dh_m.add_strut((-2.2, 1.15, 0.95), (-2.2, 0.0, 0.95), w=0.09, h=0.09, band=1)
+    dh_m.add_strut(( 2.2, 1.15, 0.95), ( 2.2, 0.0, 0.95), w=0.09, h=0.09, band=1)
+    # Calibrated Re-Entry CRTs (Band 2 cockpit_trim!) + overhead telemetry screens
+    dh_g.add_slab((-1.15, 1.24, -0.32), (0.68, 0.34, 0.04), band=2, rot=(-38,  12, 0))  # Port Radar CRT
+    dh_g.add_slab(( 0.00, 1.24, -0.40), (0.56, 0.30, 0.04), band=2, rot=(-36,   0, 0))  # Center Drop Horizon CRT
+    dh_g.add_slab(( 1.15, 1.24, -0.32), (0.68, 0.34, 0.04), band=2, rot=(-38, -12, 0))  # Stbd Thermal CRT
+    for sx in (-1.35, 0.0, 1.35):
+        dh_g.add_slab((sx, 4.38, -1.42), (0.52, 0.16, 0.05), band=2, rot=(18, 0, 0))  # Overhead re-entry CRTs!
+    dh.save(MESH_DIR / "ds_helm.obj")
+    dh_m.save(MESH_DIR / "ds_helm_m.obj")
+    dh_g.save(MESH_DIR / "ds_helm_g.obj")
+
+    # Armored 3-Pane Re-Entry Windshield Roll-Cage Frame (z = -12.64, framing 7.4x3.0m portal at y = 1.2..4.2!) + Side/Aft Frames
+    dwf = ObjBuilder()
+    dwf.add_slab((0.0, 4.32, -12.62), (4.05, 0.24, 0.26), band=0, bevel=0.05)  # Top windshield lintel
+    dwf.add_slab((0.0, 1.08, -12.62), (4.05, 0.20, 0.26), band=0, bevel=0.05)  # Bottom sill
+    for sx in (-1.0, 1.0):
+        dwf.add_slab((sx * 3.84, 2.70, -12.62), (0.24, 1.72, 0.26), band=0, bevel=0.05)  # Outer pillars
+        # Iconic Heavy Metal angled trapezoid mullions dividing the re-entry windshield into 3 panes!
+        dwf.add_strut((sx * 1.82, 1.12, -12.58), (sx * 1.36, 4.28, -12.58), w=0.22, h=0.24, band=0)
+        # Side viewport frames (x = +-10.64, y = 1.3..3.5, z = -2.2..+2.2)
+        dwf.add_slab((sx * 10.64, 3.60, 0.0), (0.20, 0.16, 2.40), band=0)
+        dwf.add_slab((sx * 10.64, 1.20, 0.0), (0.20, 0.16, 2.40), band=0)
+        # Aft blast-ramp bulkhead frame (z = +12.62, door 4.2x4.0m)
+        dwf.add_slab((sx * 2.28, 2.10, 12.62), (0.28, 2.10, 0.28), band=0)
+    dwf.add_slab((0.0, 4.22, 12.62), (2.60, 0.28, 0.30), band=3)  # Aft hazard blast-ramp header!
+    dwf.save(MESH_DIR / "ds_win_frame.obj")
 
 
 def build_heavy_metal_bar_characters():
@@ -1705,14 +2077,17 @@ def main():
     paint_bar_floor_sheet(TEX_DIR / "bar_floor.png")
     paint_npc_atlas(TEX_DIR / "npc_atlas.png")
     paint_cockpit_trim_sheet(TEX_DIR / "cockpit_trim.png")
-    paint_neon_sign(TEX_DIR / "neon_jens.png",    "J.E.N.S.",  "COLD FUSION ON TAP", (255,  52, 178), ( 48, 238, 255), ( 56, 232, 255))
-    paint_neon_sign(TEX_DIR / "neon_nonukes.png", "NO NUKES",  "INDOORS!",           (255,  72,  46), (255, 148,  48), (255,  64,  48))
+    paint_ship_trim_sheet(TEX_DIR / "ship_trim.png")
+    paint_neon_sign(TEX_DIR / "neon_jens.png",     "J.E.N.S.", "COLD FUSION ON TAP", (255,  52, 178), ( 48, 238, 255), ( 56, 232, 255))
+    paint_neon_sign(TEX_DIR / "neon_nonukes.png",  "NO NUKES", "INDOORS!",           (255,  72,  46), (255, 148,  48), (255,  64,  48))
+    paint_neon_sign(TEX_DIR / "sign_coreunit.png", "COREUNIT", "COMMAND CARRIER",    ( 48, 238, 255), (255, 186,  48), ( 48, 238, 255))
 
-    # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Cockpits, Rusty Reactor Bar & 7 Bar Characters!
+    # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Cockpits, Rusty Reactor Bar, 7 Characters & Spacecraft!
     build_hard_surface_leg_meshes()
     build_five_heavy_metal_torsos_and_arms()
     build_five_heavy_metal_cockpits()
     build_rusty_reactor_bar_and_ship_meshes()
+    build_heavy_metal_spacecraft_meshes()
     build_heavy_metal_bar_characters()
 
     objs = sorted(MESH_DIR.glob("*.obj"))

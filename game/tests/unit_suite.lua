@@ -111,7 +111,7 @@ eng = {
         set_sky_fx = function() end,
         set_water = function(opts) water_enabled = (opts ~= false); if type(opts) == "table" and opts.level then water_lvl = opts.level end end,
         water_height = function() return water_lvl, water_enabled end,
-        add_light = function() return 1 end,
+        add_light = function() light_count = (light_count or 0) + 1; return (light_count <= 16) and light_count or 0 end,
         set_light = function() end,
         draw_sprite = function() sprites_drawn = sprites_drawn + 1 end,
     },
@@ -174,9 +174,13 @@ eng = {
         material = function() return { color = { 1, 0.3, 0.1, 1 } } end,
     },
     space = {
-        create_steerable_vehicle = function(_, ent, cfg)
+        create_steerable_vehicle = function(eng_root, ent, cfg)
+            local pid = eng_root.scene.register_pocket(cfg.pocket)
+            eng_root.render.add_light({ type = "point", pocket = pid })
+            local ped = eng_root.scene.spawn(cfg.pocket .. "_station_helm")
             local v = {
-                entity = ent, pocket_id = eng.scene.register_pocket(cfg.pocket),
+                entity = ent, pocket_id = pid,
+                stations = { { name = "helm", ent = ped } },
                 pos_x = 0, pos_z = 78.0, yaw_deg = 0, speed = 0, throttle = 0, turn = 0,
                 set_helm_input = function(self, t, r) self.throttle = t; self.turn = r end,
                 step = function(self, dt)
@@ -699,5 +703,20 @@ reset_inputs(); pressed_map.jump = true; update(0.10)
 S.px, S.pz = 10.0, 10.0
 reset_inputs(); update(0.20)
 
-
-
+-- 10. Phase 6: Heavy Metal Spacecraft (Orbital Shuttle, Jumpship, Union Dropship), Floodlight Reclamation & Flight Controls
+assert(S.veh_lights and #S.veh_lights == 2, "captured both eng.space auto-created vehicle lights")
+assert(S.stage_pts[1] == S.veh_lights[1] and S.stage_pts[2] == S.veh_lights[2], "reclaimed vehicle floodlights into stage_pts[1..2]")
+assert(S.meshes.jumpship_ext and S.meshes.orb_station and S.meshes.shuttle_helm and S.meshes.ds_helm and S.meshes.ds_mech_bay, "all Heavy Metal spacecraft meshes loaded")
+assert(S.texs.ship_trim and S.texs.ship_trim_n and S.sh_yoke and S.sh_lever and S.ds_lever, "ship trim normal map & animated flight controls spawned")
+-- Exercise Shuttle live flight yoke & throttle animation + shady lighting
+S.shuttle_dock = "station"
+A.enter_stage("shuttle_fly")
+reset_inputs(); down_map.up = true; down_map.right = true; down_map.jump = true; update(0.25)
+-- Exercise Jumpship Submarine Bridge lighting & Orrery update
+A.enter_stage("jumpship")
+reset_inputs(); update(0.25)
+-- Exercise Dropship Cathedral Mech Bay lighting, thrust lever, crimson strobe pulse & windshield re-entry flames
+S.dropship_landed = false; S.settings.reduced_motion = false
+eng.scene.set_pos(S.dropship.entity, 0.0, 24.0, 56.0)
+A.enter_stage("dropship_fly")
+reset_inputs(); down_map.jump = true; update(0.25)
