@@ -720,3 +720,59 @@ S.dropship_landed = false; S.settings.reduced_motion = false
 eng.scene.set_pos(S.dropship.entity, 0.0, 24.0, 56.0)
 A.enter_stage("dropship_fly")
 reset_inputs(); down_map.jump = true; update(0.25)
+
+-- 11. Phase 7: Redesigned Journey to the Jumpship ("The Orbital Gauntlet" — 232m 3-Act Highway!)
+assert(S.meshes.orb_kf_ring_m and S.meshes.orb_gate and S.meshes.orb_mine and S.meshes.orb_wreck and S.meshes.orb_freighter and S.meshes.orb_pylons and S.meshes.orb_planet_ring and S.meshes.orb_streak_g, "all Phase 7 orbital gauntlet meshes loaded")
+S.shuttle_dock = "station"; S.settings.reduced_motion = false
+A.enter_stage("shuttle_fly")
+assert(#S.orb_gates == 5 and #S.orb_mines == 6 and #S.orb_debris == 10 and #S.orb_freighters == 2 and #S.orb_streaks == 6, "3-Act orbital gauntlet setpieces spawned")
+assert(S.shuttle.pos_z == 212.0 and S.shuttle_shield == 100 and S.sh_gates_hit == 0 and S.sh_mines_killed == 0, "gauntlet reset at Station dock z=212")
+-- 11a. Fire twin nose autocannons: miss first (offset from mine/debris), then blast Mine #1 (+500 C-Bills) & Debris #3 (+150 C-Bills)
+local cb0 = S.career.cbills
+S.shuttle.pos_x = 0.0; S.shuttle.pos_z = 0.0
+local fired, kind = A.fire_shuttle_cannon()
+assert(fired and kind == nil, "cannon fires forward beams even when no target in cone")
+assert(not A.fire_shuttle_cannon(), "cannon respects 0.22s fire cooldown")
+S.sh_fire_cd = 0.0; S.shuttle.pos_x = 1.5; S.shuttle.pos_z = 160.0; S.shuttle.yaw_deg = 0.0; S.yaw = 0.0
+fired, kind = A.fire_shuttle_cannon()
+assert(fired and kind == "mine" and S.sh_mines_killed == 1 and S.career.cbills == cb0 + 500, "blasting crimson proximity mine awards +500 C-Bills")
+S.sh_fire_cd = 0.0; S.shuttle.pos_x = -5.5; S.shuttle.pos_z = 166.0; S.shuttle.yaw_deg = 0.0
+fired, kind = A.fire_shuttle_cannon()
+assert(fired and kind == "debris" and S.career.cbills == cb0 + 650, "blasting hull-scrap asteroid awards +150 C-Bills")
+-- 11b. Thread Slingshot Boost Gate #1 -> Overdrive + +400 C-Bills + shield boost
+S.shuttle_shield = 70; S.shuttle.pos_x = 0.0; S.shuttle.pos_z = 168.5
+A.step_orbital_gauntlet(0.05, 1.0, 0.0, false, false, false)
+assert(S.sh_gates_hit == 1 and S.sh_boost_t > 1.5 and S.shuttle_shield == 85 and S.career.cbills == cb0 + 1050, "Slingshot Gate awards overdrive, +15% shield & +400 C-Bills")
+draw() -- exercises native shuttle telemetry HUD branch (cyan)
+-- 11c. Clip an active mine at low shield -> hits 0% -> triggers -500 C-Bill Paint-Scratch Deductible & 50% shield reboot (zero soft-lock!)
+local col0 = S.collateral_cbills
+S.shuttle_shield = 20; S.shuttle.pos_x = -9.0; S.shuttle.pos_z = 112.5
+A.step_orbital_gauntlet(0.05, 0.5, 0.2, false, false, false)
+assert(S.shuttle_shield == 50 and S.collateral_cbills == col0 + 500, "0% shield triggers 500 C-Bill deductible & reboots shields to 50%")
+draw() -- exercises low-shield red HUD telemetry branch
+-- 11d. Clip another mine with healthy shield (>25%) -> normal hull scrape without deductible
+S.shuttle_shield = 80; S.shuttle.pos_x = 4.2; S.shuttle.pos_z = 94.5
+A.step_orbital_gauntlet(0.05, 0.5, -0.3, true, false, false)
+assert(S.shuttle_shield == 55 and S.sh_hit_t > 0.0, "mine collision reduces shield by 25% and triggers red alarm timer")
+-- 11e. Reduced motion suppresses streaks & banking roll cleanly
+S.settings.reduced_motion = true; S.shuttle.pos_x = 0.0; S.shuttle.pos_z = 60.0
+A.step_orbital_gauntlet(0.05, 1.0, 1.0, false, false, false)
+assert(math.abs(S.sh_roll) < 12.0, "reduced_motion dampens banking roll")
+S.settings.reduced_motion = false
+-- 11f. Act 3 Magnetic Tractor Capture & Clean Dock Bonus (+1,000 C-Bills when shield >= 75%)
+S.shuttle_shield = 90; S.shuttle.pos_x = 6.0; S.shuttle.pos_z = -6.0
+A.step_orbital_gauntlet(0.10, 1.0, 0.0, false, false, false)
+assert(S.sh_tractor_said and S.shuttle.pos_x < 6.0, "Act 3 magnetic tractor centers shuttle laterally")
+local cb_pre_dock = S.career.cbills
+S.shuttle.pos_z = -19.2
+A.step_orbital_gauntlet(0.05, 1.0, 0.0, false, false, false)
+assert(S.stage == "shuttle_walk" and S.shuttle_dock == "jumpship" and S.career.cbills == cb_pre_dock + 1000, "clean manual arrival docks at Jumpship and awards +1,000 C-Bills")
+-- 11g. Return leg (Jumpship -> Station) re-arms all gates & mines and freighter wrap-around works!
+A.enter_stage("shuttle_fly")
+assert(S.shuttle.pos_z == -20.0 and S.orb_gates[1].hit == false and S.orb_mines[1].alive == true, "return leg starts at z=-20 with fresh gates & mines")
+S.orb_freighters[1].z = 11.0; S.orb_freighters[2].z = 201.0
+reset_inputs(); down_map.up = true; update(0.10)
+assert(S.orb_freighters[1].z >= 190.0 and S.orb_freighters[2].z <= 20.0, "orbital freighters wrap cleanly across corridor bounds")
+S.stage_t = 1.0; reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.stage == "shuttle_walk" and S.shuttle_dock == "station", "Auto-Dock completes return leg to Space Station")
+

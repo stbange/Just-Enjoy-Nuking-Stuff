@@ -9,11 +9,17 @@ function playtest_frame(f)
     elseif f == 9 then
         eng.capture.screenshot("01_station_cantina.png")
     elseif f == 14 then
-        -- 2. Orbital Shuttle Cockpit looking through stencil windshield at Jumpship, Debris & Planet
+        -- 2. Orbital Shuttle Cockpit tearing through the Act 2 Slingshot Gate & Crimson Minefield toward the Jumpship!
+        S.shuttle_dock = "station"
         A.enter_stage("shuttle_fly")
-        S.shuttle.pos_z = 36.0
-        S.shuttle:step(0.016)
-    elseif f == 17 then
+        S.shuttle.pos_x = -8.2
+        S.shuttle.pos_z = 144.0
+        S.shuttle.yaw_deg = 4.0
+        S.sh_boost_t = 1.6
+        A.step_orbital_gauntlet(0.016, 1.0, 0.4, true, false, false)
+        S.sh_fire_cd = 0.0
+        A.fire_shuttle_cannon()
+    elseif f == 16 then
         eng.capture.screenshot("02_shuttle_orbit.png")
     elseif f == 24 then
         -- 3. CoreUnit Jumpship Bridge & Rotating Brass Orrery Solar System Holomap

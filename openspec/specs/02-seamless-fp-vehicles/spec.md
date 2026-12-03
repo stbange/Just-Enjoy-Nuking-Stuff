@@ -13,15 +13,15 @@ The player SHALL embody the mercenary character at `1.0 unit = 1 meter` througho
 - **THEN** the player camera and character seamlessly traverse `station -> shuttle -> jumpship -> dropship -> mech_cockpit -> planet` and return `planet -> mech_cockpit -> dropship -> jumpship -> shuttle -> station` to receive C-Bills
 
 ### Requirement: Steerable Walkable Vehicles with Live Windshield Portals and Punchy Arcade Transit
-The Shuttle, Dropship, and 14m Mechs SHALL use `eng.space` pocket spaces with live stencil window portals, passable boarding hatches, solid interior walls (`eng.physics.slide_move`), and punchy 15–30 second manual flight legs featuring orbital/atmospheric hazards and crew comedy banter.
+The Shuttle, Dropship, and 14m Mechs SHALL use `eng.space` pocket spaces with live stencil window portals, passable boarding hatches, solid interior walls (`eng.physics.slide_move`), and punchy 12–30 second manual arcade flight legs featuring Slingshot Boost Gates, shootable orbital mines/debris, deflector shields, magnetic tractor capture, and Auto-Dock.
 
 #### Scenario: Boarding a moving vehicle and piloting through windshield portals
 - **WHEN** the player walks through a Shuttle or Dropship hatch into its interior pocket, sits at the bridge helm, and steers across orbital or atmospheric transit
-- **THEN** the exterior hull moves in world space, the live stencil windshield shows exterior station/planet geometry, and reaching the dock or landing zone allows exiting on foot with zero physics clipping
+- **THEN** the exterior hull moves and banks in world space, the live stencil windshield shows exterior setpieces, and reaching the dock or landing zone allows exiting on foot with zero physics clipping
 
-#### Scenario: Orbital and atmospheric transits include boostable manual flight and hazards
-- **WHEN** the pilot engages thrusters/boost during Shuttle orbit transit or Dropship atmospheric descent
-- **THEN** transit completes within punchy arcade pacing while streaming orbital debris or atmospheric glow and crew banter
+#### Scenario: Orbital gauntlet supports twin nose cannons, Slingshot Gates, shields, and Auto-Dock
+- **WHEN** the pilot flies the 3-Act Orbital Gauntlet (`Station <-> Jumpship`) using thrusters, banking, nose cannons, or Auto-Dock
+- **THEN** threading Slingshot Gates grants overdrive and C-Bills, blasting crimson mines awards salvage bounties, unblasted hazards reduce shields (triggering a C-Bill paint-scratch deductible at 0% with zero soft-lock), and final approach engages magnetic tractor capture into the hangar
 
 ### Requirement: On-Foot EVA and Mech Startup Sequence
 Inside the Dropship Mech Bay, the player SHALL climb the gantry to enter a Mech cockpit, trigger the sequential 3-beat startup (`Reactor`, `Gyro`, `Weapons/HUD`) before leg throttle engages, and MAY shut down and exit the Mech on foot during planetary Rescue/EVA operations or bay recovery.

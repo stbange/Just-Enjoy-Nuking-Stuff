@@ -268,16 +268,26 @@ PLAYER_HTML = """<!DOCTYPE html>
     }
     .yoke-mid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
     .flight-right {
-      pointer-events:auto; padding:8px; border-radius:12px; width:172px;
-      display:flex; flex-direction:column; gap:6px;
+      pointer-events:auto; padding:7px; border-radius:12px; width:188px;
+      display:flex; flex-direction:column; gap:5px;
     }
+    #flight-tel {
+      display:none; font-size:9px; font-weight:800; letter-spacing:0.4px; text-align:center;
+      color:#72f8ff; background:rgba(4,16,24,0.85); border:1px solid rgba(66,245,255,0.45);
+      border-radius:6px; padding:3px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    #btn-flight-fire {
+      display:none; padding:9px 6px; background:linear-gradient(180deg, #ff5638 0%, #b82414 100%);
+      color:#fff4ee; border-color:#ff9f85; font-size:11px; letter-spacing:0.6px;
+    }
+    .flight-row { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
     #btn-afterburner {
-      padding:11px 8px; background:linear-gradient(180deg, #ffb833 0%, #cc7a10 100%);
-      color:#241302; border-color:#ffe099; font-size:12px;
+      padding:9px 5px; background:linear-gradient(180deg, #ffb833 0%, #cc7a10 100%);
+      color:#241302; border-color:#ffe099; font-size:10px;
     }
     #btn-dock {
-      padding:10px 8px; background:linear-gradient(180deg, #42f5be 0%, #1ca87d 100%);
-      color:#052117; border-color:#9effdf; font-size:11px;
+      padding:9px 5px; background:linear-gradient(180deg, #42f5be 0%, #1ca87d 100%);
+      color:#052117; border-color:#9effdf; font-size:10px;
     }
 
     /* MODE 3: 3-Switch Mech Startup Ignition Rack */
@@ -553,8 +563,12 @@ PLAYER_HTML = """<!DOCTYPE html>
           <button class="deck-btn" data-hold="down">&dtrif; RETRO</button>
         </div>
         <div class="flight-right bakelite-panel">
-          <button id="btn-afterburner" class="deck-btn" data-hold="jump">AFTERBURNER</button>
-          <button id="btn-dock" class="deck-btn">AUTO-DOCK</button>
+          <div id="flight-tel">SHLD 100%</div>
+          <button id="btn-flight-fire" class="deck-btn" data-hold="fire">FIRE CANNON</button>
+          <div class="flight-row">
+            <button id="btn-afterburner" class="deck-btn" data-hold="jump">BOOST</button>
+            <button id="btn-dock" class="deck-btn">AUTO-DOCK</button>
+          </div>
         </div>
       </div>
 
@@ -1352,7 +1366,14 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       subBtn.style.display = actSub ? 'block' : 'none';
       if (actSub) subBtn.textContent = actSub;
 
-      if (modeId === 'deck-flight' && actPri) document.getElementById('btn-dock').textContent = actPri;
+      if (modeId === 'deck-flight') {
+        if (actPri) document.getElementById('btn-dock').textContent = actPri;
+        const isShuttle = (stage === 'shuttle_fly');
+        document.getElementById('btn-flight-fire').style.display = isShuttle ? 'block' : 'none';
+        const fTel = document.getElementById('flight-tel');
+        fTel.style.display = (isShuttle && actSub) ? 'block' : 'none';
+        if (isShuttle && actSub) fTel.textContent = actSub;
+      }
 
       if (modeId === 'deck-startup') {
         document.getElementById('ign-status').textContent = startup + ' / 3 ONLINE';

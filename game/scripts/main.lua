@@ -746,7 +746,9 @@ local LEG_RIG = {
 }
 
 local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
-    local root = eng.scene.spawn(pfx .. "_root")
+    local ents = {}
+    local function add(e) ents[#ents + 1] = e; return e end
+    local root = add(eng.scene.spawn(pfx .. "_root"))
     eng.scene.set_pocket(root, pocket)
     eng.scene.set_pos(root, m.x, 0.0, m.z)
     eng.scene.set_rot_deg(root, 0.0, m.leg_yaw, 0.0)
@@ -762,46 +764,46 @@ local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
     local mat_glow = { color = rig.gc, emissive = rig.ge, metallic = 0.15, roughness = 0.08 }
 
     -- Heavy Metal angular pelvis + chassis-specific articulated bipedal / digitigrade legs
-    spawn_mesh(pocket, root, pfx .. "_pelvis", { 0.0, lrig.hy + 0.05, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.pelvis, mat_hull, false)
-    local hip_l = eng.scene.spawn(pfx .. "_hipl")
+    add(spawn_mesh(pocket, root, pfx .. "_pelvis", { 0.0, lrig.hy + 0.05, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.pelvis, mat_hull, false))
+    local hip_l = add(eng.scene.spawn(pfx .. "_hipl"))
     eng.scene.set_pocket(hip_l, pocket); eng.scene.set_parent(hip_l, root); eng.scene.set_pos(hip_l, -lrig.hx, lrig.hy, 0.0)
-    spawn_mesh(pocket, hip_l, pfx .. "_thl", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.th], mat_hull, false)
-    local knee_l = eng.scene.spawn(pfx .. "_kneel")
+    add(spawn_mesh(pocket, hip_l, pfx .. "_thl", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.th], mat_hull, false))
+    local knee_l = add(eng.scene.spawn(pfx .. "_kneel"))
     eng.scene.set_pocket(knee_l, pocket); eng.scene.set_parent(knee_l, hip_l); eng.scene.set_pos(knee_l, 0.0, lrig.kdy, 0.0)
-    spawn_mesh(pocket, knee_l, pfx .. "_shl", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.sh], mat_hull, false)
+    add(spawn_mesh(pocket, knee_l, pfx .. "_shl", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.sh], mat_hull, false))
 
-    local hip_r = eng.scene.spawn(pfx .. "_hipr")
+    local hip_r = add(eng.scene.spawn(pfx .. "_hipr"))
     eng.scene.set_pocket(hip_r, pocket); eng.scene.set_parent(hip_r, root); eng.scene.set_pos(hip_r, lrig.hx, lrig.hy, 0.0)
-    spawn_mesh(pocket, hip_r, pfx .. "_thr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.th], mat_hull, false)
-    local knee_r = eng.scene.spawn(pfx .. "_kneer")
+    add(spawn_mesh(pocket, hip_r, pfx .. "_thr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.th], mat_hull, false))
+    local knee_r = add(eng.scene.spawn(pfx .. "_kneer"))
     eng.scene.set_pocket(knee_r, pocket); eng.scene.set_parent(knee_r, hip_r); eng.scene.set_pos(knee_r, 0.0, lrig.kdy, 0.0)
-    spawn_mesh(pocket, knee_r, pfx .. "_shr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.sh], mat_hull, false)
+    add(spawn_mesh(pocket, knee_r, pfx .. "_shr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes[lrig.sh], mat_hull, false))
 
     -- Multi-material Heavy Metal Upper Torso (armor + bare chrome/chains/exhausts + HDR emissive visor/reactor)
-    local torso = eng.scene.spawn(pfx .. "_torso")
+    local torso = add(eng.scene.spawn(pfx .. "_torso"))
     eng.scene.set_pocket(torso, pocket); eng.scene.set_parent(torso, root); eng.scene.set_pos(torso, 0.0, lrig.ty, 0.0)
-    spawn_mesh(pocket, torso, pfx .. "_body", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos[ckey], mat_hull, false)
+    add(spawn_mesh(pocket, torso, pfx .. "_body", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos[ckey], mat_hull, false))
     if meshes.torsos_m and meshes.torsos_m[ckey] then
-        spawn_mesh(pocket, torso, pfx .. "_bodym", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_m[ckey], mat_metal, false)
+        add(spawn_mesh(pocket, torso, pfx .. "_bodym", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_m[ckey], mat_metal, false))
     end
     if meshes.torsos_g and meshes.torsos_g[ckey] then
-        spawn_mesh(pocket, torso, pfx .. "_bodyg", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_g[ckey], mat_glow, false)
+        add(spawn_mesh(pocket, torso, pfx .. "_bodyg", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_g[ckey], mat_glow, false))
     end
     local nukes_ent = nil
     if ckey == "C6P" and meshes.c6p_nukes then
-        nukes_ent = spawn_mesh(pocket, torso, pfx .. "_nukes", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.c6p_nukes, mat_hull, false)
+        nukes_ent = add(spawn_mesh(pocket, torso, pfx .. "_nukes", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.c6p_nukes, mat_hull, false))
     end
 
     -- Oversized Heavy Metal Weapon Arms (spinning rotary cannons + blazing plasma swords/chainsword/halberd)
     local function attach_arm(tag, aname, sx)
         local amesh = (meshes.arms and meshes.arms[aname]) or meshes.arm_gatling
-        local ae = spawn_mesh(pocket, torso, pfx .. "_arm" .. tag, { sx, rig.ay, rig.az }, { 1.0, 1.0, 1.0 }, nil, amesh, mat_hull, false)
+        local ae = add(spawn_mesh(pocket, torso, pfx .. "_arm" .. tag, { sx, rig.ay, rig.az }, { 1.0, 1.0, 1.0 }, nil, amesh, mat_hull, false))
         if meshes.arms and meshes.arms[aname .. "_g"] then
-            spawn_mesh(pocket, ae, pfx .. "_arm" .. tag .. "g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.arms[aname .. "_g"], mat_glow, false)
+            add(spawn_mesh(pocket, ae, pfx .. "_arm" .. tag .. "g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.arms[aname .. "_g"], mat_glow, false))
         end
         local spin = nil
         if aname == "rotary" and meshes.arms and meshes.arms.rotary_spin then
-            spin = spawn_mesh(pocket, ae, pfx .. "_spin" .. tag, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.arms.rotary_spin, mat_metal, false)
+            spin = add(spawn_mesh(pocket, ae, pfx .. "_spin" .. tag, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.arms.rotary_spin, mat_metal, false))
         end
         return ae, spin
     end
@@ -812,7 +814,7 @@ local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
         root = root, torso = torso, hip_l = hip_l, knee_l = knee_l,
         hip_r = hip_r, knee_r = knee_r, arm_l = arm_l, arm_r = arm_r,
         spin_l = spin_l, spin_r = spin_r, nukes_ent = nukes_ent,
-        rig = rig, pocket = pocket,
+        rig = rig, pocket = pocket, ents = ents,
     }
     return m.parts
 end
@@ -856,7 +858,8 @@ end
 
 local function despawn_mech_visual(m)
     if not m.parts then return end
-    eng.scene.despawn(m.parts.root)
+    local ents = m.parts.ents
+    for i = #ents, 1, -1 do eng.scene.despawn(ents[i]) end
     m.parts = nil
 end
 
@@ -1211,32 +1214,27 @@ local function build_static_universe()
         stars = 1.0, star_scale = 175.0,
     })
     S.orb_sun_light = eng.render.add_light({ type = "dir", pocket = S.pk.orbital, dir = { -0.45, -0.55, -0.70 }, color = { 1.15, 1.05, 0.94 }, shadow = true })
-    spawn_mesh(S.pk.orbital, nil, "orb_station_hub", { 0.0, 2.0, 96.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station or bm, mat_ship, false)
-    if S.meshes.orb_station_m then spawn_mesh(S.pk.orbital, nil, "orb_station_m", { 0.0, 2.0, 96.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station_m, mat_ship_m, false) end
-    if S.meshes.orb_station_g then spawn_mesh(S.pk.orbital, nil, "orb_station_g", { 0.0, 2.0, 96.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station_g, mat_g_amb, false) end
-    spawn_box(S.pk.orbital, nil, "orb_station_sign", { 0.0, 6.4, 83.2 }, { 10.0, 3.8, 0.3 }, bm, { tex = S.texs.sign_jens, color = { 1.1, 1.1, 1.1, 1 }, roughness = 0.35 }, false)
-    spawn_mesh(S.pk.orbital, nil, "orb_jumpship_hull", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext or bm, mat_ship, false)
-    if S.meshes.jumpship_ext_m then spawn_mesh(S.pk.orbital, nil, "orb_jumpship_m", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext_m, mat_ship_m, false) end
-    if S.meshes.jumpship_ext_g then spawn_mesh(S.pk.orbital, nil, "orb_jumpship_g", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext_g, mat_g_cyan, false) end
+    S.orb_mats = {
+        ship = mat_ship, ship_m = mat_ship_m, cyan = mat_g_cyan, amb = mat_g_amb, red = mat_g_red,
+        gate_ok = { color = { 0.32, 1.0, 0.54, 1.0 }, emissive = { 0.45, 2.35, 0.95 }, roughness = 0.10 },
+        ring    = { tex = S.texs.ship_trim, color = { 1.18, 0.94, 0.56, 1.0 }, roughness = 0.60 },
+        streak  = { color = { 0.72, 0.96, 1.0, 1.0 }, emissive = { 1.4, 2.35, 3.0 }, roughness = 0.08 },
+    }
+    S.orb_mat_gate_cy = mat_g_cyan
+    S.orb_mat_gate_ok = S.orb_mats.gate_ok
+    S.orb_ents, S.orb_gates, S.orb_mines, S.orb_debris, S.orb_freighters, S.orb_streaks = {}, {}, {}, {}, {}, {}
 
+    -- Enlarged Golden-Ochre Ringed Gas Giant dominating the upper-left orbital sky
     S.orb_planet_ent = eng.scene.spawn("orb_planet_backdrop")
     eng.scene.set_pocket(S.orb_planet_ent, S.pk.orbital)
-    eng.scene.set_pos(S.orb_planet_ent, 24.0, -14.0, -170.0)
-    eng.scene.set_scale(S.orb_planet_ent, 1.0, 1.0, 1.0)
-    eng.scene.set_mesh(S.orb_planet_ent, eng.procgen.planet(42, 42.0, 8, 0.0), { color = { 0.78, 0.50, 0.30, 1.0 }, roughness = 0.78 })
-
-    S.orb_debris = {}
-    for i = 1, 8 do
-        local dx = ((i % 2 == 0) and 1 or -1) * (7.0 + (i % 3) * 4.5)
-        local dz = 68.0 - i * 10.5
-        local de = spawn_mesh(S.pk.orbital, nil, "orb_debris_" .. i, { dx, 1.5 + (i % 3), dz }, { 1.4, 1.4, 1.4 }, nil, S.meshes.orb_debris or sm, mat_ship, false)
-        S.orb_debris[i] = { ent = de, x = dx, y = 1.5 + (i % 3), z = dz }
-    end
+    eng.scene.set_pos(S.orb_planet_ent, -46.0, 34.0, -230.0)
+    eng.scene.set_scale(S.orb_planet_ent, 1.85, 1.85, 1.85)
+    eng.scene.set_mesh(S.orb_planet_ent, eng.procgen.planet(42, 42.0, 8, 0.0), { color = { 0.86, 0.64, 0.34, 1.0 }, roughness = 0.74 })
 
     -- Steerable Heavy Metal Orbital Shuttle ("IRON DART" — Multi-Material Exterior + Walkable Shady Flight Deck!)
     local sh_hull = eng.scene.spawn("coreunit_shuttle")
     eng.scene.set_pocket(sh_hull, S.pk.orbital)
-    eng.scene.set_pos(sh_hull, 0.0, 1.5, 78.0)
+    eng.scene.set_pos(sh_hull, 0.0, 1.5, 212.0)
     spawn_mesh(S.pk.orbital, sh_hull, "shuttle_body", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle, mat_ship, false)
     if S.meshes.shuttle_m then spawn_mesh(S.pk.orbital, sh_hull, "shuttle_m", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle_m, mat_ship_m, false) end
     if S.meshes.shuttle_g then spawn_mesh(S.pk.orbital, sh_hull, "shuttle_g", { 0.0, 0.0, 0.0 }, { 1.12, 1.12, 1.12 }, nil, S.meshes.shuttle_g, mat_g_amb, false) end
@@ -1254,7 +1252,7 @@ local function build_static_universe()
         stations = { { name = "helm", pos = { 0.0, 0.0, -3.4 }, color = { 0.06, 0.07, 0.09, 1.0 } } },
         wall_color = { 0.06, 0.07, 0.09, 1.0 },
         deck_color = { 0.05, 0.06, 0.08, 1.0 },
-        max_speed = 11.0, max_turn_deg = 52.0, accel = 16.0, inertial_sway = 0.14,
+        max_speed = 20.0, max_turn_deg = 56.0, accel = 28.0, inertial_sway = 0.14,
         mesh_id = bm,
     })
     S.pk.shuttle = S.shuttle.pocket_id
@@ -1651,20 +1649,125 @@ local function rebuild_holomap()
     end
 end
 
--- ---------------------------------------------------------------------------
--- 7. Build Procedural Planet Battlefield (eng.gen.planet + Voxel City + Biome FX)
--- ---------------------------------------------------------------------------
-function A.build_planet_surface(pl)
+local function clear_planet_visuals()
     for i = 1, #(S.planet_ents or {}) do eng.scene.despawn(S.planet_ents[i]) end
     for i = 1, #(S.beams or {}) do eng.scene.despawn(S.beams[i].ent) end
     for i = 1, #(S.warheads or {}) do if S.warheads[i].ent then eng.scene.despawn(S.warheads[i].ent) end end
     for i = 1, #(S.squad or {}) do despawn_mech_visual(S.squad[i]) end
     for i = 1, #(S.enemies or {}) do despawn_mech_visual(S.enemies[i]) end
     if S.chunk_streamer then S.chunk_streamer:clear() end
+    S.planet_ents, S.beams, S.warheads = {}, {}, {}
+end
 
-    S.planet_ents = {}
-    S.beams = {}
-    S.warheads = {}
+function A.sync_orbital_visuals(want)
+    if not want then
+        local ents = S.orb_ents or {}
+        for i = #ents, 1, -1 do eng.scene.despawn(ents[i]) end
+        S.orb_ents, S.orb_gates, S.orb_mines, S.orb_debris, S.orb_freighters, S.orb_streaks = {}, {}, {}, {}, {}, {}
+        S.orb_kf_ring, S.orb_planet_ring = nil, nil
+        return
+    end
+    if #(S.orb_ents or {}) > 0 or not S.orb_mats then return end
+    clear_planet_visuals()
+    local bm, sm = S.meshes.box, S.meshes.sph
+    local m = S.orb_mats
+    local ents = {}
+    local function add(e) ents[#ents + 1] = e; return e end
+    add(spawn_mesh(S.pk.orbital, nil, "orb_station_hub", { 0.0, 2.0, 232.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station or bm, m.ship, false))
+    if S.meshes.orb_station_m then add(spawn_mesh(S.pk.orbital, nil, "orb_station_m", { 0.0, 2.0, 232.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station_m, m.ship_m, false)) end
+    if S.meshes.orb_station_g then add(spawn_mesh(S.pk.orbital, nil, "orb_station_g", { 0.0, 2.0, 232.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_station_g, m.amb, false)) end
+    add(spawn_box(S.pk.orbital, nil, "orb_station_sign", { 0.0, 6.4, 219.2 }, { 10.0, 3.8, 0.3 }, bm, { tex = S.texs.sign_jens, color = { 1.1, 1.1, 1.1, 1 }, roughness = 0.35 }, false))
+    add(spawn_mesh(S.pk.orbital, nil, "orb_jumpship_hull", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext or bm, m.ship, false))
+    if S.meshes.jumpship_ext_m then add(spawn_mesh(S.pk.orbital, nil, "orb_jumpship_m", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext_m, m.ship_m, false)) end
+    if S.meshes.jumpship_ext_g then add(spawn_mesh(S.pk.orbital, nil, "orb_jumpship_g", { 0.0, 3.0, -48.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.jumpship_ext_g, m.cyan, false)) end
+    S.orb_kf_ring = add(eng.scene.spawn("orb_kf_ring_root"))
+    eng.scene.set_pocket(S.orb_kf_ring, S.pk.orbital); eng.scene.set_pos(S.orb_kf_ring, 0.0, 3.0, -55.0)
+    if S.meshes.orb_kf_ring_m then add(spawn_mesh(S.pk.orbital, S.orb_kf_ring, "orb_kf_m", { 0.0, 0.0, 0.0 }, { 1.32, 1.32, 1.15 }, nil, S.meshes.orb_kf_ring_m, m.ship_m, false)) end
+    if S.meshes.orb_kf_ring_g then add(spawn_mesh(S.pk.orbital, S.orb_kf_ring, "orb_kf_g", { 0.0, 0.0, 0.0 }, { 1.32, 1.32, 1.15 }, nil, S.meshes.orb_kf_ring_g, m.cyan, false)) end
+    if S.meshes.orb_pylons then
+        add(spawn_mesh(S.pk.orbital, nil, "orb_pylons", { 0.0, 3.0, -10.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_pylons, m.ship, false))
+        add(spawn_mesh(S.pk.orbital, nil, "orb_pylons_g", { 0.0, 3.0, -10.5 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_pylons_g, m.cyan, false))
+    end
+    if S.meshes.orb_planet_ring and S.orb_planet_ent then
+        S.orb_planet_ring = add(spawn_mesh(S.pk.orbital, S.orb_planet_ent, "orb_planet_ring", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, { 18.0, 0.0, -24.0 }, S.meshes.orb_planet_ring, m.ring, false))
+    end
+    local gate_pts = { { 0.0, 2.2, 168.0 }, { -8.5, 2.2, 126.0 }, { 8.5, 2.2, 82.0 }, { -7.5, 2.2, 42.0 }, { 0.0, 2.2, 8.0 } }
+    S.orb_gates = {}
+    for i = 1, #gate_pts do
+        local gp = gate_pts[i]
+        if S.meshes.orb_gate then
+            add(spawn_mesh(S.pk.orbital, nil, "orb_gate_" .. i, gp, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_gate, m.ship, false))
+            add(spawn_mesh(S.pk.orbital, nil, "orb_gate_m_" .. i, gp, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_gate_m, m.ship_m, false))
+            local gg = add(spawn_mesh(S.pk.orbital, nil, "orb_gate_g_" .. i, gp, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_gate_g, m.cyan, false))
+            S.orb_gates[i] = { x = gp[1], y = gp[2], z = gp[3], glow = gg, hit = false }
+        end
+    end
+    local mat_mine_hull = { tex = S.texs.ship_trim, normal_tex = S.texs.ship_trim_n, color = { 0.86, 0.34, 0.32, 1.0 }, metallic = 0.62, roughness = 0.32, cast_shadow = true }
+    local mat_mine_eye  = { color = { 1.0, 0.08, 0.06, 1.0 }, emissive = { 3.4, 0.12, 0.08 }, roughness = 0.08 }
+    local mine_pts = { { 1.5, 2.2, 146.0 }, { -9.0, 2.3, 112.0 }, { 4.2, 2.1, 94.0 }, { 7.8, 2.3, 64.0 }, { -6.5, 2.2, 48.0 }, { 1.0, 2.2, 24.0 } }
+    S.orb_mines = {}
+    for i = 1, #mine_pts do
+        local mp = mine_pts[i]
+        local mr = add(eng.scene.spawn("orb_mine_r_" .. i))
+        eng.scene.set_pocket(mr, S.pk.orbital); eng.scene.set_pos(mr, mp[1], mp[2], mp[3])
+        add(spawn_mesh(S.pk.orbital, mr, "orb_mine_" .. i, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_mine or sm, mat_mine_hull, false))
+        if S.meshes.orb_mine_g then add(spawn_mesh(S.pk.orbital, mr, "orb_mine_g_" .. i, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_mine_g, mat_mine_eye, false)) end
+        S.orb_mines[i] = { ent = mr, x = mp[1], y = mp[2], z = mp[3], ox = mp[1], oy = mp[2], oz = mp[3], alive = true }
+    end
+    local deb_pts = {
+        { -12.0, 2.2, 186.0 }, { 12.5, 1.8, 174.0 }, { -5.5, 2.4, 154.0 }, { 13.0, 2.6, 134.0 }, { 5.2, 2.0, 118.0 },
+        { -13.5, 2.5, 100.0 }, { -4.8, 2.2,  74.0 }, { 13.2, 1.9,  56.0 }, { 5.4, 2.3,  34.0 }, { -11.5, 2.1, 18.0 },
+    }
+    S.orb_debris = {}
+    for i = 1, #deb_pts do
+        local dp = deb_pts[i]
+        local de = add(spawn_mesh(S.pk.orbital, nil, "orb_debris_" .. i, dp, { 1.45, 1.45, 1.45 }, nil, S.meshes.orb_debris or sm, m.ship, false))
+        S.orb_debris[i] = { ent = de, x = dp[1], y = dp[2], z = dp[3], ox = dp[1], oy = dp[2], oz = dp[3], alive = true }
+    end
+    local wreck_specs = {
+        { pos = { -26.0, 4.5, 134.0 }, rot = {  8.0,  14.0, -18.0 } },
+        { pos = {  27.0, 2.0,  96.0 }, rot = { -6.0, -16.0,  22.0 } },
+        { pos = { -25.0, 1.5,  56.0 }, rot = { 10.0,  12.0,  15.0 } },
+        { pos = {  26.0, 4.0,  22.0 }, rot = { -8.0, -14.0, -16.0 } },
+    }
+    if S.meshes.orb_wreck then
+        for i = 1, #wreck_specs do
+            local ws = wreck_specs[i]
+            add(spawn_mesh(S.pk.orbital, nil, "orb_wreck_" .. i, ws.pos, { 1.0, 1.0, 1.0 }, ws.rot, S.meshes.orb_wreck, m.ship, false))
+            add(spawn_mesh(S.pk.orbital, nil, "orb_wreck_m_" .. i, ws.pos, { 1.0, 1.0, 1.0 }, ws.rot, S.meshes.orb_wreck_m, m.ship_m, false))
+            add(spawn_mesh(S.pk.orbital, nil, "orb_wreck_g_" .. i, ws.pos, { 1.0, 1.0, 1.0 }, ws.rot, S.meshes.orb_wreck_g, m.amb, false))
+        end
+    end
+    S.orb_freighters = {}
+    if S.meshes.orb_freighter then
+        local fr_specs = { { x = -24.5, y = -2.5, z = 182.0, vz = -9.5, yaw = 0.0 }, { x = 25.0, y = 5.5, z = 44.0, vz = 8.5, yaw = 180.0 } }
+        for i = 1, #fr_specs do
+            local fs = fr_specs[i]
+            local frr = add(eng.scene.spawn("orb_fr_r_" .. i))
+            eng.scene.set_pocket(frr, S.pk.orbital); eng.scene.set_pos(frr, fs.x, fs.y, fs.z); eng.scene.set_rot_deg(frr, 0.0, fs.yaw, 0.0)
+            add(spawn_mesh(S.pk.orbital, frr, "orb_fr_" .. i, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_freighter, m.ship, false))
+            add(spawn_mesh(S.pk.orbital, frr, "orb_fr_m_" .. i, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_freighter_m, m.ship_m, false))
+            add(spawn_mesh(S.pk.orbital, frr, "orb_fr_g_" .. i, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_freighter_g, m.amb, false))
+            S.orb_freighters[i] = { ent = frr, x = fs.x, y = fs.y, z = fs.z, vz = fs.vz }
+        end
+    end
+    S.orb_streaks = {}
+    if S.meshes.orb_streak_g then
+        local st_offs = { { -5.4, 3.6 }, { 5.4, 3.6 }, { -7.2, 1.2 }, { 7.2, 1.2 }, { -4.4, -1.0 }, { 4.4, -1.0 } }
+        for i = 1, #st_offs do
+            local se = add(spawn_mesh(S.pk.orbital, nil, "orb_streak_" .. i, { 0.0, -180.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.orb_streak_g, m.streak, false))
+            S.orb_streaks[i] = { ent = se, ox = st_offs[i][1], oy = st_offs[i][2], phase = (i - 1) / #st_offs }
+        end
+    end
+    S.orb_ents = ents
+end
+
+-- ---------------------------------------------------------------------------
+-- 7. Build Procedural Planet Battlefield (eng.gen.planet + Voxel City + Biome FX)
+-- ---------------------------------------------------------------------------
+function A.build_planet_surface(pl)
+    A.sync_orbital_visuals(false)
+    clear_planet_visuals()
     S.voxels = {}
     S.beacons = {}
     S.vip = nil
@@ -2216,6 +2319,263 @@ function A.apply_settings_live()
     if S.stage then apply_stage_lighting(S.stage) end
 end
 
+local function hide_orbital_streaks()
+    for i = 1, #(S.orb_streaks or {}) do
+        eng.scene.set_pos(S.orb_streaks[i].ent, 0.0, -180.0, 0.0)
+    end
+end
+
+local function burst_orbital_boom(x, y, z, big)
+    local rm = S.settings and S.settings.reduced_motion
+    if S.fx_fire then eng.particles.set_pos(S.fx_fire, x, y, z, S.pk.orbital); eng.particles.burst(S.fx_fire, rm and 8 or (big and 28 or 14)) end
+    if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, x, y, z, S.pk.orbital); eng.particles.burst(S.fx_sparks, rm and 6 or (big and 22 or 12)) end
+    S.sh_boom_t = 0.30
+    S.sh_boom_pos = { x, y, z }
+end
+
+function A.reset_orbital_gauntlet()
+    S.shuttle_shield = 100
+    S.sh_boost_t, S.sh_hit_t, S.sh_boom_t, S.sh_fire_cd, S.sh_roll = 0.0, 0.0, 0.0, 0.0, 0.0
+    S.sh_boom_pos = { 0.0, -180.0, 0.0 }
+    S.sh_gates_hit, S.sh_mines_killed = 0, 0
+    S.sh_tractor_said = false
+    for i = 1, #(S.orb_gates or {}) do
+        local g = S.orb_gates[i]
+        g.hit = false
+        if g.glow and S.meshes and S.meshes.orb_gate_g and S.orb_mat_gate_cy then
+            eng.scene.set_mesh(g.glow, S.meshes.orb_gate_g, S.orb_mat_gate_cy)
+        end
+    end
+    for i = 1, #(S.orb_mines or {}) do
+        local m = S.orb_mines[i]
+        m.alive, m.x, m.y, m.z = true, m.ox, m.oy, m.oz
+        eng.scene.set_pos(m.ent, m.ox, m.oy, m.oz)
+    end
+    for i = 1, #(S.orb_debris or {}) do
+        local d = S.orb_debris[i]
+        d.alive, d.x, d.y, d.z = true, d.ox, d.oy, d.oz
+        eng.scene.set_pos(d.ent, d.ox, d.oy, d.oz)
+    end
+    if S.shuttle then
+        local to_js = (S.shuttle_dock == "station")
+        S.shuttle.pos_x = 0.0
+        S.shuttle.pos_z = to_js and 212.0 or -20.0
+        S.shuttle.yaw_deg = to_js and 0.0 or 180.0
+        S.shuttle.speed = 0.0
+        local by = S.shuttle.base_y or 1.5
+        eng.scene.set_pos(S.shuttle.entity, 0.0, by, S.shuttle.pos_z)
+        eng.scene.set_rot_deg(S.shuttle.entity, 0.0, S.shuttle.yaw_deg, 0.0)
+        eng.portal.sync_kinematics(0.016)
+    end
+end
+
+function A.fire_shuttle_cannon()
+    if (S.sh_fire_cd or 0.0) > 0.0 or not S.shuttle then return false, nil end
+    S.sh_fire_cd = 0.22
+    local rad = (S.shuttle.yaw_deg + (S.yaw or 0.0) * 0.45) * (math.pi / 180.0)
+    local fx, fz = -math.sin(rad), -math.cos(rad)
+    local rx, rz = math.cos(rad), -math.sin(rad)
+    local sx, sy, sz = S.shuttle.pos_x, (S.shuttle.base_y or 1.5) + 0.1, S.shuttle.pos_z
+    local best_item, best_kind, best_d = nil, nil, 70.0
+    local function scan(list, kind)
+        for i = 1, #(list or {}) do
+            local it = list[i]
+            if it.alive then
+                local dx, dz = it.x - sx, it.z - sz
+                local along = dx * fx + dz * fz
+                local perp = math.abs(dx * rx + dz * rz)
+                if along >= 4.0 and along < best_d and perp <= 5.2 then
+                    best_item, best_kind, best_d = it, kind, along
+                end
+            end
+        end
+    end
+    scan(S.orb_mines, "mine")
+    scan(S.orb_debris, "debris")
+    local tx = best_item and best_item.x or (sx + fx * 58.0)
+    local ty = best_item and best_item.y or (sy + 0.5)
+    local tz = best_item and best_item.z or (sz + fz * 58.0)
+    local bcol, bem = { 0.45, 0.96, 1.0, 1.0 }, { 0.95, 2.20, 2.80 }
+    for _, side in ipairs({ -1.65, 1.65 }) do
+        local ox = sx + fx * 4.6 + rx * side
+        local oz = sz + fz * 4.6 + rz * side
+        spawn_beam(S.pk.orbital, ox, sy - 0.15, oz, tx, ty, tz, bcol, bem, 0.22, 0.16)
+    end
+    emit_sfx("laser", S.sfx and S.sfx.laser, 0, 1.5, -3.5, S.pk.shuttle)
+    if best_item then
+        best_item.alive = false
+        eng.scene.set_pos(best_item.ent, best_item.ox, -180.0, best_item.oz)
+        burst_orbital_boom(tx, ty, tz, best_kind == "mine")
+        emit_sfx("boom", S.sfx and S.sfx.boom, 0, 1.5, -4.0, S.pk.shuttle)
+        if best_kind == "mine" then
+            S.sh_mines_killed = (S.sh_mines_killed or 0) + 1
+            S.career.cbills = S.career.cbills + 500
+            say(eng.i18n.t("quips_orb_mine"), 2.8)
+        else
+            S.career.cbills = S.career.cbills + 150
+        end
+    end
+    return true, best_kind
+end
+
+function A.step_orbital_gauntlet(dt, fwd, turn, boost, fire_held, use)
+    local rm = S.settings and S.settings.reduced_motion
+    S.sh_fire_cd = math.max(0.0, (S.sh_fire_cd or 0.0) - dt)
+    S.sh_boost_t = math.max(0.0, (S.sh_boost_t or 0.0) - dt)
+    S.sh_hit_t   = math.max(0.0, (S.sh_hit_t   or 0.0) - dt)
+    S.sh_boom_t  = math.max(0.0, (S.sh_boom_t  or 0.0) - dt)
+    if fire_held then A.fire_shuttle_cannon() end
+
+    local to_js = (S.shuttle_dock == "station")
+    local target_z = to_js and -20.0 or 212.0
+    local in_tractor = (to_js and S.shuttle.pos_z <= -4.0) or ((not to_js) and S.shuttle.pos_z >= 196.0)
+    if in_tractor then
+        S.shuttle.pos_x = S.shuttle.pos_x * math.max(0.0, 1.0 - dt * 5.0)
+        turn = turn * 0.25
+        if not S.sh_tractor_said then
+            S.sh_tractor_said = true
+            say(eng.i18n.t("quips_orb_tractor"), 3.0)
+        end
+    end
+    local eff_fwd = (S.sh_boost_t > 0.0) and 1.65 or (boost and 1.45 or fwd)
+    S.shuttle.yaw_deg = (to_js and 0.0 or 180.0) + turn * -18.0
+    S.shuttle:set_helm_input(eff_fwd, turn * 0.22)
+    S.shuttle:step(dt)
+    S.shuttle.pos_x = eng.math.clamp(S.shuttle.pos_x, -16.5, 16.5)
+
+    local target_roll = (rm or in_tractor) and 0.0 or (-turn * 12.0)
+    S.sh_roll = (S.sh_roll or 0.0) + (target_roll - (S.sh_roll or 0.0)) * math.min(1.0, dt * 8.0)
+    local jolt = ((not rm) and S.sh_hit_t > 0.0) and (math.sin(S.t * 48.0) * 0.16 * (S.sh_hit_t / 0.35)) or 0.0
+    local sh_by = S.shuttle.base_y or 1.5
+    eng.scene.set_pos(S.shuttle.entity, S.shuttle.pos_x + jolt, sh_by, S.shuttle.pos_z)
+    eng.scene.set_rot_deg(S.shuttle.entity, 0.0, S.shuttle.yaw_deg, S.sh_roll)
+    eng.portal.sync_kinematics(dt)
+
+    -- Slingshot Boost Gate crossing + next gate beacon lookup
+    local next_gate, best_gd = nil, 999.0
+    for i = 1, #(S.orb_gates or {}) do
+        local g = S.orb_gates[i]
+        if not g.hit then
+            local dz = math.abs(S.shuttle.pos_z - g.z)
+            local dx = math.abs(S.shuttle.pos_x - g.x)
+            if dz <= 3.6 and dx <= 5.8 then
+                g.hit = true
+                if g.glow and S.meshes and S.meshes.orb_gate_g and S.orb_mat_gate_ok then
+                    eng.scene.set_mesh(g.glow, S.meshes.orb_gate_g, S.orb_mat_gate_ok)
+                end
+                S.sh_gates_hit = (S.sh_gates_hit or 0) + 1
+                S.sh_boost_t = 2.2
+                S.shuttle_shield = math.min(100, (S.shuttle_shield or 100) + 15)
+                S.career.cbills = S.career.cbills + 400
+                emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pk.shuttle)
+                say(eng.i18n.t("quips_orb_gate"), 2.8)
+            else
+                local ahead = to_js and (S.shuttle.pos_z - g.z) or (g.z - S.shuttle.pos_z)
+                if ahead > 0.0 and ahead < best_gd then next_gate, best_gd = g, ahead end
+            end
+        end
+    end
+
+    -- Proximity Mine & Scrap Asteroid hull collision checks (zero soft-lock: deductible at 0% shield!)
+    local function check_hits(list, rad, dmg, big)
+        for i = 1, #(list or {}) do
+            local it = list[i]
+            if it.alive then
+                local dx, dz = S.shuttle.pos_x - it.x, S.shuttle.pos_z - it.z
+                if (dx * dx + dz * dz) <= (rad * rad) then
+                    it.alive = false
+                    eng.scene.set_pos(it.ent, it.ox, -180.0, it.oz)
+                    burst_orbital_boom(it.x, it.y, it.z, big)
+                    S.sh_hit_t = 0.35
+                    S.shuttle_shield = (S.shuttle_shield or 100) - dmg
+                    emit_sfx("boom", S.sfx and S.sfx.boom, 0, 1.5, -2.0, S.pk.shuttle)
+                    if S.shuttle_shield <= 0 then
+                        S.shuttle_shield = 50
+                        S.collateral_cbills = (S.collateral_cbills or 0) + 500
+                        S.career.cbills = math.max(0, S.career.cbills - 500)
+                        say(eng.i18n.t("quips_orb_deduct"), 3.2)
+                    else
+                        say(eng.i18n.t("quips_orb_hit"), 2.6)
+                    end
+                end
+            end
+        end
+    end
+    check_hits(S.orb_mines, 3.4, 25, true)
+    check_hits(S.orb_debris, 2.6, 15, false)
+
+    -- High-speed plasma star-streaks rushing past the windshield (suppressed under reduced_motion)
+    if rm then
+        hide_orbital_streaks()
+    else
+        local dir_z = to_js and -1.0 or 1.0
+        local spd_mul = (S.sh_boost_t > 0.0) and 2.1 or (boost and 1.55 or 1.0)
+        for i = 1, #(S.orb_streaks or {}) do
+            local sk = S.orb_streaks[i]
+            sk.phase = (sk.phase + dt * 1.45 * spd_mul) % 1.0
+            local z_off = (42.0 - sk.phase * 56.0) * dir_z
+            eng.scene.set_pos(sk.ent, S.shuttle.pos_x + sk.ox, sh_by + sk.oy, S.shuttle.pos_z + z_off)
+            eng.scene.set_scale(sk.ent, 1.0, 1.0, 0.75 + spd_mul * 0.55)
+        end
+    end
+
+    -- 4-Light Orbital Choreography reusing unused S.stage_pts[3..6] (stays strictly 15/16 persist lights!)
+    if S.stage_pts and #S.stage_pts >= 6 then
+        local br = (S.settings and S.settings.brightness) or 1.0
+        if (not rm) and S.sh_hit_t > 0.0 then
+            eng.render.set_light(S.stage_pts[3], { pocket = S.pk.shuttle, pos = { 0.0, 2.2, -2.5 }, color = { 3.2 * br, 0.35 * br, 0.18 * br }, range = 7.5 })
+        elseif (not rm) and S.sh_boost_t > 0.0 then
+            eng.render.set_light(S.stage_pts[3], { pocket = S.pk.shuttle, pos = { 0.0, 2.1, -2.8 }, color = { 0.35 * br, 2.2 * br, 2.9 * br }, range = 7.5 })
+        else
+            eng.render.set_light(S.stage_pts[3], { pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+        end
+        if next_gate then
+            eng.render.set_light(S.stage_pts[4], { pocket = S.pk.orbital, pos = { next_gate.x, next_gate.y + 0.5, next_gate.z }, color = { 0.55 * br, 2.8 * br, 3.6 * br }, range = 28.0 })
+        else
+            eng.render.set_light(S.stage_pts[4], { pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+        end
+        if S.sh_boom_t > 0.0 and S.sh_boom_pos then
+            local k = S.sh_boom_t / 0.30
+            eng.render.set_light(S.stage_pts[5], { pocket = S.pk.orbital, pos = S.sh_boom_pos, color = { 4.2 * k * br, 1.8 * k * br, 0.35 * k * br }, range = 24.0 })
+        else
+            eng.render.set_light(S.stage_pts[5], { pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+        end
+        local bpos = to_js and { 0.0, 3.0, -16.0 } or { 0.0, 2.5, 214.0 }
+        local bcol = to_js and { 0.45 * br, 2.6 * br, 3.4 * br } or { 2.8 * br, 1.6 * br, 0.45 * br }
+        eng.render.set_light(S.stage_pts[6], { pocket = S.pk.orbital, pos = bpos, color = bcol, range = 34.0 })
+    end
+
+    if S.sh_yoke then eng.scene.set_rot_deg(S.sh_yoke, -eff_fwd * 8.0, 0.0, turn * -28.0) end
+    if S.sh_lever then eng.scene.set_rot_deg(S.sh_lever, -eff_fwd * 20.0, 0.0, 0.0) end
+
+    local dist_m = math.floor(math.abs(S.shuttle.pos_z - target_z))
+    local tag = in_tractor and " TRC" or ((S.sh_boost_t > 0.0) and " OVR" or "")
+    S.act_sub = string.format("SHLD %d%% G%d/%d M%d/%d%s", S.shuttle_shield or 100, S.sh_gates_hit or 0, #(S.orb_gates or {}), S.sh_mines_killed or 0, #(S.orb_mines or {}), tag)
+    S.prompt = "[Click] Cannon [W/Space] Boost [A/D] Bank [E] Auto-Dock (" .. tostring(dist_m) .. "m)"
+    S.act_pri = "AUTO-DOCK"
+
+    local arrived = (to_js and S.shuttle.pos_z <= -18.5) or ((not to_js) and S.shuttle.pos_z >= 210.0) or (S.stage_t >= S.transit_dur)
+    if arrived or (use and S.stage_t > 0.6) then
+        local clean_bonus = arrived and (S.shuttle_shield or 0) >= 75
+        S.shuttle_dock = to_js and "jumpship" or "station"
+        S.shuttle.pos_x = 0.0
+        S.shuttle.pos_z = to_js and -20.0 or 212.0
+        S.shuttle.yaw_deg = to_js and 0.0 or 180.0
+        S.sh_roll = 0.0
+        S.shuttle:set_helm_input(0.0, 0.0)
+        S.shuttle:step(0.016)
+        hide_orbital_streaks()
+        emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pk.shuttle)
+        A.enter_stage("shuttle_walk")
+        if clean_bonus then
+            S.career.cbills = S.career.cbills + 1000
+            say(eng.i18n.t("quips_orb_clean"), 3.8)
+        else
+            say("Shuttle docked at " .. ((S.shuttle_dock == "jumpship") and "CoreUnit Jumpship!" or "Space Station!"), 3.5)
+        end
+    end
+end
+
 function A.enter_stage(stage)
     S.stage = stage
     S.stage_t = 0.0
@@ -2226,10 +2586,14 @@ function A.enter_stage(stage)
     elseif stage == "shuttle_walk" then
         S.pocket = S.pk.shuttle
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.65, 3.2, 0.0, 0.0
+        A.sync_orbital_visuals(true)
+        hide_orbital_streaks()
     elseif stage == "shuttle_fly" then
         S.pocket = S.pk.shuttle
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.72, -3.2, 0.0, 0.0
-        S.transit_dur = (S.career.active_crew == 3) and 14.0 or 18.0
+        S.transit_dur = (S.career.active_crew == 3) and 22.0 or 26.0
+        A.sync_orbital_visuals(true)
+        A.reset_orbital_gauntlet()
         say(eng.i18n.t("quips_shuttle"), 4.0)
     elseif stage == "jumpship" then
         S.pocket = S.pk.jumpship
@@ -2457,7 +2821,7 @@ function A.get_current_objective()
         end
         return "obj_exit_shuttle", 0.0, 2.0, 3.6, S.pk and S.pk.shuttle
     elseif st == "shuttle_fly" then
-        return (S.shuttle_dock == "station") and "obj_fly_shuttle" or "obj_return_station", 0.0, 2.0, -20.0, S.pk and S.pk.orbital
+        return (S.shuttle_dock == "station") and "obj_fly_shuttle" or "obj_return_station", 0.0, 2.0, (S.shuttle_dock == "station") and -20.0 or 212.0, S.pk and S.pk.orbital
     elseif st == "jumpship" then
         if ph == "READY_PAYOUT" then
             if S.jumpship_at_planet then return "obj_return_jumpship", -7.0, 2.4, -4.5, S.pk and S.pk.jumpship end
@@ -2672,6 +3036,23 @@ function init()
         orb_station_m      = eng.asset.load_mesh("assets/meshes/orb_station_m.obj"),
         orb_station_g      = eng.asset.load_mesh("assets/meshes/orb_station_g.obj"),
         orb_debris         = eng.asset.load_mesh("assets/meshes/orb_debris.obj"),
+        orb_kf_ring_m      = eng.asset.load_mesh("assets/meshes/orb_kf_ring_m.obj"),
+        orb_kf_ring_g      = eng.asset.load_mesh("assets/meshes/orb_kf_ring_g.obj"),
+        orb_gate           = eng.asset.load_mesh("assets/meshes/orb_gate.obj"),
+        orb_gate_m         = eng.asset.load_mesh("assets/meshes/orb_gate_m.obj"),
+        orb_gate_g         = eng.asset.load_mesh("assets/meshes/orb_gate_g.obj"),
+        orb_mine           = eng.asset.load_mesh("assets/meshes/orb_mine.obj"),
+        orb_mine_g         = eng.asset.load_mesh("assets/meshes/orb_mine_g.obj"),
+        orb_wreck          = eng.asset.load_mesh("assets/meshes/orb_wreck.obj"),
+        orb_wreck_m        = eng.asset.load_mesh("assets/meshes/orb_wreck_m.obj"),
+        orb_wreck_g        = eng.asset.load_mesh("assets/meshes/orb_wreck_g.obj"),
+        orb_freighter      = eng.asset.load_mesh("assets/meshes/orb_freighter.obj"),
+        orb_freighter_m    = eng.asset.load_mesh("assets/meshes/orb_freighter_m.obj"),
+        orb_freighter_g    = eng.asset.load_mesh("assets/meshes/orb_freighter_g.obj"),
+        orb_pylons         = eng.asset.load_mesh("assets/meshes/orb_pylons.obj"),
+        orb_pylons_g       = eng.asset.load_mesh("assets/meshes/orb_pylons_g.obj"),
+        orb_planet_ring    = eng.asset.load_mesh("assets/meshes/orb_planet_ring.obj"),
+        orb_streak_g       = eng.asset.load_mesh("assets/meshes/orb_streak_g.obj"),
         js_rib             = eng.asset.load_mesh("assets/meshes/js_rib_arch.obj"),
         js_rib_m           = eng.asset.load_mesh("assets/meshes/js_rib_arch_m.obj"),
         js_orrery_base     = eng.asset.load_mesh("assets/meshes/js_orrery_base.obj"),
@@ -3178,10 +3559,24 @@ function update(dt)
     S.stage_t = S.stage_t + dt
     handle_split_toggles()
 
-    -- Animate orbital debris, Rusty Reactor ceiling fans, Jumpship brass orrery, beams & warheads!
+    -- Animate orbital setpieces (spinning K-F ring, mines, patrolling freighters, debris), bar fans, orrery & beams!
+    local rm_anim = S.settings and S.settings.reduced_motion
+    if S.orb_kf_ring then
+        eng.scene.set_rot_deg(S.orb_kf_ring, 0.0, 0.0, rm_anim and 0.0 or (S.t * 14.0))
+    end
+    for i = 1, #(S.orb_mines or {}) do
+        local m = S.orb_mines[i]
+        if m.alive then eng.scene.set_rot_deg(m.ent, 0.0, 0.0, S.t * 22.0 + i * 35.0) end
+    end
+    for i = 1, #(S.orb_freighters or {}) do
+        local fr = S.orb_freighters[i]
+        fr.z = fr.z + fr.vz * dt
+        if fr.z < 12.0 then fr.z = 200.0 elseif fr.z > 200.0 then fr.z = 12.0 end
+        eng.scene.set_pos(fr.ent, fr.x, fr.y, fr.z)
+    end
     for i = 1, #S.orb_debris do
         local d = S.orb_debris[i]
-        eng.scene.set_rot_deg(d.ent, S.t * 18.0 + i * 20.0, S.t * 25.0, 0.0)
+        if d.alive ~= false then eng.scene.set_rot_deg(d.ent, S.t * 18.0 + i * 20.0, S.t * 25.0, 0.0) end
     end
     for i = 1, #(S.bar_fans or {}) do
         eng.scene.set_rot_deg(S.bar_fans[i], 0.0, S.t * 145.0 * ((i == 1) and 1.0 or -1.0), 0.0)
@@ -3295,27 +3690,9 @@ function update(dt)
         local myaw, mpitch = mobile_look_delta(dt)
         S.yaw = eng.math.clamp(S.yaw - mdx * 0.14 - myaw * 0.65 - glx * 45.0 * dt, -32.0, 32.0)
         S.pitch = eng.math.clamp(S.pitch - mdy * 0.14 * inv - mpitch * 0.65 - gly * 35.0 * inv * dt, -20.0, 20.0)
-        local fwd = eng.input.down("up") and 1.0 or (eng.input.down("down") and -0.4 or 0.45)
-        if eng.input.down("jump") then fwd = 1.35 end
-        local turn = (eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0) + gmx
-        local to_js = (S.shuttle_dock == "station")
-        S.shuttle.yaw_deg = to_js and (turn * -18.0) or (180.0 + turn * -18.0)
-        S.shuttle:set_helm_input(fwd, turn * 0.25)
-        S.shuttle:step(dt)
-        if S.sh_yoke then eng.scene.set_rot_deg(S.sh_yoke, -fwd * 10.0, 0.0, turn * -28.0) end
-        if S.sh_lever then eng.scene.set_rot_deg(S.sh_lever, -fwd * 24.0, 0.0, 0.0) end
-        S.prompt = "[W/Space] Thrust [A/D] Dodge Debris [E] Auto-Dock (" .. tostring(math.floor(math.abs(S.shuttle.pos_z - (to_js and -22.0 or 78.0)))) .. "m)"
-        S.act_pri = "AUTO-DOCK"
-        local arrived = (to_js and S.shuttle.pos_z <= -18.0) or ((not to_js) and S.shuttle.pos_z >= 74.0) or (S.stage_t >= S.transit_dur)
-        if arrived or (use and S.stage_t > 0.6) then
-            S.shuttle_dock = to_js and "jumpship" or "station"
-            S.shuttle.pos_z = to_js and -20.0 or 78.0
-            S.shuttle:set_helm_input(0.0, 0.0)
-            S.shuttle:step(0.016)
-            emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pk.shuttle)
-            A.enter_stage("shuttle_walk")
-            say("Shuttle docked at " .. ((S.shuttle_dock == "jumpship") and "CoreUnit Jumpship!" or "Space Station!"), 3.5)
-        end
+        local fwd = eng.input.down("up") and 1.0 or (eng.input.down("down") and -0.4 or 0.55)
+        local turn = eng.math.clamp((eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0) + gmx, -1.0, 1.0)
+        A.step_orbital_gauntlet(dt, fwd, turn, eng.input.down("jump"), fire or eng.input.down("fire"), use)
 
     elseif S.stage == "jumpship" then
         walk_fp(dt, 5.4)
@@ -3693,6 +4070,10 @@ function draw()
         local pkey = "phase_" .. ((S.stage == "shuttle_walk" or S.stage == "shuttle_fly") and "shuttle"
             or ((S.stage == "dropship_walk" or S.stage == "dropship_fly") and "dropship" or S.stage))
         eng.ui.label(16, 60, "LOC: " .. eng.i18n.t(pkey) .. " | ACTIVE JOB: " .. (S.active_contract and S.active_contract.title or eng.i18n.t("obj_accept")), 0.80 * sc, { 0.65, 1.0, 0.78, 1.0 })
+        if S.stage == "shuttle_fly" and S.act_sub ~= "" then
+            local scol = ((S.shuttle_shield or 100) <= 50) and { 1.0, 0.42, 0.34, 1.0 } or { 0.42, 0.96, 1.0, 1.0 }
+            eng.ui.label(16, 84, "SHUTTLE: " .. S.act_sub, 0.82 * sc, scol)
+        end
     end
 
     if (S.saving_t or 0) > 0 then

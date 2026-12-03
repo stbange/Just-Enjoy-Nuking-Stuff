@@ -1607,15 +1607,8 @@ def build_heavy_metal_spacecraft_meshes():
     js.add_slab((0.0, 9.2, -16.0), (4.6, 3.6, 5.8), band=0, top_scale=(0.74, 0.78), bevel=0.35)
     js_m.add_strut((0.0, 12.6, -17.0), (0.0, 18.5, -17.0), w=0.35, h=0.35, band=1)  # Comm mast
     js_m.add_strut((-2.2, 15.2, -17.0), (2.2, 15.2, -17.0), w=0.22, h=0.22, band=1)
-    # Colossal Octagonal Kearny-Fuchida Hyper-Drive Ring encircling midship (z = -7.0, R = 16.2m!)
-    kf_out = [(math.cos(a * math.pi / 4.0 + math.pi / 8.0) * 16.8, math.sin(a * math.pi / 4.0 + math.pi / 8.0) * 16.8, -7.0) for a in range(9)]
-    kf_in  = [(math.cos(a * math.pi / 4.0 + math.pi / 8.0) * 15.1, math.sin(a * math.pi / 4.0 + math.pi / 8.0) * 15.1, -7.0) for a in range(9)]
-    js_m.add_tube(kf_out, 1.45, sides=6, band=1, cap=False)
-    js_g.add_tube(kf_in,  0.95, sides=6, band=1, cap=False)  # Blazing electric-cyan K-F ring!
-    for k in range(4):
-        ang = k * math.pi / 2.0 + math.pi / 4.0
-        js_m.add_strut((math.cos(ang) * 6.5, math.sin(ang) * 6.5, -7.0),
-                       (math.cos(ang) * 16.2, math.sin(ang) * 16.2, -7.0), w=1.0, h=1.0, band=1)
+    # Central K-F Drive Ring mounting hub collar at z = -7.0 (actual rotating octagonal ring is orb_kf_ring_m/g.obj!)
+    js_m.add_faceted_cyl((0.0, 0.0, -9.0), 8.2, 8.2, 4.0, sides=8, band=1, rot=(90, 0, 0))
     # Glowing electric-cyan Hangar Bay Interior Backwall & Guide Strips facing incoming shuttle!
     js_g.add_slab((0.0, 0.0, 14.5), (6.0, 3.6, 0.4), band=1)  # Deep glowing cyan hangar core
     for sx in (-5.6, 5.6):
@@ -2061,6 +2054,167 @@ def build_heavy_metal_bar_characters():
     save_torso("foenx", a, m, g)
 
 
+def build_orbital_gauntlet_meshes():
+    """Generate Phase 7 Heavy Metal modular orbital gauntlet setpieces (<3000 verts each, reusing ship_trim)."""
+    # 1. ROTATING OCTAGONAL KEARNY-FUCHIDA HYPER-DRIVE RING (origin at 0,0,0; spawned at Jumpship midship)
+    kfm, kfg = ObjBuilder(), ObjBuilder()
+    kf_out = [(math.cos(a * math.pi / 4.0 + math.pi / 8.0) * 16.8, math.sin(a * math.pi / 4.0 + math.pi / 8.0) * 16.8, 0.0) for a in range(9)]
+    kf_in  = [(math.cos(a * math.pi / 4.0 + math.pi / 8.0) * 15.1, math.sin(a * math.pi / 4.0 + math.pi / 8.0) * 15.1, 0.0) for a in range(9)]
+    kfm.add_tube(kf_out, 1.45, sides=6, band=1, cap=False)
+    kfg.add_tube(kf_in,  0.98, sides=6, band=1, cap=False)
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        kfm.add_strut((math.cos(ang) * 7.6, math.sin(ang) * 7.6, 0.0),
+                      (math.cos(ang) * 16.4, math.sin(ang) * 16.4, 0.0), w=1.05, h=1.05, band=1)
+    for k in range(8):
+        ang = k * math.pi / 4.0 + math.pi / 8.0
+        kfm.add_slab((math.cos(ang) * 17.6, math.sin(ang) * 17.6, 0.0), (1.15, 0.95, 1.55), band=1, rot=(0, 0, math.degrees(ang)), bevel=0.2)
+        kfg.add_slab((math.cos(ang) * 14.3, math.sin(ang) * 14.3, 0.0), (0.65, 0.45, 0.85), band=1, rot=(0, 0, math.degrees(ang)))
+    kfm.save(MESH_DIR / "orb_kf_ring_m.obj")
+    kfg.save(MESH_DIR / "orb_kf_ring_g.obj")
+
+    # 2. OCTAGONAL SLINGSHOT BOOST GATE (11.8m clear bore, bolted gunmetal frame, hazard clamp struts, cyan chevrons)
+    gt, gtm, gtg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    for k in range(8):
+        ang = k * math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        deg = math.degrees(ang)
+        # Main octagonal outer armor segment + inner beveled flange
+        gt.add_slab((ca * 6.9, sa * 6.9, 0.0), (0.85, 2.95, 1.35), band=0, rot=(0, 0, deg), bevel=0.18)
+        gtm.add_slab((ca * 7.55, sa * 7.55, 0.0), (0.38, 1.35, 1.55), band=1, rot=(0, 0, deg), bevel=0.08)
+        # Corner bolted gusset plates at vertices
+        vang = ang + math.pi / 8.0
+        gtm.add_slab((math.cos(vang) * 7.25, math.sin(vang) * 7.25, 0.0), (0.82, 0.82, 1.65), band=1, rot=(0, 0, math.degrees(vang)), bevel=0.12)
+        # Glowing cyan inner energy coil segments lining the aperture
+        gtg.add_slab((ca * 5.75, sa * 5.75, 0.0), (0.28, 2.25, 0.65), band=1, rot=(0, 0, deg))
+    # 4 heavy diagonal yellow-black hazard clamp struts + glowing inner chevrons
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        gt.add_slab((ca * 5.65, sa * 5.65, 0.0), (0.95, 0.55, 0.95), band=3, rot=(0, 0, math.degrees(ang)), bevel=0.08)
+        gtg.add_slab((ca * 4.85, sa * 4.85, 0.0), (0.35, 0.72, 0.42), band=1, rot=(0, 0, math.degrees(ang)))
+    gt.save(MESH_DIR / "orb_gate.obj")
+    gtm.save(MESH_DIR / "orb_gate_m.obj")
+    gtg.save(MESH_DIR / "orb_gate_g.obj")
+
+    # 3. SPIKED CRIMSON CORPORATE PROXIMITY MINE (8-spike faceted naval mine + front/back crimson glare eyes)
+    mn, mng = ObjBuilder(), ObjBuilder()
+    # Heavy 3-tier faceted octagonal iron sphere core (radius ~1.45m)
+    mn.add_faceted_cyl((0.0, -0.55, 0.0), 1.45, 1.45, 1.10, sides=8, band=0, cap=False)
+    mn.add_faceted_cyl((0.0,  0.55, 0.0), 1.45, 0.88, 0.65, sides=8, band=0, cap=True)
+    mn.add_faceted_cyl((0.0, -1.20, 0.0), 0.88, 1.45, 0.65, sides=8, band=0, cap=True)
+    mn.add_faceted_cyl((0.0, -0.18, 0.0), 1.62, 1.62, 0.36, sides=8, band=2, cap=True)  # Riveted rust-iron weld belt
+    # 8 razor-sharp perimeter armor spikes + 2 polar spikes
+    for k in range(8):
+        ang = k * math.pi / 4.0 + math.pi / 8.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        mn.add_spike((ca * 1.30, sa * 1.30, 0.0), (ca * 2.65, sa * 2.65, 0.0), radius=0.28, sides=4, band=1)
+    for sy in (-1.0, 1.0):
+        mn.add_spike((0.0, sy * 1.10, 0.0), (0.0, sy * 2.40, 0.0), radius=0.26, sides=4, band=1)
+    # Front (+Z) and rear (-Z) recessed armored collars + blazing crimson sensor eyes!
+    for sz in (-1.0, 1.0):
+        mn.add_faceted_cyl((0.0, 0.0, sz * 1.15), 0.82, 0.70, 0.42, sides=8, band=2, rot=(sz * 90, 0, 0))
+        mng.add_faceted_cyl((0.0, 0.0, sz * 1.42), 0.56, 0.44, 0.28, sides=8, band=1, rot=(sz * 90, 0, 0))
+        mng.add_slab((0.0, 0.0, sz * 1.66), (0.34, 0.34, 0.14), band=1)
+    mn.save(MESH_DIR / "orb_mine.obj")
+    mng.save(MESH_DIR / "orb_mine_g.obj")
+
+    # 4. SHATTERED DERELICT CORPORATE DREADNOUGHT HULL RIBCAGE (28m long canyon framing silhouette)
+    wk, wkm, wkg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # 5 massive shattered armor bulkhead arch ribs with jagged torn breaks
+    for rz, rscale, gap in ((-12.0, 1.0, 0), (-6.0, 1.08, 1), (0.0, 0.96, 2), (6.5, 1.04, 0), (12.5, 0.90, 1)):
+        for k in range(6):
+            if (k == 2 and gap == 1) or (k == 3 and gap == 2):
+                continue  # Torn blast holes in the hull skeleton!
+            ang = (k / 6.0) * 2.0 * math.pi + 0.3
+            ca, sa = math.cos(ang), math.sin(ang)
+            wk.add_slab((ca * 5.2 * rscale, sa * 4.4 * rscale, rz), (0.85, 2.35 * rscale, 1.25),
+                        band=(2 if (k + gap) % 3 == 0 else 0), rot=(0, 0, math.degrees(ang)), bevel=0.16)
+    # Jagged torn armor hull slabs + twisted exposed steel girders spanning the wreckage
+    wk.add_slab((-4.8, -1.2, -3.5), (0.65, 3.2, 7.8), band=0, rot=(0, 6, -12), bevel=0.14)
+    wk.add_slab(( 4.5,  1.8,  4.2), (0.65, 2.9, 6.8), band=2, rot=(0, -8, 16), bevel=0.14)
+    wk.add_slab(( 0.2, -4.6, -1.0), (4.4, 0.72, 11.2), band=0, rot=(4, 0, 6), bevel=0.15)
+    for gx, gy in ((-4.2, 3.4), (4.4, 3.0), (-3.8, -3.6), (4.2, -3.2), (0.0, 4.6)):
+        wkm.add_strut((gx, gy, -13.5), (gx * 0.92, gy * 1.06, 13.5), w=0.38, h=0.38, band=1)
+    # Broken diagonal cross-trusses & jagged protruding steel spines
+    wkm.add_strut((-4.2, 3.4, -9.0), ( 4.2, -3.2,  1.5), w=0.30, h=0.30, band=1)
+    wkm.add_strut(( 4.4, 3.0, -3.0), (-3.8, -3.6,  8.5), w=0.30, h=0.30, band=1)
+    wkm.add_strut((-4.0, 2.5,  5.0), (-7.8,  6.2, 10.2), w=0.34, h=0.34, band=1)
+    # Glowing amber damaged plasma conduits & sparking hull breaches
+    wkg.add_strut((-3.4, 0.8, -8.5), (-3.0, 1.2,  2.5), w=0.22, h=0.22, band=1)
+    wkg.add_slab(( 3.4, -0.8,  1.2), (0.75, 0.75, 1.35), band=1, rot=(12, 18, 25))
+    wkg.add_slab((-1.8,  3.2, -4.5), (0.65, 0.65, 0.95), band=1, rot=(-15, 22, 10))
+    wk.save(MESH_DIR / "orb_wreck.obj")
+    wkm.save(MESH_DIR / "orb_wreck_m.obj")
+    wkg.save(MESH_DIR / "orb_wreck_g.obj")
+
+    # 5. ARMORED INDUSTRIAL ORBITAL FREIGHTER (24m heavy tug + 8 glowing amber plasma cargo pods, facing -Z)
+    fr, frm, frg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # Chunky beveled armored tractor cab at front (z = -11.5..-4.5)
+    fr.add_slab((0.0, 0.3, -8.2), (3.4, 2.5, 3.4), band=0, top_scale=(0.82, 0.86), bevel=0.32)
+    fr.add_slab((0.0, 2.6, -7.8), (2.4, 0.95, 2.1), band=0, top_scale=(0.76, 0.78), bevel=0.18)  # Armored bridge cupola
+    fr.add_slab((0.0, -1.6, -11.4), (3.1, 0.65, 0.45), band=3)  # Front yellow-black ram bumper
+    frg.add_slab((0.0, 2.75, -9.8), (1.75, 0.42, 0.25), band=1)  # Blazing amber cab viewport slit
+    for sx in (-1.0, 1.0):
+        fr.add_slab((sx * 4.0, -0.4, -7.8), (0.95, 1.85, 2.4), band=2, bevel=0.18)  # Flanking armor sponsons
+        frm.add_strut((sx * 1.4, 0.0, -5.0), (sx * 1.4, 0.0, 11.8), w=0.45, h=0.45, band=1)  # Twin tow spine girders
+        frm.add_strut((sx * 1.4, 1.4, -5.0), (sx * 1.4, 1.4, 11.8), w=0.28, h=0.28, band=1)
+    # 4 pairs of giant glowing amber plasma cargo pods along the spine (z = -2.2..+9.8)
+    for cz in (-2.0, 1.8, 5.6, 9.4):
+        frm.add_slab((0.0, 0.2, cz), (3.6, 1.65, 0.35), band=1)  # Cross-clamp bulkhead
+        for sx in (-1.0, 1.0):
+            fr.add_slab((sx * 2.85, 0.1, cz), (1.25, 1.45, 1.50), band=0, bevel=0.15)  # Pod armor ribs
+            frg.add_slab((sx * 3.15, 0.1, cz), (1.05, 1.10, 1.15), band=1)  # Glowing amber plasma cargo core!
+    # Stern drive block + twin glowing thruster bells
+    fr.add_slab((0.0, 0.2, 12.2), (3.1, 2.1, 1.1), band=0, bevel=0.22)
+    for sx in (-1.5, 1.5):
+        frm.add_faceted_cyl((sx, 0.1, 13.6), 1.05, 0.82, 1.5, sides=8, band=1, rot=(90, 0, 0))
+        frg.add_faceted_cyl((sx, 0.1, 14.4), 0.72, 0.50, 0.6, sides=8, band=1, rot=(90, 0, 0))
+    fr.save(MESH_DIR / "orb_freighter.obj")
+    frm.save(MESH_DIR / "orb_freighter_m.obj")
+    frg.save(MESH_DIR / "orb_freighter_g.obj")
+
+    # 6. TWIN JUMPSHIP APPROACH PYLONS & CONVERGING CYAN MAGNETIC TRACTOR RINGS (centered at z = -10.5!)
+    py, pyg = ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        # Towering beveled gunmetal pylon tower at x = +-13.0
+        py.add_slab((sx * 13.0, -0.5, 0.0), (2.2, 10.5, 2.8), band=0, top_scale=(0.76, 0.78), bevel=0.35)
+        py.add_slab((sx * 14.8, -5.5, 0.0), (1.5, 5.2, 3.5), band=2, bevel=0.25)  # Outer heavy buttress
+        py.add_slab((sx * 12.2,  8.8, 0.0), (2.0, 0.85, 2.4), band=3)  # Top hazard collar
+        py.add_slab((sx * 12.2, -8.8, 0.0), (2.0, 0.85, 2.4), band=3)  # Bottom hazard collar
+        py.add_slab((sx * 10.6,  0.0, 0.0), (0.85, 4.4, 4.4), band=1, bevel=0.22)  # Emitter dish housing
+        # Glowing electric-cyan octagonal magnetic tractor emitter ring facing inward (+-X)
+        t_ring = [(sx * 9.6, math.cos(a * math.pi / 4.0) * 3.8, math.sin(a * math.pi / 4.0) * 3.8) for a in range(9)]
+        pyg.add_tube(t_ring, 0.42, sides=6, band=1, cap=False)
+        # Twin converging cyan tractor energy beams shooting from emitter ring straight into Jumpship hangar mouth (z = -14.5)!
+        pyg.add_strut((sx * 9.5,  2.2, -1.6), (sx * 5.2,  2.8, -14.6), w=0.24, h=0.24, band=1)
+        pyg.add_strut((sx * 9.5, -2.2, -1.6), (sx * 5.2, -2.8, -14.6), w=0.24, h=0.24, band=1)
+        pyg.add_slab((sx * 12.8, 10.4, 0.0), (0.65, 0.65, 0.65), band=1)  # Pylon tip nav beacon
+    py.save(MESH_DIR / "orb_pylons.obj")
+    pyg.save(MESH_DIR / "orb_pylons_g.obj")
+
+    # 7. FACETED GOLDEN-OCHRE PLANETARY RING BAND (local to S.orb_planet_ent R=42; inner/outer bands + Cassini gap)
+    pr = ObjBuilder()
+    segs = 32
+    for r_in, r_out, band in ((54.0, 69.0, 2), (73.0, 90.0, 1)):
+        for i in range(segs):
+            a0 = (i / segs) * 2.0 * math.pi
+            a1 = ((i + 1) / segs) * 2.0 * math.pi
+            p0 = (math.cos(a0) * r_in,  0.0, math.sin(a0) * r_in)
+            p1 = (math.cos(a1) * r_in,  0.0, math.sin(a1) * r_in)
+            p2 = (math.cos(a1) * r_out, 0.0, math.sin(a1) * r_out)
+            p3 = (math.cos(a0) * r_out, 0.0, math.sin(a0) * r_out)
+            # Double-sided crisp ring quads so visible from above and below!
+            pr.add_flat_quad(p0, p1, p2, p3, band=band, out_hint=(0.0,  1.0, 0.0))
+            pr.add_flat_quad(p0, p3, p2, p1, band=band, out_hint=(0.0, -1.0, 0.0))
+    pr.save(MESH_DIR / "orb_planet_ring.obj")
+
+    # 8. HIGH-SPEED PLASMA STAR-STREAK BLADE (windshield parallax streaks along Z)
+    sk = ObjBuilder()
+    sk.add_slab((0.0, 0.0, 0.0), (0.055, 0.055, 5.5), band=1, top_scale=(0.35, 0.85), bot_scale=(0.35, 0.85))
+    sk.save(MESH_DIR / "orb_streak_g.obj")
+
+
 def main():
     MESH_DIR.mkdir(parents=True, exist_ok=True)
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -2089,6 +2243,7 @@ def main():
     build_rusty_reactor_bar_and_ship_meshes()
     build_heavy_metal_spacecraft_meshes()
     build_heavy_metal_bar_characters()
+    build_orbital_gauntlet_meshes()
 
     objs = sorted(MESH_DIR.glob("*.obj"))
     pngs = sorted(TEX_DIR.glob("*.png"))
