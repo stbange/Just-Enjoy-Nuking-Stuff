@@ -47,11 +47,14 @@ local gp_count, gp_mx, gp_my, gp_lx, gp_ly, xr_active_flag = 0, 0.0, 0.0, 0.0, 0
 local cur_lang = "en"
 local kicked_ids = {}
 local telemetry_logs = {}
+local sfx_logs = {}
 eng = {
     log = {
         info = function(msg)
             if type(msg) == "string" and (msg:find("@JENS_UI|", 1, true) or msg:find("@JENS_UI2|", 1, true) or msg:find("@JENS_RADAR|", 1, true)) then
                 telemetry_logs[#telemetry_logs + 1] = msg
+            elseif type(msg) == "string" and msg:find("@JENS_SFX|", 1, true) then
+                sfx_logs[#sfx_logs + 1] = msg
             end
         end,
         warn = function() end, error = function() end,
@@ -640,6 +643,7 @@ S.ui_mode = "playing"
 for _, cmd in ipairs({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31 }) do
     A.dispatch_web_cmd(cmd)
 end
+A.dispatch_web_cmd(21) -- toggle mute back off so subsequent melee/jukebox tests emit SFX
 S.ui_mode = "playing"
 -- Exercise bitmask decoder via p3_up/p3_down/p3_left/p3_right/p3_act (bits = 1+2+4+8+16 = 31)
 S.split_count = 1; reset_inputs()
@@ -942,6 +946,17 @@ S.ds_y = 53.7
 A.step_dropship_flight(0.05, 0.0, true, false, false)
 assert(S.stage == "dropship_walk" and not S.dropship_landed and S.contract_phase == "READY_PAYOUT", "Hot-LZ ascent docks at Jumpship & marks READY_PAYOUT")
 assert(_G._u_peak_vis <= 460, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
+local seen_sfx = {}
+for i = 1, #sfx_logs do
+    local kind, arg, seq = sfx_logs[i]:match("^@JENS_SFX|([^|]*)|([^|]*)|(%d+)$")
+    assert(kind and tonumber(seq), "every @JENS_SFX log carries kind, arg, and anti-dedup sequence counter: " .. tostring(sfx_logs[i]))
+    seen_sfx[kind] = (arg ~= "" and arg) or true
+end
+for _, req_k in ipairs({ "stage_station", "stage_mech_cockpit", "cleave", "jukebox", "nuke", "cannon", "step" }) do
+    assert(seen_sfx[req_k], "emitted expected audio event: " .. req_k)
+end
+assert(type(seen_sfx.stage_mech_cockpit) == "string", "stage_mech_cockpit carries active planet biome_id for soundtrack routing")
+
 
 
 

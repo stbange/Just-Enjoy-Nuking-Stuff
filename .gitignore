@@ -10,3 +10,5 @@ game/saves/
 .DS_Store
 __pycache__/
 *.pyc
+# Local secrets written by `elevenlabs onboard`
+/.env

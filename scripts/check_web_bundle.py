@@ -62,7 +62,16 @@ def main() -> int:
     args = ap.parse_args()
 
     dist_dir = os.path.abspath(args.dist_dir)
-    for req in ("index.html", "engine.js", "engine.wasm", "manifests/just_enjoy_nuking_stuff.json"):
+    audio_reqs = [
+        f"games/just_enjoy_nuking_stuff/assets/audio/{fn}"
+        for fn in (
+            "bgm_bar_clubbed.mp3", "bgm_transit_industrial.mp3", "bgm_combat_heavy.mp3", "bgm_horror_drone.mp3",
+            "sfx_step.mp3", "sfx_cannon.mp3", "sfx_laser.mp3", "sfx_cleave.mp3", "sfx_hit.mp3", "sfx_limb.mp3",
+            "sfx_nuke_launch.mp3", "sfx_nuke_blast.mp3", "sfx_boom.mp3", "sfx_startup.mp3", "sfx_alarm.mp3",
+            "sfx_chime.mp3", "sfx_radio.mp3",
+        )
+    ]
+    for req in ("index.html", "engine.js", "engine.wasm", "manifests/just_enjoy_nuking_stuff.json", *audio_reqs):
         p = os.path.join(dist_dir, req)
         if not os.path.isfile(p) or os.path.getsize(p) < 64:
             print(f"[WEB FAIL] missing or empty {p}", file=sys.stderr)

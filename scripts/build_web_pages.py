@@ -970,10 +970,50 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       applyWebLocalization();
     }
 
-    // Zero-dependency WebAudio SFX/Ambience/Voice-Ducking + Haptics Engine
+    // ElevenLabs Heavy Metal SFX, Cyber-Breakbeat Soundtrack, Voice-Ducking + Haptics Engine
     const JensAudio = (() => {
       const isHeadless = !!(navigator.webdriver || /HeadlessChrome/i.test(navigator.userAgent || ''));
-      let ctx = null, master = null, musicG = null, sfxG = null, voiceG = null, filt = null, ambOsc = null, duckTimer = null, unlocked = false;
+      const AUDIO_BASE = 'games/__SLUG__/assets/audio/';
+      const BGM_FILES = {
+        bar: 'bgm_bar_clubbed.mp3',
+        transit: 'bgm_transit_industrial.mp3',
+        combat: 'bgm_combat_heavy.mp3',
+        horror: 'bgm_horror_drone.mp3',
+      };
+      const SFX_FILES = {
+        step: 'sfx_step.mp3',
+        cannon: 'sfx_cannon.mp3',
+        laser: 'sfx_laser.mp3',
+        cleave: 'sfx_cleave.mp3',
+        hit: 'sfx_hit.mp3',
+        limb: 'sfx_limb.mp3',
+        nuke_launch: 'sfx_nuke_launch.mp3',
+        nuke: 'sfx_nuke_blast.mp3',
+        boom: 'sfx_boom.mp3',
+        startup: 'sfx_startup.mp3',
+        alarm: 'sfx_alarm.mp3',
+        chime: 'sfx_chime.mp3',
+        radio: 'sfx_radio.mp3',
+      };
+      const JUKE_ORDER = ['combat', 'bar', 'transit'];
+      let ctx = null, master = null, comp = null, bass = null, filt = null, musicG = null, sfxG = null, voiceG = null;
+      let duckTimer = null, ducked = false, muffled = false, unlocked = false;
+      let desiredBgm = 'bar', activeBgmKey = '', activeBgmSrc = null, activeBgmGain = null, jukeIdx = 0;
+      const sfxBufs = {}, bgmBufs = {}, bgmLoads = {}, lastSfxAt = {};
+
+      function decodeUrl(rel) {
+        return fetch(AUDIO_BASE + rel).then((r) => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.arrayBuffer();
+        }).then((ab) => ctx.decodeAudioData(ab));
+      }
+      function loadBgm(key) {
+        if (bgmBufs[key]) return Promise.resolve(bgmBufs[key]);
+        if (!bgmLoads[key]) {
+          bgmLoads[key] = decodeUrl(BGM_FILES[key]).then((b) => { bgmBufs[key] = b; return b; }).catch(() => null);
+        }
+        return bgmLoads[key];
+      }
       function ensure() {
         if (isHeadless || !unlocked) return false;
         if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return true; }
@@ -982,32 +1022,63 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         try {
           ctx = new AC();
           master = ctx.createGain();
+          comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -10; comp.knee.value = 12; comp.ratio.value = 6;
+          comp.attack.value = 0.003; comp.release.value = 0.18;
+          bass = ctx.createBiquadFilter();
+          bass.type = 'lowshelf'; bass.frequency.value = 85; bass.gain.value = 4.5;
           filt = ctx.createBiquadFilter();
-          filt.type = 'lowpass'; filt.frequency.value = 18000;
+          filt.type = 'lowpass'; filt.frequency.value = muffled ? 3400 : 18000;
           musicG = ctx.createGain(); sfxG = ctx.createGain(); voiceG = ctx.createGain();
-          musicG.connect(filt); sfxG.connect(filt); voiceG.connect(master);
-          filt.connect(master); master.connect(ctx.destination);
-          ambOsc = ctx.createOscillator();
-          ambOsc.type = 'triangle'; ambOsc.frequency.value = 55;
-          const ambSub = ctx.createGain(); ambSub.gain.value = 0.08;
-          ambOsc.connect(ambSub); ambSub.connect(musicG); ambOsc.start();
+          musicG.connect(bass); sfxG.connect(bass); bass.connect(filt); filt.connect(comp);
+          voiceG.connect(comp); comp.connect(master); master.connect(ctx.destination);
           syncGains();
+          for (const [k, fn] of Object.entries(SFX_FILES)) {
+            decodeUrl(fn).then((b) => { sfxBufs[k] = b; }).catch(() => {});
+          }
+          playBgm(desiredBgm);
+          setTimeout(() => { for (const k of Object.keys(BGM_FILES)) loadBgm(k); }, 1200);
           return true;
         } catch (_) { return false; }
       }
       function syncGains() {
         if (!ctx) return;
         const m = webPrefs.muted ? 0 : (webPrefs.volMaster / 100);
+        const musMul = ducked ? 0.20 : 0.58;
         master.gain.setTargetAtTime(m, ctx.currentTime, 0.03);
-        musicG.gain.setTargetAtTime((webPrefs.volMusic / 100) * 0.35, ctx.currentTime, 0.06);
-        sfxG.gain.setTargetAtTime(webPrefs.volSfx / 100, ctx.currentTime, 0.03);
+        musicG.gain.setTargetAtTime((webPrefs.volMusic / 100) * musMul, ctx.currentTime, 0.06);
+        sfxG.gain.setTargetAtTime((webPrefs.volSfx / 100) * 1.05, ctx.currentTime, 0.03);
         voiceG.gain.setTargetAtTime(webPrefs.volVoice / 100, ctx.currentTime, 0.03);
       }
-      function duck() {
-        if (!ctx) return;
-        musicG.gain.setTargetAtTime((webPrefs.volMusic / 100) * 0.14, ctx.currentTime, 0.05);
+      function setMuffled(flag) {
+        muffled = !!flag;
+        if (ctx && filt) filt.frequency.setTargetAtTime(muffled ? 3400 : 18000, ctx.currentTime, 0.15);
+      }
+      function duck(ms = 2200) {
+        ducked = true;
+        syncGains();
         clearTimeout(duckTimer);
-        duckTimer = setTimeout(() => syncGains(), 2200);
+        duckTimer = setTimeout(() => { ducked = false; syncGains(); }, ms);
+      }
+      function playBgm(key) {
+        if (!BGM_FILES[key]) return;
+        desiredBgm = key;
+        if (!ensure() || activeBgmKey === key) return;
+        loadBgm(key).then((buf) => {
+          if (!buf || !ctx || desiredBgm !== key || activeBgmKey === key) return;
+          const now = ctx.currentTime;
+          if (activeBgmSrc && activeBgmGain) {
+            const oldSrc = activeBgmSrc, oldG = activeBgmGain;
+            oldG.gain.setTargetAtTime(0.0001, now, 0.14);
+            setTimeout(() => { try { oldSrc.stop(); oldSrc.disconnect(); oldG.disconnect(); } catch (_) {} }, 650);
+          }
+          const src = ctx.createBufferSource(), g = ctx.createGain();
+          src.buffer = buf; src.loop = true;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.setTargetAtTime(1.0, now, 0.18);
+          src.connect(g); g.connect(musicG); src.start(now);
+          activeBgmKey = key; activeBgmSrc = src; activeBgmGain = g;
+        });
       }
       function tone(freq, dur, type = 'sawtooth', vol = 0.16, bus = 'sfx') {
         if (webPrefs.muted || !ensure()) return;
@@ -1019,28 +1090,54 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         o.connect(g); g.connect(bus === 'voice' ? voiceG : sfxG);
         o.start(); o.stop(ctx.currentTime + dur + 0.02);
       }
+      function playSfx(key, vol = 0.9, pitchSpread = 0.08, fbFreq = 180, fbDur = 0.15, bus = 'sfx') {
+        if (webPrefs.muted || !ensure()) return;
+        const nowMs = performance.now();
+        if (nowMs - (lastSfxAt[key] || 0) < 35) return;
+        lastSfxAt[key] = nowMs;
+        const buf = sfxBufs[key];
+        if (!buf) { tone(fbFreq, fbDur, 'sawtooth', Math.min(0.28, vol * 0.25), bus); return; }
+        const src = ctx.createBufferSource(), g = ctx.createGain();
+        src.buffer = buf;
+        src.playbackRate.value = 1.0 + (Math.random() - 0.5) * pitchSpread;
+        g.gain.value = vol;
+        src.connect(g); g.connect(bus === 'voice' ? voiceG : sfxG);
+        src.start();
+      }
       function vib(pat) {
         if (!isHeadless && webPrefs.haptics && !document.body.classList.contains('reduced-motion') && navigator.vibrate) {
           try { navigator.vibrate(pat); } catch (_) {}
         }
       }
       function onEvent(ev, arg) {
-        if (isHeadless) return;
         if (ev.startsWith('stage_')) {
-          if (ctx && filt) {
-            filt.frequency.setTargetAtTime(ev === 'stage_mech_cockpit' ? 1600 : 18000, ctx.currentTime, 0.15);
-            const hzMap = { stage_station: 62, stage_jumpship: 48, stage_dropship_walk: 52, stage_mech_cockpit: 72, stage_planet_eva: 44 };
-            if (ambOsc) ambOsc.frequency.setTargetAtTime(hzMap[ev] || 55, ctx.currentTime, 0.25);
-          }
+          setMuffled(ev === 'stage_mech_cockpit');
+          if (ev === 'stage_station') playBgm('bar');
+          else if (ev === 'stage_mech_cockpit' || ev === 'stage_planet_eva') playBgm(arg === 'horror_moon' ? 'horror' : 'combat');
+          else playBgm('transit');
           return;
         }
-        if (ev === 'footstep') { tone(70, 0.09, 'sine', 0.12); vib(12); }
-        else if (ev === 'laser' || ev === 'cannon') { tone(ev === 'laser' ? 520 : 190, 0.14, 'sawtooth', 0.16); vib(24); }
-        else if (ev === 'nuke_launch' || ev === 'boom') { tone(95, 0.42, 'sawtooth', 0.28); vib([60, 30, 90]); }
-        else if (ev === 'limb' || ev === 'fail') { tone(310, 0.24, 'square', 0.20); duck(); vib([40, 20, 40]); }
-        else if (ev === 'startup' || ev === 'chime' || ev === 'payout' || ev === 'ui') { tone(640, 0.11, 'triangle', 0.14); vib(15); }
+        if (isHeadless) return;
+        if (ev === 'step' || ev === 'footstep') { playSfx('step', 0.88, 0.12, 65, 0.12); vib(14); }
+        else if (ev === 'cannon') { playSfx('cannon', 0.96, 0.10, 150, 0.16); vib(26); }
+        else if (ev === 'laser') { playSfx('laser', 0.86, 0.10, 520, 0.14); vib(20); }
+        else if (ev === 'cleave') { playSfx('cleave', 1.0, 0.10, 210, 0.22); vib([30, 15, 35]); }
+        else if (ev === 'hit') { playSfx('hit', 0.90, 0.12, 260, 0.14); vib(28); }
+        else if (ev === 'limb') { playSfx('limb', 1.05, 0.06, 310, 0.24); duck(1800); vib([45, 20, 45]); }
+        else if (ev === 'nuke_launch') { playSfx('nuke_launch', 1.0, 0.04, 140, 0.35); vib([35, 20, 50]); }
+        else if (ev === 'nuke') { playSfx('nuke', 1.30, 0.03, 70, 0.85); duck(3200); vib([90, 30, 140, 35, 110]); }
+        else if (ev === 'boom') { playSfx('boom', 1.05, 0.10, 95, 0.42); vib([60, 25, 80]); }
+        else if (ev === 'startup') { playSfx('startup', 0.92, 0.04, 520, 0.18); vib(22); }
+        else if (ev === 'alarm' || ev === 'heat' || ev === 'fail') { playSfx('alarm', 0.92, 0.03, 680, 0.22); duck(2000); vib([40, 25, 40]); }
+        else if (ev === 'jukebox') {
+          jukeIdx = (jukeIdx + 1) % JUKE_ORDER.length;
+          playBgm(JUKE_ORDER[jukeIdx]);
+          playSfx('chime', 0.85, 0.04, 640, 0.12);
+          vib(18);
+        }
+        else if (ev === 'chime' || ev === 'payout' || ev === 'ui') { playSfx('chime', 0.82, 0.06, 640, 0.11); vib(15); }
         else if (ev === 'voice') {
-          duck(); tone(880, 0.06, 'sine', 0.08, 'voice');
+          duck(2400); playSfx('radio', 0.65, 0.04, 880, 0.06, 'voice');
           if (unlocked && !webPrefs.muted && webPrefs.volVoice > 0 && window.speechSynthesis && arg) {
             try {
               window.speechSynthesis.cancel();
@@ -1052,11 +1149,14 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
           }
         }
       }
-      window.addEventListener('pointerdown', () => {
+      const unlockAudio = () => {
+        if (unlocked) return;
         unlocked = true;
         if (!isHeadless) setTimeout(() => ensure(), 0);
-      }, { once: true });
-      return { syncGains, onEvent, vib };
+      };
+      window.addEventListener('pointerdown', unlockAudio, { passive: true });
+      window.addEventListener('keydown', unlockAudio, { passive: true });
+      return { syncGains, setMuffled, onEvent, vib, BGM_FILES, SFX_FILES };
     })();
 
     let injectFn = null;
@@ -1342,6 +1442,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       document.getElementById('visor-mech').classList.toggle('active', inMech);
       document.getElementById('tac-cluster').classList.toggle('active', (inMech && startup >= 3) || stage === 'planet_eva');
       document.getElementById('btn-cam').textContent = (extCamStr === '1') ? '3P CAM' : '1P CAM';
+      JensAudio.setMuffled(inMech && extCamStr !== '1');
 
       const ty = parseInt(torsoYaw || '0', 10);
       document.getElementById('lbl-torso').textContent = (ty >= 0 ? '+' : '') + ty + '\u00b0';
@@ -1505,9 +1606,8 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       if (idx >= 0) { drawRadar(s.slice(idx + 12)); return; }
       idx = s.indexOf('@JENS_SFX|');
       if (idx >= 0) {
-        const rest = s.slice(idx + 10);
-        const sep = rest.indexOf('|');
-        JensAudio.onEvent(sep >= 0 ? rest.slice(0, sep) : rest, sep >= 0 ? rest.slice(sep + 1) : '');
+        const parts = s.slice(idx + 10).split('|');
+        JensAudio.onEvent(parts[0] || '', parts[1] || '');
         return;
       }
       idx = s.indexOf('@JENS_MSG|');
@@ -2142,6 +2242,7 @@ def main() -> int:
 
     game_src = [f for f in list_rel(root, "game") if not f.startswith(("game/tests/", "game/saves/"))]
     game_files = copy_mapped(root, game_src, out_dir, remap_prefix=("game/", f"games/{SLUG}/"))
+    vfs_game_files = [f for f in game_files if not f.endswith(".mp3")]
 
     mod_src = list_rel(root, "mods/big_bada_boom")
     mod_files = copy_mapped(root, mod_src, out_dir)
@@ -2150,7 +2251,7 @@ def main() -> int:
     manifest = {
         "id": SLUG,
         "title": meta.get("title", "Just Enjoy Nuking Stuff (J.E.N.S.)"),
-        "files": shared_files + game_files,
+        "files": shared_files + vfs_game_files,
         "mod_files": mod_files,
     }
     (out_dir / "manifests" / f"{SLUG}.json").write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")

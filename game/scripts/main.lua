@@ -937,8 +937,14 @@ end
 local function emit_sfx(kind, clip, x, y, z, pocket, voice_txt)
     local cfg = S.settings
     if not (cfg and cfg.muted) then
-        if clip then eng.audio.play(clip, x or 0, y or 1.5, z or 0, pocket or S.pocket) end
-        eng.log.info("@JENS_SFX|" .. tostring(kind) .. "|" .. tostring(voice_txt or ""))
+        if clip then
+            eng.audio.play(clip, x or 0, y or 1.5, z or 0, pocket or S.pocket)
+            if S.sfx and S.sfx.sub and (kind == "nuke" or kind == "boom" or kind == "cannon" or kind == "step" or kind == "cleave") then
+                eng.audio.play(S.sfx.sub, x or 0, y or 1.5, z or 0, pocket or S.pocket)
+            end
+        end
+        S.sfx_seq = ((S.sfx_seq or 0) % 9999) + 1
+        eng.log.info("@JENS_SFX|" .. tostring(kind) .. "|" .. tostring(voice_txt or "") .. "|" .. tostring(S.sfx_seq))
     end
 end
 
@@ -2593,7 +2599,7 @@ function A.fire_mech_melee(shooter, target, target_zone, pocket)
     -- Zero-heat Heavy Metal blade cleave (Claymore / Raptor Blades / Chainsword / Plasma Halberd)
     shooter.melee_cd = 0.85
     shooter.melee_anim_t = 0.34
-    emit_sfx("limb", S.sfx and S.sfx.shear, shooter.x, 7.6, shooter.z, pocket)
+    emit_sfx("cleave", S.sfx and (S.sfx.cleave or S.sfx.shear), shooter.x, 7.6, shooter.z, pocket)
 
     local rad = (shooter.leg_yaw + shooter.torso_yaw) * (math.pi / 180.0)
     local fx, fz = -math.sin(rad), -math.cos(rad)
@@ -3477,7 +3483,8 @@ function A.enter_stage(stage)
         S.yaw, S.pitch = pm.leg_yaw, 0.0
     end
     apply_stage_lighting(stage)
-    emit_sfx("stage_" .. tostring(stage), nil)
+    local pl = S.solar and S.solar.planets and S.solar.planets[S.selected_planet or 1]
+    emit_sfx("stage_" .. tostring(stage), nil, 0, 1.5, 0, S.pocket, pl and pl.biome_id or "")
 end
 
 function A.trigger_contract_failure(reason)
@@ -4050,14 +4057,16 @@ function init()
         sp_expl        = eng.asset.load_texture("assets/textures/sprite_explosion.png", true),
     }
     S.sfx = {
-        cannon = eng.audio.synth("noise", 160, 0.16, 55),
-        laser  = eng.audio.synth("saw", 640, 0.14, 240),
-        nuke   = eng.audio.synth("noise", 95, 0.85, 22),
-        boom   = eng.audio.synth("noise", 130, 0.45, 34),
+        sub    = eng.audio.synth("sine", 58, 0.24, 24),
+        cannon = eng.audio.synth("noise", 135, 0.20, 42),
+        laser  = eng.audio.synth("saw", 580, 0.16, 190),
+        cleave = eng.audio.synth("saw", 190, 0.24, 48),
+        nuke   = eng.audio.synth("noise", 82, 0.95, 20),
+        boom   = eng.audio.synth("noise", 115, 0.52, 28),
         chime  = eng.audio.synth("sine", 520, 0.18, 880),
-        step   = eng.audio.synth("triangle", 82, 0.12, 36),
-        shear  = eng.audio.synth("noise", 420, 0.22, 95),
-        alarm  = eng.audio.synth("square", 780, 0.20, 520),
+        step   = eng.audio.synth("triangle", 68, 0.16, 28),
+        shear  = eng.audio.synth("noise", 380, 0.24, 82),
+        alarm  = eng.audio.synth("square", 720, 0.22, 480),
         radio  = eng.audio.synth("sine", 920, 0.08, 680),
     }
 
@@ -4676,7 +4685,7 @@ function update(dt)
         elseif eng.math.dist3(S.px, 0, S.pz, 31.2, 0, 14.5) < 3.8 then
             S.prompt = "[E] Spin Heavy Metal Jukebox"
             S.act_pri = "JUKEBOX"
-            if use then emit_sfx("laser", S.sfx and S.sfx.laser, 31.2, 1.8, 14.5, S.pk.jumpship); say(eng.i18n.t("quips_jukebox"), 4.0) end
+            if use then emit_sfx("jukebox", S.sfx and S.sfx.chime, 31.2, 1.8, 14.5, S.pk.jumpship); say(eng.i18n.t("quips_jukebox"), 4.0) end
         elseif in_pool then
             S.prompt = "[E] 0.8G Hydro-Pool Cannonball Splash!"
             S.act_pri = "SPLASH!"
