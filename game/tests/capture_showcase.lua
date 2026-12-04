@@ -24,13 +24,13 @@ function playtest_frame(f)
     elseif f == 24 then
         -- 3. CoreUnit Jumpship Bridge & Rotating Brass Orrery Solar System Holomap
         A.enter_stage("jumpship")
-        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 2.25, 3.6, 0.0, -4.0
+        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 2.35, 21.8, 0.0, -4.0
     elseif f == 27 then
         eng.capture.screenshot("03_jumpship_holomap.png")
     elseif f == 34 then
-        -- 4. Dropship Mech Bay showing sculpted CoreUnit Mechs & callsign gantries
+        -- 4. Monumental 3-Section Dropship Mech Bay (full-scale 14m CoreUnit Mechs + Elevated Upper Re-Entry Bridge!)
         A.enter_stage("dropship_walk")
-        S.px, S.py, S.pz, S.yaw, S.pitch = 0.4, 3.2, 9.6, 10.0, -4.0
+        S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 4.2, 13.5, 4.0, -3.0
     elseif f == 37 then
         eng.capture.screenshot("04_dropship_mech_bay.png")
     elseif f == 44 then

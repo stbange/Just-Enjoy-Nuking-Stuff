@@ -24,11 +24,11 @@ The Space Station hub SHALL render as "The Rusty Reactor" Heavy Metal noir dive 
 - **THEN** the cockpit activates that chassis's faceted canopy mask, personal props, animated ignition/nuke indicators, per-chassis lighting, and visible exterior weapon silhouette within `check_conformity.py --strict`
 
 ### Requirement: Heavy Metal Orbital Shuttle, Jumpship, and Union Dropship Vessels
-The Orbital Shuttle, CoreUnit Jumpship, and Union Spheroid Dropship SHALL render with faceted hard-surface multi-material `.obj` exteriors and walkable interiors, baked normal maps (`ship_trim_n.png`), wet steel decks, 3-pane mullioned armored windshields, animated flight yokes/levers, octagonal Orrery holo-table, cathedral mech-bay gantry clamps, and reclaimed vehicle floodlights keeping all cabins shady within the engine persistent light cap.
+The Orbital Shuttle, 9-room full-hull CoreUnit Jumpship, and monumental 3-section Union Dropship SHALL render with faceted multi-material `.obj` geometry, baked normal maps (`ship_trim_n.png`), wet steel decks, 3-pane windshields, neon wayfinding signs, Pilot Quarters, Cantina, glowing turquoise Hydro-Pool, 16m Mech-Transit Blast Gate, spinning K-F Engine rings, Aft Dropship Fusion Engine, and 9-zone single-source chiaroscuro lighting within the 16-light and 512-visual caps.
 
 #### Scenario: Walking and flying across Shuttle, Jumpship, and Dropship uses Heavy Metal cabins and shady single-source lighting
-- **WHEN** the player boards the Orbital Shuttle, flies to the CoreUnit Jumpship, and enters the Union Dropship for planetary descent
-- **THEN** each vessel renders its multi-material Heavy Metal exterior and interior architecture with animated flight controls, clear playtest lanes, and localized single-source lighting using reclaimed vehicle light handles
+- **WHEN** the player boards the Orbital Shuttle, explores the 9-room CoreUnit Jumpship, and enters the monumental 3-section Union Dropship for planetary descent
+- **THEN** each vessel renders its multi-material Heavy Metal exterior and interior architecture with animated controls, clustered visual streaming, clear playtest lanes, and localized single-source lighting using reclaimed vehicle light handles
 
 ### Requirement: Visible Weapon Beams and Ballistic Arcing Mini-Nuke Warheads
 Primary weapons and `FOENX`'s Nano-Weld tool SHALL spawn visible 3D beam/tracer visuals, and firing a `J.E.N.S. Tactical Mini-Nuke` SHALL launch a visible finned warhead along a ballistic 3D arc that detonates on impact to fracture voxel structures and ignite blackbody fireballs.

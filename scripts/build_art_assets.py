@@ -1864,20 +1864,20 @@ def build_heavy_metal_spacecraft_meshes():
     dh_m.save(MESH_DIR / "ds_helm_m.obj")
     dh_g.save(MESH_DIR / "ds_helm_g.obj")
 
-    # Armored 3-Pane Re-Entry Windshield Roll-Cage Frame (z = -12.64, framing 7.4x3.0m portal at y = 1.2..4.2!) + Side/Aft Frames
+    # Armored 3-Pane Upper Re-Entry Bridge Windshield Frame (34x20x36m Dropship: z=-17.62, y=4.3..7.7!) + Side/Aft Mech Frames
     dwf = ObjBuilder()
-    dwf.add_slab((0.0, 4.32, -12.62), (4.05, 0.24, 0.26), band=0, bevel=0.05)  # Top windshield lintel
-    dwf.add_slab((0.0, 1.08, -12.62), (4.05, 0.20, 0.26), band=0, bevel=0.05)  # Bottom sill
+    dwf.add_slab((0.0, 7.82, -17.60), (4.95, 0.28, 0.28), band=0, bevel=0.06)  # Top windshield lintel
+    dwf.add_slab((0.0, 4.18, -17.60), (4.95, 0.24, 0.28), band=0, bevel=0.06)  # Bottom sill
     for sx in (-1.0, 1.0):
-        dwf.add_slab((sx * 3.84, 2.70, -12.62), (0.24, 1.72, 0.26), band=0, bevel=0.05)  # Outer pillars
+        dwf.add_slab((sx * 4.74, 6.00, -17.60), (0.28, 1.92, 0.28), band=0, bevel=0.06)  # Outer pillars
         # Iconic Heavy Metal angled trapezoid mullions dividing the re-entry windshield into 3 panes!
-        dwf.add_strut((sx * 1.82, 1.12, -12.58), (sx * 1.36, 4.28, -12.58), w=0.22, h=0.24, band=0)
-        # Side viewport frames (x = +-10.64, y = 1.3..3.5, z = -2.2..+2.2)
-        dwf.add_slab((sx * 10.64, 3.60, 0.0), (0.20, 0.16, 2.40), band=0)
-        dwf.add_slab((sx * 10.64, 1.20, 0.0), (0.20, 0.16, 2.40), band=0)
-        # Aft blast-ramp bulkhead frame (z = +12.62, door 4.2x4.0m)
-        dwf.add_slab((sx * 2.28, 2.10, 12.62), (0.28, 2.10, 0.28), band=0)
-    dwf.add_slab((0.0, 4.22, 12.62), (2.60, 0.28, 0.30), band=3)  # Aft hazard blast-ramp header!
+        dwf.add_strut((sx * 2.24, 4.22, -17.56), (sx * 1.66, 7.78, -17.56), w=0.24, h=0.26, band=0)
+        # Side viewport frames (x = +-16.64, y = 1.3..3.5, z = -2.2..+2.2)
+        dwf.add_slab((sx * 16.64, 3.60, 0.0), (0.24, 0.18, 2.50), band=0)
+        dwf.add_slab((sx * 16.64, 1.20, 0.0), (0.24, 0.18, 2.50), band=0)
+        # Giant aft mech-ramp bulkhead frame (z = +17.60, 8.0m wide x 6.4m tall!)
+        dwf.add_slab((sx * 4.30, 3.30, 17.60), (0.42, 3.30, 0.36), band=0)
+    dwf.add_slab((0.0, 6.65, 17.60), (4.75, 0.38, 0.38), band=3)  # Aft hazard mech blast-ramp header!
     dwf.save(MESH_DIR / "ds_win_frame.obj")
 
 
@@ -2215,6 +2215,226 @@ def build_orbital_gauntlet_meshes():
     sk.save(MESH_DIR / "orb_streak_g.obj")
 
 
+def build_jumpship_carrier_meshes():
+    """Generate Phase 8 Heavy Metal full-hull Jumpship & 3-section Dropship meshes (<2500 verts each)."""
+    # 1. STANDARD OCTAGONAL HAZARD BLAST BULKHEAD ARCHWAY (clear bore x=-3.6..+3.6, y=0..5.2)
+    ar, arm, arg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        ar.add_slab((sx * 4.25, 2.55, 0.0), (0.68, 2.55, 0.92), band=0, bevel=0.10)
+        ar.add_slab((sx * 3.68, 2.30, 0.0), (0.18, 2.25, 1.04), band=3)  # Yellow-black hazard inner jam!
+        ar.add_strut((sx * 4.05, 4.95, 0.0), (sx * 2.55, 5.85, 0.0), w=0.58, h=0.90, band=3)
+        arm.add_faceted_cyl((sx * 4.65, 1.40, 0.58), 0.16, 0.14, 2.8, sides=6, band=1)  # Hydraulic blast pistons
+        arg.add_slab((sx * 4.20, 4.35, 0.55), (0.16, 0.55, 0.08), band=1)
+        arg.add_slab((sx * 4.20, 4.35, -0.55), (0.16, 0.55, 0.08), band=1)
+    ar.add_slab((0.0, 5.95, 0.0), (2.95, 0.42, 0.96), band=0, bevel=0.08)
+    arg.add_slab((0.0, 5.56, 0.55), (2.10, 0.12, 0.08), band=1)
+    arg.add_slab((0.0, 5.56, -0.55), (2.10, 0.12, 0.08), band=1)
+    ar.save(MESH_DIR / "js_arch.obj")
+    arm.save(MESH_DIR / "js_arch_m.obj")
+    arg.save(MESH_DIR / "js_arch_g.obj")
+
+    # 2. COLOSSAL 16m-TALL x 14m-WIDE MECH-TRANSIT BLAST GATE (connects Heavy Mech Bay -> Dropship Hangar!)
+    mg, mgm, mgg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        mg.add_slab((sx * 8.45, 7.20, 0.0), (1.45, 7.20, 1.85), band=0, bevel=0.22)  # Towering steel buttress
+        mg.add_slab((sx * 7.15, 6.80, 0.0), (0.42, 6.80, 2.05), band=3)  # Giant yellow-black hazard chamfer!
+        mg.add_strut((sx * 8.00, 13.8, 0.0), (sx * 4.80, 16.4, 0.0), w=1.25, h=1.85, band=0)
+        mg.add_strut((sx * 7.10, 13.4, 0.0), (sx * 4.40, 15.6, 0.0), w=0.45, h=2.05, band=3)
+        mgm.add_faceted_cyl((sx * 9.35, 2.0, 1.15), 0.38, 0.34, 10.5, sides=8, band=1)  # Massive hydraulic gate rams
+        mgm.add_faceted_cyl((sx * 9.35, 2.0, -1.15), 0.38, 0.34, 10.5, sides=8, band=1)
+        for by in (4.5, 9.5, 13.8):
+            mgg.add_slab((sx * 8.15, by, 1.05), (0.36, 0.85, 0.16), band=1)
+            mgg.add_slab((sx * 8.15, by, -1.05), (0.36, 0.85, 0.16), band=1)
+    mg.add_slab((0.0, 16.5, 0.0), (5.50, 0.95, 1.95), band=0, bevel=0.18)
+    mg.add_slab((0.0, 15.5, 0.0), (4.60, 0.38, 2.08), band=3)
+    mgg.add_slab((0.0, 16.4, 1.08), (3.80, 0.28, 0.16), band=1)
+    mgg.add_slab((0.0, 16.4, -1.08), (3.80, 0.28, 0.16), band=1)
+    mg.save(MESH_DIR / "js_mech_gate.obj")
+    mgm.save(MESH_DIR / "js_mech_gate_m.obj")
+    mgg.save(MESH_DIR / "js_mech_gate_g.obj")
+
+    # 3. BOW SHUTTLE HANGAR GLOWING CYAN FORCEFIELD MOUTH & OVERHEAD RAIL CRANE (z = +45.4)
+    ff, ffg = ObjBuilder(), ObjBuilder()
+    for sx in (-1.0, 1.0):
+        ff.add_slab((sx * 9.20, 4.40, 0.0), (1.15, 4.40, 1.25), band=0, bevel=0.16)
+        ff.add_slab((sx * 8.10, 4.10, 0.0), (0.32, 4.10, 1.38), band=3)
+        ff.add_strut((sx * 8.80, 7.80, 0.0), (sx * 6.20, 9.10, 0.0), w=0.85, h=1.20, band=0)
+    ff.add_slab((0.0, 9.10, 0.0), (6.80, 0.55, 1.25), band=0, bevel=0.12)
+    ff.add_slab((0.0, 0.22, 0.0), (8.20, 0.22, 1.35), band=3)
+    # Glowing cyan energy forcefield emitter ribs + translucent-feel perimeter plasma arc!
+    ffg.add_slab((0.0, 4.45, 0.0), (7.85, 4.05, 0.12), band=1)  # Blazing electric-cyan forcefield barrier wall!
+    ff.save(MESH_DIR / "js_forcefield.obj")
+    ffg.save(MESH_DIR / "js_forcefield_g.obj")
+
+    sc = ObjBuilder()
+    sc.add_slab((0.0, 8.35, 0.0), (9.80, 0.36, 0.52), band=3, bevel=0.06)  # Overhead yellow-black shuttle rail crane!
+    sc.add_slab((3.40, 7.85, 0.0), (0.85, 0.42, 0.72), band=1, bevel=0.05)  # Winch carriage
+    sc.add_strut((3.40, 7.60, 0.0), (3.40, 5.40, 0.0), w=0.08, h=0.08, band=1)
+    for sx in (-1.0, 1.0):
+        sc.add_slab((sx * 9.5, 1.15, -3.5), (1.15, 1.15, 1.45), band=2, bevel=0.08)  # Industrial fuel tank crate
+        sc.add_slab((sx * 9.4, 0.68,  3.2), (0.95, 0.68, 1.10), band=3, bevel=0.06)  # Hazard cargo container
+    sc.save(MESH_DIR / "js_sh_crane.obj")
+
+    # 4. PANORAMIC OBSERVATION ROOM 3-BAY ARMORED VIEWPORT FRAME + BENCHES (local along Z, facing -X!)
+    ow, owm = ObjBuilder(), ObjBuilder()
+    ow.add_slab((0.0, 0.62, 0.0), (0.45, 0.62, 6.20), band=0, bevel=0.08)  # Lower armored knee-wall
+    ow.add_slab((0.0, 5.85, 0.0), (0.45, 0.65, 6.20), band=0, bevel=0.08)  # Upper window lintel
+    for pz in (-5.95, -2.00, 2.00, 5.95):
+        ow.add_slab((0.0, 3.25, pz), (0.48, 2.65, 0.34), band=0, bevel=0.08)  # Heavy beveled window mullions
+        owm.add_strut((0.36, 1.25, pz), (0.36, 5.20, pz), w=0.09, h=0.09, band=1)
+    for bz in (-3.2, 3.2):
+        ow.add_slab((2.85, 0.48, bz), (0.62, 0.14, 1.85), band=2, bevel=0.04)  # Viewing benches facing space!
+        for lz in (-1.4, 1.4):
+            owm.add_slab((2.85, 0.24, bz + lz), (0.48, 0.24, 0.14), band=1)
+    ow.save(MESH_DIR / "js_obs_window.obj")
+    owm.save(MESH_DIR / "js_obs_window_m.obj")
+
+    # 5. PERSONALIZED PILOT QUARTERS KIT (Steel Double Bunk + Locker & Crew CRT Desk!)
+    bk, bkm = ObjBuilder(), ObjBuilder()
+    bk.add_slab((0.0, 0.42, 0.0), (1.08, 0.16, 0.56), band=0, bevel=0.03)  # Lower bunk steel frame
+    bk.add_slab((0.0, 0.58, 0.0), (0.98, 0.10, 0.48), band=2, bevel=0.02)  # Lower mattress
+    bk.add_slab((0.0, 1.56, 0.0), (1.08, 0.14, 0.56), band=0, bevel=0.03)  # Upper bunk frame
+    bk.add_slab((0.0, 1.70, 0.0), (0.98, 0.09, 0.48), band=2, bevel=0.02)  # Upper mattress
+    for sx in (-1.02, 1.02):
+        for sz in (-0.50, 0.50):
+            bkm.add_strut((sx, 0.0, sz), (sx, 2.15, sz), w=0.05, h=0.05, band=1)
+    bk.add_slab((1.72, 1.12, 0.0), (0.46, 1.12, 0.48), band=0, bevel=0.04)  # Bolted pilot gear locker!
+    bkm.add_slab((1.72, 1.18, 0.49), (0.36, 0.92, 0.03), band=1)
+    bk.save(MESH_DIR / "js_bunk.obj")
+    bkm.save(MESH_DIR / "js_bunk_m.obj")
+
+    dk, dkg = ObjBuilder(), ObjBuilder()
+    dk.add_slab((0.0, 0.78, 0.0), (0.92, 0.08, 0.46), band=0, bevel=0.02)  # Steel desk top
+    for sx in (-0.78, 0.78):
+        dk.add_slab((sx, 0.38, 0.0), (0.14, 0.38, 0.42), band=0)
+    dk.add_slab((-0.26, 1.12, -0.14), (0.34, 0.26, 0.22), band=0, bevel=0.03)  # Retro CRT monitor housing
+    dk.add_slab(( 0.36, 1.10, -0.14), (0.28, 0.24, 0.20), band=0, bevel=0.03)
+    dkg.add_slab((-0.26, 1.13,  0.09), (0.26, 0.18, 0.03), band=1)  # Glowing CRT display #1
+    dkg.add_slab(( 0.36, 1.11,  0.07), (0.20, 0.16, 0.03), band=1)  # Glowing CRT display #2
+    dkg.add_slab(( 0.72, 1.16, -0.05), (0.12, 0.14, 0.12), band=1)  # Warm cabin desk lamp!
+    dk.save(MESH_DIR / "js_cabin_desk.obj")
+    dkg.save(MESH_DIR / "js_cabin_desk_g.obj")
+
+    # 6. HEAVY METAL CATHEDRAL JUKEBOX & INDUSTRIAL HYDRO-POOL (Leisure Deck!)
+    jb, jbg = ObjBuilder(), ObjBuilder()
+    jb.add_slab((0.0, 1.08, 0.0), (0.68, 1.08, 0.48), band=2, top_scale=(0.86, 0.90), bevel=0.08)
+    jb.add_slab((0.0, 2.26, 0.0), (0.52, 0.22, 0.42), band=1, top_scale=(0.62, 0.80), bevel=0.05)
+    jbg.add_slab((0.0, 1.48, 0.50), (0.44, 0.46, 0.04), band=1)  # Glowing Heavy Metal equalizer window!
+    for sx in (-0.56, 0.56):
+        jbg.add_slab((sx, 1.18, 0.48), (0.07, 0.92, 0.05), band=1)  # Neon side tubes!
+    jb.save(MESH_DIR / "js_jukebox.obj")
+    jbg.save(MESH_DIR / "js_jukebox_g.obj")
+
+    pl, plm, plw = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # Sunken riveted steel hydro-pool coping curb (outer 12.8x8.0m, inner water 10.6x5.8m)
+    for sz in (-3.45, 3.45):
+        pl.add_slab((0.0, 0.24, sz), (6.40, 0.24, 0.55), band=0, bevel=0.06)
+        pl.add_slab((0.0, 0.49, sz), (6.10, 0.04, 0.22), band=3)  # Hazard edge strip
+    for sx in (-5.85, 5.85):
+        pl.add_slab((sx, 0.24, 0.0), (0.55, 0.24, 2.95), band=0, bevel=0.06)
+        pl.add_slab((sx, 0.49, 0.0), (0.22, 0.04, 2.75), band=3)
+    # Poolside steel deck couches on north deck edge
+    for cx in (-3.2, 3.2):
+        pl.add_slab((cx, 0.42, 4.95), (1.65, 0.28, 0.65), band=2, bevel=0.05)
+        pl.add_slab((cx, 0.88, 5.45), (1.65, 0.36, 0.16), band=2, bevel=0.04)
+    # Twin brushed-brass pool entry ladders dipping into the glowing turquoise water!
+    for lx in (-3.8, 3.8):
+        for dx in (-0.36, 0.36):
+            plm.add_strut((lx + dx, 0.20, -2.95), (lx + dx, 1.38, -2.95), w=0.05, h=0.05, band=1)
+            plm.add_strut((lx + dx, 1.38, -2.95), (lx + dx, 1.38, -3.55), w=0.05, h=0.05, band=1)
+            plm.add_strut((lx + dx, 1.38, -3.55), (lx + dx, 0.45, -3.55), w=0.05, h=0.05, band=1)
+        plm.add_strut((lx - 0.36, 0.72, -2.95), (lx + 0.36, 0.72, -2.95), w=0.04, h=0.04, band=1)
+    # Glowing electric-turquoise water surface inside the curb
+    plw.add_slab((0.0, 0.26, 0.0), (5.30, 0.06, 2.90), band=1)
+    pl.save(MESH_DIR / "js_pool_deck.obj")
+    plm.save(MESH_DIR / "js_pool_deck_m.obj")
+    plw.save(MESH_DIR / "js_pool_water.obj")
+
+    # 7. COLOSSAL 36m DROPSHIP DOCKING COLLAR PIT, HYDRAULIC CLAMP ARMS, 10m MECH RAMP & LAUNCH HATCH!
+    dc, dcm, dcg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    # Octagonal raised armored docking pit collar (R=17.5m) with gap facing +Z for the 10m Mech Loading Ramp!
+    for k in range(8):
+        ang = k * math.pi / 4.0
+        if abs(math.sin(ang) - 1.0) < 0.25:
+            continue  # Leave +Z side open for the unbroken 10m Mech-Transit Loading Ramp!
+        ca, sa = math.cos(ang), math.sin(ang)
+        dc.add_slab((ca * 17.5, 0.75, sa * 17.5), (1.35, 0.75, 7.6), band=0, rot=(0, -math.degrees(ang), 0), bevel=0.14)
+        dc.add_slab((ca * 16.3, 1.52, sa * 16.3), (0.48, 0.08, 7.2), band=3, rot=(0, -math.degrees(ang), 0))
+    # 4 towering articulated hydraulic docking clamp arms & ribbed fuel umbilical hoses reaching up to grip the 36m Dropship!
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        dc.add_slab((ca * 18.8, 7.5, sa * 18.8), (1.65, 7.5, 1.65), band=0, bevel=0.22)  # Heavy clamp tower base
+        dcm.add_strut((ca * 18.4, 14.5, sa * 18.4), (ca * 15.2, 22.8, sa * 15.2), w=0.85, h=0.85, band=1)  # Upper hydraulic elbow
+        dcm.add_strut((ca * 15.2, 22.8, sa * 15.2), (ca * 11.4, 21.0, sa * 11.4), w=0.72, h=0.72, band=1)  # Clamping claw gripping dome
+        dcm.add_strut((ca * 18.2,  9.5, sa * 18.2), (ca * 13.5, 11.8, sa * 13.5), w=0.45, h=0.45, band=2)  # Ribbed fuel umbilical hose
+    # Colossal 10m-wide armored Mech Loading Ramp descending from Dropship (+Z = +10.5..+18.5 -> world z = -41.5..-33.5)!
+    dc.add_slab((0.0, 0.85, 14.2), (4.85, 0.28, 4.65), band=0, rot=(10, 0, 0), bevel=0.08)
+    for sx in (-4.95, 4.95):
+        dc.add_slab((sx, 1.15, 14.2), (0.36, 0.42, 4.75), band=3, rot=(10, 0, 0))  # Hazard ramp rails
+        dcg.add_slab((sx * 0.96, 0.22, 18.8), (0.48, 0.14, 1.65), band=1)  # Live emerald/amber boarding clearance beacons!
+    dc.save(MESH_DIR / "js_ds_collar.obj")
+    dcm.save(MESH_DIR / "js_ds_collar_m.obj")
+    dcg.save(MESH_DIR / "js_ds_collar_g.obj")
+
+    # Giant 32m Circular Overhead Launch Silo Blast Hatch (y = 36.5m directly above docked 36m Dropship!)
+    lh, lhm = ObjBuilder(), ObjBuilder()
+    lh_ring = [(math.cos(a * math.pi / 6.0) * 16.5, 0.0, math.sin(a * math.pi / 6.0) * 16.5) for a in range(13)]
+    lh.add_tube(lh_ring, 1.55, sides=6, band=0, cap=False)
+    for k in range(6):
+        ang = k * math.pi / 3.0
+        lhm.add_strut((math.cos(ang) * 4.5, 0.6, math.sin(ang) * 4.5), (math.cos(ang) * 16.2, 0.6, math.sin(ang) * 16.2), w=0.85, h=0.65, band=1)
+    lh.add_faceted_cyl((0.0, 0.4, 0.0), 4.6, 4.6, 0.9, sides=8, band=3)  # Central hazard iris lock hub
+    lh.save(MESH_DIR / "js_launch_hatch.obj")
+    lhm.save(MESH_DIR / "js_launch_hatch_m.obj")
+
+    # 8. STERN MAIN K-F HYPER-DRIVE ENGINE ROOM (17m Towering Electric-Cyan Plasma Core + Spinning Brass Rings!)
+    ke, kem, keg, ker = ObjBuilder(), ObjBuilder(), ObjBuilder(), ObjBuilder()
+    ke.add_faceted_cyl((0.0, 0.0, 0.0), 5.2, 3.8, 3.6, sides=8, band=0)  # Massive bolted lower reactor pedestal
+    ke.add_faceted_cyl((0.0, 14.0, 0.0), 3.8, 5.2, 3.6, sides=8, band=0)  # Upper containment crown
+    ke.add_faceted_cyl((0.0, 3.55, 0.0), 4.2, 4.2, 0.35, sides=8, band=3)  # Hazard collar ring
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        kem.add_faceted_cyl((ca * 6.8, 0.0, sa * 6.8), 1.05, 1.05, 14.5, sides=8, band=1)  # 4 heavy coolant manifold columns
+        kem.add_strut((ca * 3.8, 1.8, sa * 3.8), (ca * 6.8, 2.4, sa * 6.8), w=0.55, h=0.55, band=2)
+        kem.add_strut((ca * 3.8, 13.5, sa * 3.8), (ca * 6.8, 12.8, sa * 6.8), w=0.55, h=0.55, band=2)
+    keg.add_faceted_cyl((0.0, 3.6, 0.0), 2.15, 2.15, 10.6, sides=8, band=1)  # Towering blazing electric-cyan plasma core!
+    # Separately rotating 3 concentric brass/chrome induction rings (origin at core center y = 0!)
+    for ry, rad in ((-2.4, 4.1), (0.0, 4.7), (2.4, 4.1)):
+        rpts = [(math.cos(a * math.pi / 6.0) * rad, ry, math.sin(a * math.pi / 6.0) * rad) for a in range(13)]
+        ker.add_tube(rpts, 0.34, sides=6, band=2, cap=False)
+    ke.save(MESH_DIR / "js_kf_engine.obj")
+    kem.save(MESH_DIR / "js_kf_engine_m.obj")
+    keg.save(MESH_DIR / "js_kf_engine_g.obj")
+    ker.save(MESH_DIR / "js_kf_rings_m.obj")
+
+    # 9. DROPSHIP INTERNAL AFT FUSION ENGINE ROOM & RAISED UPPER RE-ENTRY BRIDGE RAMP/BALCONY!
+    dfe, dfem, dfeg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    dfe.add_faceted_cyl((0.0, 0.0, 0.0), 3.4, 2.6, 2.2, sides=8, band=0)  # Lower fusion base
+    dfe.add_faceted_cyl((0.0, 8.2, 0.0), 2.6, 3.4, 2.4, sides=8, band=0)  # Upper reactor shroud
+    dfe.add_faceted_cyl((0.0, 2.15, 0.0), 2.85, 2.85, 0.30, sides=8, band=3)
+    for sx in (-4.4, 4.4):
+        dfem.add_faceted_cyl((sx, 0.0, 0.0), 1.35, 1.35, 9.2, sides=8, band=1)  # Twin chrome coolant turbine drums
+        dfem.add_strut((sx * 0.55, 2.2, 0.0), (sx, 2.6, 0.0), w=0.45, h=0.45, band=2)
+        dfem.add_strut((sx * 0.55, 7.6, 0.0), (sx, 7.2, 0.0), w=0.45, h=0.45, band=2)
+    dfeg.add_faceted_cyl((0.0, 2.2, 0.0), 1.45, 1.45, 6.1, sides=8, band=1)  # Blazing orange Dropship Fusion Core!
+    dfe.save(MESH_DIR / "ds_fusion_eng.obj")
+    dfem.save(MESH_DIR / "ds_fusion_eng_m.obj")
+    dfeg.save(MESH_DIR / "ds_fusion_eng_g.obj")
+
+    # Dropship Upper Re-Entry Command Bridge Overlook Deck (y=3.0m, z=-17.6..-12.2) + Wide Gentle Central Walk-Up Ramp (z=-6.2..-12.2)!
+    br = ObjBuilder()
+    br.add_slab((0.0, 2.85, -14.9), (6.40, 0.24, 2.75), band=0, bevel=0.06)  # Elevated Bridge balcony floor (y=3.0m!)
+    br.add_slab((0.0, 1.50, -9.20), (3.40, 0.18, 3.35), band=0, rot=(-26.5, 0, 0), bevel=0.04)  # Gentle central walk-up ramp!
+    for sx in (-6.10, 6.10):
+        br.add_slab((sx, 1.45, -14.9), (0.38, 1.45, 2.55), band=0)  # Support stanchions
+        br.add_slab((sx, 3.45, -14.9), (0.14, 0.45, 2.65), band=3)  # Balcony hazard safety rail
+    for sx in (-3.55, 3.55):
+        br.add_slab((sx, 1.95, -9.20), (0.14, 0.36, 3.35), band=3, rot=(-26.5, 0, 0))  # Ramp hazard guard rails
+    br.save(MESH_DIR / "ds_bridge_ramp.obj")
+
+
 def main():
     MESH_DIR.mkdir(parents=True, exist_ok=True)
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -2232,9 +2452,14 @@ def main():
     paint_npc_atlas(TEX_DIR / "npc_atlas.png")
     paint_cockpit_trim_sheet(TEX_DIR / "cockpit_trim.png")
     paint_ship_trim_sheet(TEX_DIR / "ship_trim.png")
-    paint_neon_sign(TEX_DIR / "neon_jens.png",     "J.E.N.S.", "COLD FUSION ON TAP", (255,  52, 178), ( 48, 238, 255), ( 56, 232, 255))
-    paint_neon_sign(TEX_DIR / "neon_nonukes.png",  "NO NUKES", "INDOORS!",           (255,  72,  46), (255, 148,  48), (255,  64,  48))
-    paint_neon_sign(TEX_DIR / "sign_coreunit.png", "COREUNIT", "COMMAND CARRIER",    ( 48, 238, 255), (255, 186,  48), ( 48, 238, 255))
+    paint_neon_sign(TEX_DIR / "neon_jens.png",       "J.E.N.S.",   "COLD FUSION ON TAP", (255,  52, 178), ( 48, 238, 255), ( 56, 232, 255))
+    paint_neon_sign(TEX_DIR / "neon_nonukes.png",    "NO NUKES",   "INDOORS!",           (255,  72,  46), (255, 148,  48), (255,  64,  48))
+    paint_neon_sign(TEX_DIR / "sign_coreunit.png",   "COREUNIT",   "COMMAND CARRIER",    ( 48, 238, 255), (255, 186,  48), ( 48, 238, 255))
+    paint_neon_sign(TEX_DIR / "sign_mechbay.png",    "MECH BAY",   "HEAVY HANGAR",       (255, 186,  48), ( 48, 238, 255), (255, 168,  38))
+    paint_neon_sign(TEX_DIR / "sign_dropship.png",   "DROPSHIP",   "LAUNCH SILO",        (255,  78,  48), (255, 192,  48), (255,  78,  48))
+    paint_neon_sign(TEX_DIR / "sign_quarters.png",   "CREW DECK",  "PILOT CABINS",       ( 48, 238, 255), (255, 186,  48), ( 48, 238, 255))
+    paint_neon_sign(TEX_DIR / "sign_mercmunch.png",  "MERC-MUNCH", "SHIP CANTINA",       (255,  76,  64), ( 48, 238, 255), ( 48, 238, 255))
+    paint_neon_sign(TEX_DIR / "sign_hydropool.png",  "HYDRO-POOL", "LEISURE DECK",       ( 48, 245, 225), (255,  92, 198), ( 48, 245, 225))
 
     # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Cockpits, Rusty Reactor Bar, 7 Characters & Spacecraft!
     build_hard_surface_leg_meshes()
@@ -2244,6 +2469,7 @@ def main():
     build_heavy_metal_spacecraft_meshes()
     build_heavy_metal_bar_characters()
     build_orbital_gauntlet_meshes()
+    build_jumpship_carrier_meshes()
 
     objs = sorted(MESH_DIR.glob("*.obj"))
     pngs = sorted(TEX_DIR.glob("*.png"))

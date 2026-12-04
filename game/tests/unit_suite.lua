@@ -79,7 +79,10 @@ eng = {
     xr = { set_mode = function() end, is_active = function() return xr_active_flag end },
     scene = {
         spawn = function() next_ent = next_ent + 1; pos_map[next_ent] = { 0, 0, 0 }; return next_ent end,
-        despawn = function() return true end,
+        despawn = function(e)
+            if e and _G._u_vis and _G._u_vis[e] then _G._u_vis[e] = nil; _G._u_vis_n = _G._u_vis_n - 1 end
+            return true
+        end,
         set_pocket = function() end,
         get_pocket = function() return 0 end,
         set_parent = function() end,
@@ -87,7 +90,16 @@ eng = {
         get_pos = function(e) local p = pos_map[e] or { 0, 0, 0 }; return p[1], p[2], p[3] end,
         set_rot_deg = function() end,
         set_scale = function() end,
-        set_mesh = function() end,
+        set_mesh = function(e)
+            _G._u_vis = _G._u_vis or {}
+            _G._u_vis_n = _G._u_vis_n or 0
+            _G._u_peak_vis = _G._u_peak_vis or 0
+            if e and not _G._u_vis[e] then
+                _G._u_vis[e] = true
+                _G._u_vis_n = _G._u_vis_n + 1
+                if _G._u_vis_n > _G._u_peak_vis then _G._u_peak_vis = _G._u_vis_n end
+            end
+        end,
         register_pocket = (function()
             local map, n = { world = 0 }, 0
             return function(name)
@@ -306,6 +318,7 @@ update(0.06) -- covers dedicated server on_join & on_input!
 is_srv_flag = false
 launch_url_val = "ws://127.0.0.1:7777"
 saved_slots = {}
+_G._u_vis, _G._u_vis_n, _G._u_peak_vis = {}, 0, 0
 init()
 cli_events[#cli_events + 1] = { type = "message", data = eng.mp.pack({ t = "welcome", id = 2, seed = 4242 }) }
 update(0.06) -- covers client on_welcome!
@@ -346,23 +359,23 @@ S.px, S.pz = 0.0, 3.6; reset_inputs(); pressed_map.interact = true; update(0.016
 assert(S.stage == "jumpship")
 
 -- Exercise Jumpship: Cycle Planet, Hyper-Jump, Engineering, Shuttle Dock, Dropship Dock
-S.px, S.pz = -7.0, -4.5
+S.px, S.pz = -7.2, 13.0
 reset_inputs(); pressed_map.switch_crew = true; update(0.016)
 reset_inputs(); pressed_map.interact = true; update(0.016)
 assert(S.jumpship_at_planet)
-S.px, S.pz = 7.0, -4.5; reset_inputs(); pressed_map.interact = true; update(0.016)
-S.px, S.pz = 0.0, 11.2; reset_inputs(); pressed_map.interact = true; update(0.016)
+S.px, S.pz = 9.2, -1.6; reset_inputs(); pressed_map.interact = true; update(0.016)
+S.px, S.pz = 0.0, 33.0; reset_inputs(); pressed_map.interact = true; update(0.016)
 assert(S.stage == "shuttle_walk")
 A.enter_stage("jumpship")
-S.px, S.pz = 0.0, -13.0; reset_inputs(); pressed_map.interact = true; update(0.016)
+S.px, S.pz = 0.0, -34.0; reset_inputs(); pressed_map.interact = true; update(0.016)
 assert(S.stage == "dropship_walk")
 
--- Exercise Dropship Walk: Gantry guard before landing, Return to Jumpship, Bridge Drop, Gantry Climb!
+-- Exercise Dropship Walk: Gantry guard before landing, Return to Jumpship, Upper Bridge Drop, Gantry Climb!
 S.dropship_landed = false
 S.px, S.pz = S.gantry_spots[1].x, S.gantry_spots[1].z; reset_inputs(); pressed_map.interact = true; update(0.016)
-S.px, S.pz = 0.0, 9.0; reset_inputs(); pressed_map.interact = true; update(0.016); assert(S.stage == "jumpship")
+S.px, S.pz = 0.0, 14.5; reset_inputs(); pressed_map.interact = true; update(0.016); assert(S.stage == "jumpship")
 A.enter_stage("dropship_walk")
-S.px, S.pz = 0.0, -9.5; reset_inputs(); pressed_map.interact = true; update(0.016); assert(S.stage == "dropship_fly")
+S.px, S.pz = 0.0, -14.6; reset_inputs(); pressed_map.interact = true; update(0.016); assert(S.stage == "dropship_fly")
 reset_inputs(); down_map.jump = true; update(0.5); draw()
 reset_inputs(); pressed_map.interact = true; S.stage_t = 1.0; update(0.016)
 assert(S.stage == "dropship_walk" and S.dropship_landed)
@@ -454,7 +467,7 @@ assert(S.yaw < y0 - 15.0 and S.pitch > p0 + 10.0, "mobile look_r + look_u + look
 local y1 = S.yaw
 reset_inputs(); down_map.ui_look_l = true; down_map.ui_look_d = true; update(0.10)
 assert(S.yaw > y1 + 8.0, "mobile look_l turned camera back left")
-A.enter_stage("jumpship"); S.px, S.pz = -7.0, -4.5
+A.enter_stage("jumpship"); S.px, S.pz = -7.2, 13.0
 reset_inputs(); pressed_map.jump = true; update(0.016)
 
 -- Quick-drop demo_combat + full mobile combat deck controls
@@ -775,4 +788,97 @@ reset_inputs(); down_map.up = true; update(0.10)
 assert(S.orb_freighters[1].z >= 190.0 and S.orb_freighters[2].z <= 20.0, "orbital freighters wrap cleanly across corridor bounds")
 S.stage_t = 1.0; reset_inputs(); pressed_map.interact = true; update(0.05)
 assert(S.stage == "shuttle_walk" and S.shuttle_dock == "station", "Auto-Dock completes return leg to Space Station")
+
+-- 12. Phase 8: 9-Room Full-Hull CoreUnit Jumpship & 3-Section Union Dropship (Clustered Streaming + Zero Leaks + Visual Cap <= 460)
+assert(S.meshes.js_arch and S.meshes.js_mech_gate and S.meshes.js_forcefield and S.meshes.js_sh_crane
+    and S.meshes.js_obs_window and S.meshes.js_bunk and S.meshes.js_cabin_desk and S.meshes.js_jukebox
+    and S.meshes.js_pool_deck and S.meshes.js_pool_water and S.meshes.js_ds_collar and S.meshes.js_launch_hatch
+    and S.meshes.js_kf_engine and S.meshes.js_kf_rings_m and S.meshes.ds_fusion_eng and S.meshes.ds_bridge_ramp,
+    "all Phase 8 carrier hull & 3-section dropship meshes loaded")
+assert(S.texs.sign_mechbay and S.texs.sign_dropship and S.texs.sign_quarters and S.texs.sign_mercmunch and S.texs.sign_hydropool,
+    "all 5 Phase 8 Jumpship neon sign textures loaded")
+
+-- 12a. Verify all 9 disjoint compartment rect mappings & 3 visual streaming clusters
+local z_checks = {
+    {   0.0,  31.0, "shuttle_bay",  "bow" },
+    { -18.0,  17.5, "observation",  "bow" },
+    {   0.0,  13.0, "bridge",       "bow" },
+    { -24.0,   2.5, "quarters",     "hab" },
+    { -20.2, -22.0, "cantina",      "hab" },
+    {  22.5,   8.0, "leisure_pool", "hab" },
+    {   0.0, -14.0, "mech_bay",     "ops" },
+    {   0.0, -45.0, "dropship_bay", "ops" },
+    {   0.0, -82.0, "engine_room",  "ops" },
+}
+for _, zc in ipairs(z_checks) do
+    local zn = A.get_jumpship_zone(zc[1], zc[2])
+    assert(zn == zc[3] and A.get_jumpship_cluster(zn) == zc[4], "zone/cluster mismatch for " .. zc[3])
+end
+
+-- 12b. Tour all 9 Jumpship rooms, triggers, HUD labels, Hydro-Pool wade dip & spinning K-F rings
+S.shuttle_dock = "jumpship"
+A.enter_stage("jumpship")
+assert(S.js_zone == "shuttle_bay" and S.js_cluster == "bow" and #(S.js_shell_ents or {}) > 0, "Jumpship entered in Bow Shuttle Hangar")
+-- Observation Deck vista scan + Hyper-Jump flips planet vista color
+S.px, S.pz = -20.8, 17.5; reset_inputs(); pressed_map.interact = true; update(0.10); draw()
+assert(S.js_zone == "observation" and S.act_pri == "SCAN VISTA")
+S.px, S.pz = -7.2, 13.0; reset_inputs(); pressed_map.interact = true; update(0.10); draw()
+assert(S.js_zone == "bridge" and S.jumpship_at_planet)
+-- Port Hab-Corridor: test all 5 Pilot Cabins (XRAY, C6P, DRDOOM, BLOODMAKER, FOENX)
+local cabin_zs = { 7.5, 2.5, -2.5, -7.5, -12.5 }
+for ci = 1, 5 do
+    S.px, S.pz = -27.5, cabin_zs[ci]
+    reset_inputs(); pressed_map.interact = true; update(0.10)
+    assert(S.js_zone == "quarters" and S.js_cluster == "hab" and S.career.active_crew == ci, "pilot cabin #" .. ci .. " selected crew")
+end
+draw()
+-- MERC-MUNCH Ship Cantina espresso pull
+S.px, S.pz = -20.2, -24.5; reset_inputs(); pressed_map.interact = true; update(0.10); draw()
+assert(S.js_zone == "cantina" and S.act_pri == "ESPRESSO")
+-- Starboard Leisure Lounge: Jukebox + Industrial Hydro-Pool wade dip (1.38m) & splash!
+S.js_pool_quipped = false
+S.px, S.pz = 31.2, 14.5; reset_inputs(); pressed_map.interact = true; update(0.10)
+assert(S.js_zone == "leisure_pool" and S.act_pri == "JUKEBOX" and S.py == 1.65)
+S.px, S.pz = 22.5, 8.0; reset_inputs(); pressed_map.interact = true; update(0.10); draw()
+assert(S.py == 1.38 and S.js_pool_quipped and S.act_pri == "SPLASH!", "Hydro-Pool wade dip & splash worked")
+-- Midship 18m Heavy Mech Bay: all 5 full-scale 14m mechs + Pilot Pad swap + BLOODMAKER Refit
+S.px, S.pz = -6.5, -4.5; reset_inputs(); pressed_map.interact = true; update(0.10); draw()
+assert(S.js_zone == "mech_bay" and S.js_cluster == "ops" and #(S.js_mech_bay_mechs or {}) == 5 and S.career.active_crew == 1)
+S.career.cbills = 40000
+S.px, S.pz = 9.2, -1.6; reset_inputs(); pressed_map.interact = true; update(0.10)
+assert(S.act_pri == "REFIT 8K")
+-- Stern Main K-F Hyper-Drive Engine Room: spinning brass rings (normal & reduced_motion) + inspect
+S.settings.reduced_motion = false
+S.px, S.pz = 0.0, -78.5; reset_inputs(); pressed_map.interact = true; update(0.10); draw()
+assert(S.js_zone == "engine_room" and S.js_kf_rings ~= nil and S.act_pri == "CHECK K-F DRIVE")
+S.settings.reduced_motion = true; reset_inputs(); update(0.10); S.settings.reduced_motion = false
+-- Colossal 38m Dropship Hangar: beacon & ramp boarding -> 3-Section Dropship!
+S.px, S.pz = 0.0, -34.0; reset_inputs(); update(0.10); draw()
+assert(S.js_zone == "dropship_bay" and S.act_pri == "BOARD DROPSHIP")
+-- Toggle Hyper-Jump beacon branch while js_ds_beacon is live (ops cluster), then board Dropship
+S.px, S.pz = 0.0, -34.0; reset_inputs(); pressed_map.interact = true; update(0.10)
+assert(S.stage == "dropship_walk" and #(S.ds_bay_mechs or {}) == 5, "boarded upgraded 3-section Dropship with all 5 full-scale mechs")
+assert(S.js_cluster == nil and #(S.js_shell_ents or {}) == 0, "Jumpship visuals fully despawned upon leaving pocket")
+
+-- 12c. Upgraded 3-Section Dropship: Upper Re-Entry Bridge Ramp elevation + Aft Fusion Engine + Smart Return to Dropship Hangar!
+S.dropship_landed = false
+S.px, S.pz = 0.0, 4.0; reset_inputs(); update(0.05); assert(math.abs(S.py - 1.65) < 0.01, "main deck floor height 1.65m")
+S.px, S.pz = 0.0, -9.2; reset_inputs(); update(0.05); assert(S.py > 3.0 and S.py < 3.4, "smooth Upper Bridge ramp interpolation")
+S.px, S.pz = 0.0, -14.0; reset_inputs(); update(0.05); assert(math.abs(S.py - 4.65) < 0.01, "Upper Bridge deck height 4.65m")
+S.px, S.pz = 10.8, 14.6; reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.act_pri == "CHECK FUSION", "Dropship Aft Fusion Engine inspectable")
+S.px, S.pz = 0.0, 14.5; reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.stage == "jumpship" and S.js_zone == "dropship_bay" and S.pz == -31.5 and #(S.ds_bay_mechs or {}) == 0,
+    "exiting Dropship returns directly to Dropship Hangar and despawns Dropship visuals")
+
+-- 12d. Zero visual leaks across repeated cluster swaps & strict ENG_MAX_ENT_VISUALS=512 safety cap!
+A.sync_jumpship_visuals("bow")
+local vis_bow_1 = _G._u_vis_n
+A.sync_jumpship_visuals("hab")
+A.sync_jumpship_visuals("ops")
+A.sync_jumpship_visuals("bow")
+assert(_G._u_vis_n == vis_bow_1, "zero visual leaks across bow->hab->ops->bow cluster swaps (" .. _G._u_vis_n .. " vs " .. vis_bow_1 .. ")")
+A.sync_jumpship_visuals(nil)
+assert(_G._u_peak_vis <= 460, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
+
 

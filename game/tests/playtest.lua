@@ -62,28 +62,36 @@ function playtest_frame(f)
             st.stage = 2
         end
 
-    -- Phase 2: Jumpship Bridge -> Hyper-Jump to Planet 1 (Desert) -> Board Dropship
+    -- Phase 2: Jumpship Bow Shuttle Hangar -> Bridge Orrery Hyper-Jump -> 18m Mech Bay & 16m Blast Gate -> Dropship Ramp
     elseif st.stage == 2 then
         if not S.jumpship_at_planet then
-            if walk_to(-6.0, -4.0, 2.0) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if S.pz > 22.5 then
+                walk_to(0.0, 21.0, 0.8)
+            elseif walk_to(-6.2, 13.5, 1.4) and (f % 4 == 1) then
+                eng.input.inject("interact", true)
+            end
         elseif S.stage == "jumpship" then
-            if walk_to(0.0, -12.2, 2.0) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if S.pz > 5.0 and math.abs(S.px) > 2.2 then
+                walk_to(0.0, 4.0, 0.8)
+            elseif walk_to(0.0, -33.0, 2.4) and (f % 4 == 1) then
+                eng.input.inject("interact", true)
+            end
         elseif S.stage == "dropship_walk" then
             st.saw.dropship_walk = true
             st.stage = 3
         end
 
-    -- Phase 3: Dropship Bridge -> Atmospheric Drop -> Climb Gantry into C6P Mech Cockpit
+    -- Phase 3: Dropship Upper Re-Entry Bridge -> Atmospheric Drop -> Climb Gantry into full-scale 14m C6P Mech Cockpit
     elseif st.stage == 3 then
         if S.stage == "dropship_walk" and not S.dropship_landed then
-            if walk_to(0.0, -9.0, 1.8) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if walk_to(0.0, -14.0, 2.2) and (f % 4 == 1) then eng.input.inject("interact", true) end
         elseif S.stage == "dropship_fly" then
             st.saw.dropship_fly = true
             eng.input.inject("jump", true)
             if S.stage_t > 0.7 then eng.input.inject("interact", true) end
         elseif S.stage == "dropship_walk" and S.dropship_landed then
             local gs = S.gantry_spots[2] -- Meza Jocke (C6P)
-            if walk_to(gs.x, gs.z, 1.8) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if walk_to(gs.x, gs.z, 2.2) and (f % 4 == 1) then eng.input.inject("interact", true) end
         elseif S.stage == "mech_cockpit" then
             st.saw.mech_cockpit = true
             st.stage = 4
@@ -149,19 +157,27 @@ function playtest_frame(f)
             if S.stage == "dropship_walk" then st.stage = 5 end
         end
 
-    -- Phase 5: Reverse Seamless Return Loop (Dropship Ascent -> Jumpship Return Jump -> Shuttle -> Station Contact Payout!)
+    -- Phase 5: Reverse Seamless Return Loop (Dropship Ascent -> Jumpship Spine Return Jump -> Bow Shuttle -> Station Contact Payout!)
     elseif st.stage == 5 then
         if S.stage == "dropship_walk" and S.dropship_landed then
-            if walk_to(0.0, -9.0, 1.8) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if walk_to(0.0, -14.0, 2.2) and (f % 4 == 1) then eng.input.inject("interact", true) end
         elseif S.stage == "dropship_fly" then
             eng.input.inject("jump", true)
             if S.stage_t > 0.7 then eng.input.inject("interact", true) end
         elseif S.stage == "dropship_walk" and not S.dropship_landed then
-            if walk_to(0.0, 10.8, 1.5) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if walk_to(0.0, 15.2, 1.0) and (f % 4 == 1) then eng.input.inject("interact", true) end
         elseif S.stage == "jumpship" and S.jumpship_at_planet then
-            if walk_to(-6.0, -4.0, 2.0) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if S.pz < 3.5 then
+                walk_to(0.0, 5.0, 0.8)
+            elseif walk_to(-6.2, 13.5, 1.4) and (f % 4 == 1) then
+                eng.input.inject("interact", true)
+            end
         elseif S.stage == "jumpship" and not S.jumpship_at_planet then
-            if walk_to(0.0, 10.8, 2.0) and (f % 4 == 1) then eng.input.inject("interact", true) end
+            if S.pz < 22.0 and math.abs(S.px) > 2.2 then
+                walk_to(0.0, 22.5, 0.8)
+            elseif walk_to(0.0, 32.5, 2.2) and (f % 4 == 1) then
+                eng.input.inject("interact", true)
+            end
         elseif S.stage == "shuttle_walk" and S.shuttle_dock == "jumpship" then
             if walk_to(0.0, -3.0, 1.5) and (f % 4 == 1) then eng.input.inject("interact", true) end
         elseif S.stage == "shuttle_fly" then

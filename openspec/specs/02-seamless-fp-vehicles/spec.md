@@ -23,6 +23,13 @@ The Shuttle, Dropship, and 14m Mechs SHALL use `eng.space` pocket spaces with li
 - **WHEN** the pilot flies the 3-Act Orbital Gauntlet (`Station <-> Jumpship`) using thrusters, banking, nose cannons, or Auto-Dock
 - **THEN** threading Slingshot Gates grants overdrive and C-Bills, blasting crimson mines awards salvage bounties, unblasted hazards reduce shields (triggering a C-Bill paint-scratch deductible at 0% with zero soft-lock), and final approach engages magnetic tractor capture into the hangar
 
+### Requirement: Full-Hull 9-Room CoreUnit Jumpship Carrier and Monumental 3-Section Dropship
+The CoreUnit Jumpship SHALL embed nine connected hull compartments (Bow Shuttle Hangar, Observation Deck, Command Bridge, five Pilot Quarters, Ship Cantina, Leisure Lounge & Hydro-Pool, 18m Heavy Mech Bay, 38m Dropship Hangar, and Stern K-F Engine Room) with an open 16m Mech-Transit Blast Gate leading onto the 36m Union Dropship's ramp, while the Dropship interior SHALL fit all five full-scale 14m mechs, an Aft Fusion Engine Room, and an elevated Upper Re-Entry Bridge.
+
+#### Scenario: Walking the carrier hull links Mech Bay directly into the colossal Dropship
+- **WHEN** the player traverses the Jumpship spine from Bow Shuttle Hangar through Bridge, 18m Heavy Mech Bay, open 16m Mech-Transit Blast Gate, and Colossal Dropship Hangar into the Union Dropship
+- **THEN** clustered visual streaming and 9-zone lighting stay within engine entity and light caps while displaying all five 14m mechs, Pilot Quarters, Cantina, Hydro-Pool, Observation Deck, K-F Engine Room, and the Dropship's 3 sections
+
 ### Requirement: On-Foot EVA and Mech Startup Sequence
 Inside the Dropship Mech Bay, the player SHALL climb the gantry to enter a Mech cockpit, trigger the sequential 3-beat startup (`Reactor`, `Gyro`, `Weapons/HUD`) before leg throttle engages, and MAY shut down and exit the Mech on foot during planetary Rescue/EVA operations or bay recovery.
 
