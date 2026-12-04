@@ -287,20 +287,23 @@ async function runLandscapeCombatTests(cdp, baseUrl) {
   await cdp.goto(`${baseUrl}/index.html?touch=1&deck_demo=combat`);
   await cdp.waitFor(`window._jensState && window._jensState.stage === 'mech_cockpit' && window._jensState.startup === 3`, 25000, 'combat boot');
 
-  // 1. Layout & zero-overlap checks in Landscape Mode 4 (including 360 Radar, Own-Mech Armor & Alpha/Chain toggle!)
+  // 1. Layout & zero-overlap checks in Landscape Mode 4 (including 360 Radar, Own-Mech Armor, Squad Order & Alpha/Chain toggle!)
   const topR = await cdp.getRect('#topbar');
   assert(topR.h <= 46, `Landscape topbar single-row (${topR.h}px)`);
-  const ids = ['#obj-banner', '#comms-banner', '#tac-cluster', '#throttle-rail', '#btn-align', '#btn-leg-l', '#btn-fmode', '#btn-ov', '#btn-eva', '#btn-nuke', '#btn-fire', '#paper-doll', '#btn-torso-l'];
+  const ids = ['#obj-banner', '#comms-banner', '#tac-cluster', '#throttle-rail', '#btn-order', '#btn-align', '#btn-leg-l', '#btn-fmode', '#btn-ov', '#btn-eva', '#btn-nuke', '#btn-fire', '#paper-doll', '#btn-torso-l'];
   const rects = [];
   for (const id of ids) rects.push({ ...(await cdp.getRect(id)), name: id });
   assertNoOverlap(rects);
   const ownTxt = await cdp.evalJS(`document.getElementById('own-armor').textContent`);
   assert(ownTxt.includes('CT:') && ownTxt.includes('HD:'), 'Own-mech 8-zone armor visible: ' + ownTxt);
 
-  // 1b. Alpha/Chain Fire mode toggle via 5-bit web cmd
+  // 1b. Alpha/Chain Fire mode toggle + Squad Order toggle
   const fmR = await cdp.getRect('#btn-fmode');
   await cdp.hitTap(fmR.cx, fmR.cy, 1, false);
   await cdp.waitFor(`window._jensState.fireMode === 'chain'`, 6000, 'ALPHA -> CHAIN fire mode toggle');
+  const ordR = await cdp.getRect('#btn-order');
+  await cdp.hitTap(ordR.cx, ordR.cy, 1, false);
+  await cdp.waitFor(`window._jensState.actSub === 'ORD:FOCUS'`, 6000, 'Squad order ESCORT -> FOCUS toggle');
 
   // 2. Real Chrome CDP touch swipe on cockpit viewport -> twists upper torso right
   const c0 = await cdp.evalJS('window._jensState');

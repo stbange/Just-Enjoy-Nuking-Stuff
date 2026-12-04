@@ -163,5 +163,16 @@
   "quips_drop_deduct": "Bitchin' Jensy: 'Heat-shield scorched! -500 C-Bills spine-alignment fee billed!'",
   "quips_drop_clean": "DRDOOM: 'Feather-touch Hot-LZ landing! +1,000 C-Bills Drop Bonus!'",
   "quips_drop_clear": "XRAY: 'All Corporate AA batteries silenced — clear skyway to orbit!'",
-  "quips_aa_kill": "C6P: 'Corporate AA Flak Battery slagged! +600 C-Bills & clear extraction skies!'"
+  "quips_aa_kill": "C6P: 'Corporate AA Flak Battery slagged! +600 C-Bills & clear extraction skies!'",
+  "obj_assassinate": "Advance to the Stronghold & destroy the Corporate OVERLORD Boss",
+  "quips_scout_spot": "XRAY: 'Forward Corporate recon picket ahead! Watch their flanking plasma fire!'",
+  "quips_boss_spot": "Bitchin' Jensy: 'WARNING — Corporate OVERLORD flagship locked! Dodge those mortar rings!'",
+  "quips_boss_kill": "C6P: 'CORPORATE OVERLORD DOWN! +5,000 C-Bills Executive Severance Bonus!'",
+  "quips_mortar_warn": "Bitchin' Jensy: 'Incoming siege mortar! Throttle out of the red blast ring!'",
+  "quips_salvage": "FOENX: 'Frontier salvage pod recovered! +1,500 C-Bills & +20 armor patched!'",
+  "quips_ord_escort": "XRAY: 'Squad Order — ESCORT FORMATION! Flank left & right, suppressive fire!'",
+  "quips_ord_focus": "XRAY: 'Squad Order — FOCUS MY TARGET! Concentrate all barrels on locked zone!'",
+  "quips_ord_hold": "XRAY: 'Squad Order — HOLD POSITION! Guard this sector & cover our six!'",
+  "quips_js_crew": "Crewmate: 'Drinks are cold, armor is welded — pick our next drop on the Bridge!'",
+  "btn_order": "ORDER"
 }

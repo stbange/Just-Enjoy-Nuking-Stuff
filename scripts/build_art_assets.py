@@ -1112,6 +1112,26 @@ def build_five_heavy_metal_torsos_and_arms():
     sm.save(MESH_DIR / "torso_enemy_saucer_m.obj")
     sg.save(MESH_DIR / "torso_enemy_saucer_g.obj")
 
+    # Corporate OVERLORD Flagship Boss Torso (Twin 6-Tube Dorsal Missile Pods + Armored Waist + Gold/Hazard Trim + Wide Crimson Visor!)
+    oa, om, og = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    oa.add_slab((0.0, -1.35, 0.05), (1.72, 0.92, 1.58), band=0, top_scale=(1.16, 1.14), bot_scale=(0.82, 0.82), bevel=0.14)  # Flush waist turret column
+    oa.add_slab((0.0, 0.68, 0.0), (2.78, 1.98, 2.28), band=2, top_scale=(1.06, 0.94), bot_scale=(0.86, 0.88), bevel=0.22, front_band=3, back_band=3)
+    oa.add_slab((0.0, 2.35, -0.78), (1.28, 0.78, 1.18), band=0, top_scale=(0.84, 0.84), bevel=0.14)  # Command armored cowl
+    og.add_slab((0.0, 2.35, -1.92), (0.98, 0.24, 0.14), band=1)  # Menacing wide crimson Overlord visor!
+    for sx in (-1.0, 1.0):
+        # Heavy sloped gold/hazard pauldrons + Towering 6-Tube Shoulder LRM Missile Pods!
+        oa.add_slab((sx * 2.68, 2.05, 0.08), (1.18, 0.95, 1.65), band=1, rot=(0, 0, sx * -14), bevel=0.14)
+        oa.add_slab((sx * 2.15, 3.65, 0.35), (1.05, 0.96, 1.18), band=0, bevel=0.12, front_band=3)
+        for ry in (3.28, 3.98):
+            for rx_off in (-0.52, 0.0, 0.52):
+                om.add_faceted_cyl((sx * 2.15 + rx_off, ry, -0.82), 0.18, 0.18, 0.20, sides=6, band=2, rot=(-90, 0, 0))
+                og.add_slab((sx * 2.15 + rx_off, ry, -0.92), (0.10, 0.10, 0.06), band=1)
+        om.add_faceted_cyl((sx * 1.05, 2.05, 1.65), 0.36, 0.30, 2.45, sides=6, band=2)  # Quad chrome dorsal reactor stacks
+        og.add_slab((sx * 1.18, 0.82, -2.24), (0.36, 0.62, 0.12), band=1)               # Twin vertical furnace core slits!
+    oa.save(MESH_DIR / "torso_enemy_overlord.obj")
+    om.save(MESH_DIR / "torso_enemy_overlord_m.obj")
+    og.save(MESH_DIR / "torso_enemy_overlord_g.obj")
+
     # =========================================================================
     # 7. BIG GUNS & GLOWING HEAVY METAL SWORDS (Separate Spin & Glow Sub-Meshes!)
     # =========================================================================
@@ -2569,6 +2589,162 @@ def build_planet_and_drop_meshes():
     dfkg.save(MESH_DIR / "drop_flak_g.obj")
 
 
+def build_phase10_frontier_combat_and_nuke_meshes():
+    """Phase 10 Infinite Streaming Terrain Tiles, Biome Landmarks, Projectiles & 3D Mushroom Cloud Nukes."""
+    # 1. SEAMLESS UV-TILED GROUND SLAB (1x1x1 unit box, 8x8 subdivided +Y deck, exact 24x24 UV repeats -> 10m tiling at 240m scale!)
+    gt = ObjBuilder()
+    sub = 8
+    rep = 24.0
+    for gz in range(sub):
+        z0, z1 = -0.5 + gz / sub, -0.5 + (gz + 1) / sub
+        v0, v1 = (gz / sub) * rep, ((gz + 1) / sub) * rep
+        for gx in range(sub):
+            x0, x1 = -0.5 + gx / sub, -0.5 + (gx + 1) / sub
+            u0, u1 = (gx / sub) * rep, ((gx + 1) / sub) * rep
+            gt.add_flat_quad(
+                (x0, 0.5, z1), (x1, 0.5, z1), (x1, 0.5, z0), (x0, 0.5, z0),
+                uvs=((u0, v1), (u1, v1), (u1, v0), (u0, v0)), out_hint=(0.0, 1.0, 0.0)
+            )
+    # Perimeter side skirts so scaled {240, 0.5, 240} AABB is watertight [-0.5..+0.5]
+    gt.add_flat_quad((-0.5, -0.5,  0.5), ( 0.5, -0.5,  0.5), ( 0.5,  0.5,  0.5), (-0.5,  0.5,  0.5), uvs=((0, 0), (rep, 0), (rep, 0.2), (0, 0.2)), out_hint=(0, 0, 1))
+    gt.add_flat_quad(( 0.5, -0.5, -0.5), (-0.5, -0.5, -0.5), (-0.5,  0.5, -0.5), ( 0.5,  0.5, -0.5), uvs=((0, 0), (rep, 0), (rep, 0.2), (0, 0.2)), out_hint=(0, 0, -1))
+    gt.add_flat_quad((-0.5, -0.5, -0.5), (-0.5, -0.5,  0.5), (-0.5,  0.5,  0.5), (-0.5,  0.5, -0.5), uvs=((0, 0), (rep, 0), (rep, 0.2), (0, 0.2)), out_hint=(-1, 0, 0))
+    gt.add_flat_quad(( 0.5, -0.5,  0.5), ( 0.5, -0.5, -0.5), ( 0.5,  0.5, -0.5), ( 0.5,  0.5,  0.5), uvs=((0, 0), (rep, 0), (rep, 0.2), (0, 0.2)), out_hint=(1, 0, 0))
+    gt.save(MESH_DIR / "pl_ground_tile.obj")
+
+    # 2. SEAMLESS 4.2KM OUTER HORIZON SKIRT + DISTANT UNDULATING MOUNTAIN RIM (r = 345m -> 2100m, zero tabletop cutoff!)
+    hs = ObjBuilder()
+    nsec = 28
+    rings = [
+        (345.0,  lambda k: -0.08),
+        (880.0,  lambda k: 0.4),
+        (1480.0, lambda k: 22.0 + 14.0 * math.sin(k * 1.7) + 8.0 * math.cos(k * 2.9)),
+        (2100.0, lambda k: 68.0 + 34.0 * math.sin(k * 1.3 + 0.6) + 18.0 * math.cos(k * 3.1)),
+    ]
+    for ri in range(len(rings) - 1):
+        r0, hfn0 = rings[ri]
+        r1, hfn1 = rings[ri + 1]
+        for k in range(nsec):
+            a0 = (k / nsec) * 2.0 * math.pi
+            a1 = ((k + 1) / nsec) * 2.0 * math.pi
+            p00 = (math.cos(a0) * r0, hfn0(k),       math.sin(a0) * r0)
+            p10 = (math.cos(a1) * r0, hfn0(k + 1),   math.sin(a1) * r0)
+            p11 = (math.cos(a1) * r1, hfn1(k + 1),   math.sin(a1) * r1)
+            p01 = (math.cos(a0) * r1, hfn1(k),       math.sin(a0) * r1)
+            uvs = ((p00[0] / 10.0, p00[2] / 10.0), (p10[0] / 10.0, p10[2] / 10.0),
+                   (p11[0] / 10.0, p11[2] / 10.0), (p01[0] / 10.0, p01[2] / 10.0))
+            hs.add_flat_quad(p00, p10, p11, p01, uvs=uvs, out_hint=(0.0, 1.0, 0.0))
+    hs.save(MESH_DIR / "pl_horizon_skirt.obj")
+
+    # 3. NATURAL CANYON MESA & ROCK RIDGE COVER FORMATIONS (Unit-centered [-0.5..+0.5] so spawn_mesh(solid=true) matches AABB!)
+    ms = ObjBuilder()
+    ms.add_faceted_cyl((0.0, -0.50, 0.0), 0.50, 0.42, 0.48, sides=8, band=0)
+    ms.add_faceted_cyl((0.0, -0.02, 0.0), 0.44, 0.34, 0.34, sides=8, band=2)
+    ms.add_faceted_cyl((0.0,  0.32, 0.0), 0.35, 0.29, 0.18, sides=8, band=0)
+    ms.save(MESH_DIR / "pl_mesa.obj")
+
+    rg = ObjBuilder()
+    rg.add_slab((0.0, -0.18, 0.0), (0.50, 0.32, 0.46), band=0, top_scale=(0.68, 0.72), bevel=0.06)
+    rg.add_slab((-0.16, 0.24, 0.02), (0.28, 0.26, 0.30), band=2, top_scale=(0.48, 0.58), rot=(0, 8, -6), bevel=0.04)
+    rg.add_slab(( 0.18, 0.20, -0.03), (0.25, 0.22, 0.28), band=0, top_scale=(0.50, 0.60), rot=(0, -10, 5), bevel=0.04)
+    rg.save(MESH_DIR / "pl_ridge.obj")
+
+    # 4. BIOME SIGNATURE LANDMARK SETPIECES (Offshore Oilrig, Eldritch/Cryo Obelisk, Lava Smelter, Scrapyard Gantry Crane)
+    rig, rigm = ObjBuilder(), ObjBuilder()
+    for sx in (-4.8, 4.8):
+        for sz in (-4.8, 4.8):
+            rig.add_faceted_cyl((sx, -2.0, sz), 0.72, 0.65, 8.2, sides=6, band=0)
+    rig.add_slab((0.0, 6.2, 0.0), (6.2, 0.55, 6.2), band=0, bevel=0.12, front_band=3, back_band=3)
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        rigm.add_strut((math.cos(ang) * 2.2, 6.6, math.sin(ang) * 2.2), (math.cos(ang) * 0.55, 16.5, math.sin(ang) * 0.55), w=0.32, h=0.32, band=2)
+    rigm.add_faceted_cyl((0.0, 6.6, 0.0), 0.42, 0.34, 10.5, sides=6, band=1)
+    rig.save(MESH_DIR / "pl_oilrig.obj")
+    rigm.save(MESH_DIR / "pl_oilrig_m.obj")
+
+    ob, obg = ObjBuilder(), ObjBuilder()
+    ob.add_faceted_cyl((0.0, 0.0, 0.0), 3.6, 2.8, 1.8, sides=6, band=0)
+    ob.add_faceted_cyl((0.0, 1.8, 0.0), 2.1, 0.45, 14.2, sides=6, band=2)
+    for k in range(3):
+        ang = k * (2.0 * math.pi / 3.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        obg.add_strut((ca * 1.85, 2.4, sa * 1.85), (ca * 0.62, 13.8, sa * 0.62), w=0.22, h=0.22, band=1)
+    obg.add_faceted_cyl((0.0, 16.0, 0.0), 0.68, 0.08, 2.2, sides=6, band=1)
+    ob.save(MESH_DIR / "pl_obelisk.obj")
+    obg.save(MESH_DIR / "pl_obelisk_g.obj")
+
+    sm, smm, smg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    sm.add_faceted_cyl((0.0, 0.0, 0.0), 4.6, 3.8, 5.2, sides=8, band=0)
+    sm.add_faceted_cyl((0.0, 5.2, 0.0), 3.95, 3.95, 0.42, sides=8, band=3)
+    smg.add_faceted_cyl((0.0, 5.4, 0.0), 3.3, 3.3, 0.35, sides=8, band=1)  # Molten glowing crucible pool!
+    for sx in (-3.6, 3.6):
+        smm.add_faceted_cyl((sx, 0.0, -2.4), 0.88, 0.72, 11.5, sides=6, band=2)
+        smm.add_strut((sx, 9.5, -2.4), (0.0, 6.2, 0.0), w=0.44, h=0.44, band=1)
+    sm.save(MESH_DIR / "pl_smelter.obj")
+    smm.save(MESH_DIR / "pl_smelter_m.obj")
+    smg.save(MESH_DIR / "pl_smelter_g.obj")
+
+    gc, gcm = ObjBuilder(), ObjBuilder()
+    for sx in (-5.6, 5.6):
+        gc.add_strut((sx, 0.0, -3.2), (sx * 0.82, 13.5, 0.0), w=0.72, h=0.72, band=0)
+        gc.add_strut((sx, 0.0,  3.2), (sx * 0.82, 13.5, 0.0), w=0.72, h=0.72, band=0)
+    gc.add_slab((0.0, 13.8, 0.0), (7.2, 0.68, 1.35), band=3, bevel=0.10)  # Hazard overhead bridge girder
+    gcm.add_strut((0.0, 13.2, 0.0), (0.0, 7.6, 0.0), w=0.24, h=0.24, band=2)
+    gcm.add_slab((0.0, 6.4, 0.0), (2.2, 1.25, 1.45), band=1, bevel=0.08)   # Suspended heavy salvage container
+    gc.save(MESH_DIR / "pl_gantry_crane.obj")
+    gcm.save(MESH_DIR / "pl_gantry_crane_m.obj")
+
+    # 5. TRAVELING PLASMA BOLTS, ARCING MORTAR SHELLS & PULSING GROUND DANGER RINGS
+    pbol = ObjBuilder()
+    pbol.add_faceted_cyl((0.0, 0.0, -1.25), 0.06, 0.34, 0.95, sides=6, band=1, rot=(90, 0, 0))
+    pbol.add_faceted_cyl((0.0, 0.0, -0.30), 0.34, 0.08, 1.55, sides=6, band=1, rot=(90, 0, 0))
+    pbol.save(MESH_DIR / "proj_plasma_g.obj")
+
+    pmor = ObjBuilder()
+    pmor.add_faceted_cyl((0.0, 0.0, -0.85), 0.12, 0.42, 0.75, sides=8, band=3, rot=(90, 0, 0))
+    pmor.add_faceted_cyl((0.0, 0.0, -0.10), 0.42, 0.34, 1.05, sides=8, band=0, rot=(90, 0, 0))
+    for k in range(4):
+        ang = k * math.pi / 2.0
+        pmor.add_slab((math.cos(ang) * 0.48, math.sin(ang) * 0.48, 0.72), (0.08, 0.32, 0.38), band=1, rot=(0, 0, math.degrees(ang)))
+    pmor.save(MESH_DIR / "proj_mortar.obj")
+
+    drng = ObjBuilder()
+    for rad, thk in ((0.96, 0.07), (0.56, 0.05), (0.20, 0.04)):
+        rpts = [(math.cos(a * math.pi / 8.0) * rad, 0.08, math.sin(a * math.pi / 8.0) * rad) for a in range(17)]
+        drng.add_tube(rpts, thk, sides=4, band=1, cap=False)
+    drng.save(MESH_DIR / "fx_danger_ring_g.obj")
+
+    # 6. SIGNATURE 3D MUSHROOM CLOUD, SUPERSONIC SHOCKWAVE RING & MOLTEN SLAG CRATER!
+    nstem = ObjBuilder()
+    nstem.add_faceted_cyl((0.0,  0.0, 0.0), 3.4, 1.65, 5.5, sides=10, band=1)   # Flared incandescent base skirt
+    nstem.add_faceted_cyl((0.0,  5.5, 0.0), 1.65, 1.45, 5.5, sides=10, band=1)  # Rising thermal column
+    nstem.add_faceted_cyl((0.0, 11.0, 0.0), 1.45, 3.85, 5.0, sides=10, band=1)  # Upper anvil flare
+    mring = [(math.cos(a * math.pi / 6.0) * 3.1, 7.6, math.sin(a * math.pi / 6.0) * 3.1) for a in range(13)]
+    nstem.add_tube(mring, 0.55, sides=6, band=1, cap=False)                     # Mid-stem Mach condensation collar!
+    nstem.save(MESH_DIR / "nuke_stem_g.obj")
+
+    ncap = ObjBuilder()
+    ncap.add_faceted_cyl((0.0, 0.0, 0.0), 4.2, 8.6, 2.4, sides=12, band=1)      # Underside vortex roll
+    ncap.add_faceted_cyl((0.0, 2.4, 0.0), 8.6, 9.2, 2.8, sides=12, band=1)      # Equatorial fireball crown
+    ncap.add_faceted_cyl((0.0, 5.2, 0.0), 9.2, 5.4, 2.2, sides=12, band=1)      # Upper billow dome
+    ncap.add_faceted_cyl((0.0, 7.4, 0.0), 5.4, 1.2, 1.1, sides=12, band=1)      # Crown cap
+    ncap.save(MESH_DIR / "nuke_cap_g.obj")
+
+    nwav = ObjBuilder()
+    wpts = [(math.cos(a * math.pi / 10.0) * 1.0, 0.25, math.sin(a * math.pi / 10.0) * 1.0) for a in range(21)]
+    nwav.add_tube(wpts, 0.09, sides=5, band=1, cap=False)
+    nwav.save(MESH_DIR / "nuke_wave_g.obj")
+
+    ncr, ncrg = ObjBuilder(), ObjBuilder()
+    for k in range(10):
+        ang = k * (2.0 * math.pi / 10.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        ncr.add_slab((ca * 6.8, 0.55, sa * 6.8), (2.4, 0.65, 1.45), band=0, rot=(-22, math.degrees(math.atan2(ca, sa)), 0), bevel=0.14)
+    ncrg.add_faceted_cyl((0.0, 0.03, 0.0), 5.9, 5.6, 0.14, sides=10, band=1)    # Glowing molten orange glassed slag pool!
+    ncr.save(MESH_DIR / "nuke_crater.obj")
+    ncrg.save(MESH_DIR / "nuke_crater_g.obj")
+
+
 def main():
     MESH_DIR.mkdir(parents=True, exist_ok=True)
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -2606,6 +2782,7 @@ def main():
     build_orbital_gauntlet_meshes()
     build_jumpship_carrier_meshes()
     build_planet_and_drop_meshes()
+    build_phase10_frontier_combat_and_nuke_meshes()
 
     objs = sorted(MESH_DIR.glob("*.obj"))
     pngs = sorted(TEX_DIR.glob("*.png"))
@@ -2614,3 +2791,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

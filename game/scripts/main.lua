@@ -189,8 +189,8 @@ function A.default_data()
             },
         },
         weapons = {
-            primary = { damage = 22.0, heat = 11.0, cooldown = 0.36, range = 95.0 },
-            mini_nuke = { damage = 95.0, heat = 28.0, cooldown = 1.60, blast_radius = 12.0, vox_radius = 3.2, collateral = 18500 },
+            primary = { damage = 15.5, heat = 9.5, cooldown = 0.36, range = 125.0 },
+            mini_nuke = { damage = 125.0, heat = 28.0, cooldown = 1.60, blast_radius = 14.0, vox_radius = 3.4, collateral = 18500 },
             nano_weld = { heal = 18.0, heat = 6.0, cooldown = 0.45, range = 36.0 },
         },
         zone_base = {
@@ -214,6 +214,56 @@ function A.default_data()
             "######\n######\n######\n######\n######\n######",
             ".####.\n.#..#.\n.#..#.\n.####.\n......\n......",
         },
+        voxel_blueprints = {
+            hq_stepped = { sx = 8, sz = 8, vs = 1.38, layers = {
+                "########\n#......#\n#......#\n#......#\n#......#\n#......#\n#......#\n###..###",
+                "########\n#......#\n#......#\n#......#\n#......#\n#......#\n#......#\n###..###",
+                "########\n########\n#......#\n#......#\n#......#\n#......#\n########\n########",
+                ".######.\n.#....#.\n.#....#.\n.#....#.\n.#....#.\n.#....#.\n.######.\n........",
+                ".######.\n.#....#.\n.#....#.\n.#....#.\n.#....#.\n.#....#.\n.######.\n........",
+                ".######.\n.######.\n.######.\n.######.\n.######.\n.######.\n.######.\n........",
+                "..####..\n..#..#..\n..#..#..\n..####..\n........\n........\n........\n........",
+                "...##...\n...##...\n........\n........\n........\n........\n........\n........",
+            } },
+            twin_silo = { sx = 8, sz = 8, vs = 1.35, layers = {
+                "###..###\n#.#..#.#\n###..###\n........\n########\n#......#\n#......#\n###..###",
+                "###..###\n#.#..#.#\n###..###\n........\n########\n#......#\n#......#\n###..###",
+                "########\n#.#..#.#\n########\n........\n########\n########\n########\n########",
+                "###..###\n#.#..#.#\n###..###\n........\n..####..\n..#..#..\n..####..\n........",
+                "###..###\n#.#..#.#\n###..###\n........\n..####..\n..####..\n........\n........",
+                ".#....#.\n.#....#.\n........\n........\n........\n........\n........\n........",
+            } },
+            arch_gate = { sx = 8, sz = 8, vs = 1.35, layers = {
+                "###..###\n#.#..#.#\n###..###\n###..###\n###..###\n###..###\n#.#..#.#\n###..###",
+                "###..###\n#.#..#.#\n###..###\n........\n........\n###..###\n#.#..#.#\n###..###",
+                "###..###\n###..###\n###..###\n........\n........\n###..###\n###..###\n###..###",
+                "########\n########\n########\n########\n########\n########\n########\n########",
+                ".######.\n.#....#.\n.######.\n........\n........\n.######.\n.#....#.\n.######.",
+                "..####..\n..####..\n........\n........\n........\n........\n..####..\n..####..",
+            } },
+            courtyard = { sx = 8, sz = 8, vs = 1.32, layers = {
+                "########\n#......#\n#..##..#\n#..##..#\n#..##..#\n#......#\n#......#\n###..###",
+                "########\n#......#\n#..##..#\n#..##..#\n#..##..#\n#......#\n#......#\n###..###",
+                "#.#..#.#\n........\n...##...\n...##...\n...##...\n........\n........\n#.#..#.#",
+                "........\n........\n..####..\n..####..\n..####..\n........\n........\n........",
+                "........\n........\n...##...\n...##...\n........\n........\n........\n........",
+            } },
+            fort_bunker = { sx = 6, sz = 6, vs = 1.30, layers = {
+                "######\n#....#\n#....#\n#....#\n#....#\n##..##",
+                "######\n#....#\n#....#\n#....#\n#....#\n##..##",
+                "######\n######\n######\n######\n######\n######",
+                "#.##.#\n......\n#....#\n#....#\n......\n#.##.#",
+            } },
+            comm_spire = { sx = 6, sz = 6, vs = 1.28, layers = {
+                "######\n#....#\n#....#\n#....#\n#....#\n##..##",
+                "######\n######\n#....#\n#....#\n######\n######",
+                ".####.\n.#..#.\n.#..#.\n.#..#.\n.####.\n......",
+                ".####.\n.####.\n.####.\n.####.\n......\n......",
+                "..##..\n..##..\n..##..\n......\n......\n......",
+                "..##..\n..##..\n......\n......\n......\n......",
+                "..#...\n......\n......\n......\n......\n......",
+            } },
+        },
     }
 end
 
@@ -225,7 +275,7 @@ local KIND_TO_BIOME = {
     desert = "desert", ocean = "water", ice = "glacial", lava = "volcanic",
     rocky_barren = "scrapyard", terrestrial = "megacity", gas_giant = "horror_moon", ice_giant = "swamp",
 }
-local CONTRACT_KINDS = { "fight", "patrol", "rescue" }
+local CONTRACT_KINDS = { "fight", "patrol", "rescue", "assassinate" }
 local CORP_TAGS = { "MegaHOA Corp", "JensTek Legal", "SpaceTax Inc.", "Orbital Bureaucracy", "Periphery Coffee Co." }
 
 function A.generate_solar_system(seed, data, sys_tier)
@@ -253,13 +303,14 @@ function A.generate_solar_system(seed, data, sys_tier)
         if bkey == "horror_moon" and src and src.moons and src.moons[1] then
             pname = src.moons[1].name .. " (Moon)"
         end
-        local ckind = CONTRACT_KINDS[((i + seed - 1) % #CONTRACT_KINDS) + 1]
+        local ckind = (i == 1) and "fight" or CONTRACT_KINDS[((i - 2 + seed) % #CONTRACT_KINDS) + 1]
         local client = CORP_TAGS[((i + seed) % #CORP_TAGS) + 1]
-        local payout = math.floor((30000 + (i * 5000)) * (1.0 + 0.20 * (tier - 1)) * dmod.payout)
+        local payout = math.floor((30000 + (i * 5000) + ((ckind == "assassinate") and 8000 or 0)) * (1.0 + 0.20 * (tier - 1)) * dmod.payout)
         local title_map = {
-            fight  = "Aggressive Restructuring on " .. pname,
-            patrol = "Armed Neighborhood Watch on " .. pname,
-            rescue = "VIP Espresso Extraction on " .. pname,
+            fight       = "Aggressive Restructuring on " .. pname,
+            patrol      = "Armed Neighborhood Watch on " .. pname,
+            rescue      = "VIP Espresso Extraction on " .. pname,
+            assassinate = "Boardroom Decapitation on " .. pname,
         }
         planets[i] = {
             idx = i,
@@ -476,18 +527,43 @@ end
 -- ---------------------------------------------------------------------------
 -- 4. Classic MechWarrior Model: 8-Zone Health, Heat, Torso-Twist, Nukes
 -- ---------------------------------------------------------------------------
-function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_lvl, upgrades, sys_tier)
+function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_lvl, upgrades, sys_tier, archetype)
     local up = upgrades or {}
     local tier = math.max(1, math.floor(sys_tier or 1))
     local dmod = DIFFICULTY_MODS[S.settings and S.settings.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
     local enemy_scale = (1.0 + 0.18 * (tier - 1)) * dmod.enemy_hp
-    local base_spec = is_enemy and {
-        id = 0, name = "Corporate Enforcer", callsign = "CORP-" .. tostring(crew_idx),
-        chassis = "ENF-60 Taxman", perk = "none", speed = 8.4, turn = 48.0,
-        heatsinks = 12.0, start_nukes = 0, armor_mult = 0.72 * enemy_scale,
-        color = { 0.42, 0.40, 0.44, 1.0 }, accent = { 0.95, 0.25, 0.22, 1.0 },
-        plate = "assets/textures/sign_jens.png",
-    } or data.crew[crew_idx]
+    local arch = nil
+    local base_spec
+    if is_enemy then
+        arch = archetype or ((crew_idx % 2 == 1) and "SAUCER" or "DREAD")
+        if arch == "OVERLORD" then
+            base_spec = {
+                id = 0, name = "Corporate Overlord", callsign = "OVERLORD",
+                chassis = "EXEC-100 Overlord", perk = "boss", speed = 8.4, turn = 44.0,
+                heatsinks = 20.0, start_nukes = 0, armor_mult = 3.10 * enemy_scale,
+                color = { 0.22, 0.20, 0.24, 1.0 }, accent = { 1.00, 0.78, 0.20, 1.0 },
+                plate = "assets/textures/sign_jens.png",
+            }
+        elseif arch == "DREAD" then
+            base_spec = {
+                id = 0, name = "Corporate Siege Enforcer", callsign = "CORP-" .. tostring(crew_idx),
+                chassis = "ENF-85 Siege Taxman", perk = "siege", speed = 9.2, turn = 48.0,
+                heatsinks = 16.0, start_nukes = 0, armor_mult = 2.05 * enemy_scale,
+                color = { 0.42, 0.40, 0.44, 1.0 }, accent = { 0.95, 0.25, 0.22, 1.0 },
+                plate = "assets/textures/sign_jens.png",
+            }
+        else
+            base_spec = {
+                id = 0, name = "Corporate Recon Striker", callsign = "CORP-" .. tostring(crew_idx),
+                chassis = "ENF-55 Wasp Striker", perk = "striker", speed = 13.0, turn = 68.0,
+                heatsinks = 15.0, start_nukes = 0, armor_mult = 1.50 * enemy_scale,
+                color = { 0.46, 0.44, 0.50, 1.0 }, accent = { 0.95, 0.25, 0.22, 1.0 },
+                plate = "assets/textures/sign_jens.png",
+            }
+        end
+    else
+        base_spec = data.crew[crew_idx]
+    end
     local gyro_mul = is_enemy and 1.0 or (1.0 + 0.12 * (up.gyro_lvl or 0))
     local armor_mul = base_spec.armor_mult * (is_enemy and 1.0 or (1.0 + 0.12 * (up.armor_lvl or 0)))
     local spec = {
@@ -512,6 +588,8 @@ function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_l
     return {
         crew_idx = crew_idx,
         is_enemy = is_enemy,
+        archetype = arch,
+        is_boss = (arch == "OVERLORD"),
         spec = spec,
         callsign = spec.callsign,
         x = x, y = 0.0, z = z,
@@ -532,6 +610,10 @@ function A.create_mech_state(crew_idx, is_enemy, x, z, yaw_deg, data, heatsink_l
         nuke_cd = 0.0,
         melee_cd = 0.0,
         melee_anim_t = 0.0,
+        mortar_cd = 2.0 + (crew_idx % 3) * 1.4,
+        orbit_dir = ((crew_idx % 2 == 0) and 1.0 or -1.0),
+        maneuver_t = (crew_idx % 4) * 1.1,
+        alerted = false,
         spin_ang = 0.0,
         fire_mode = "alpha", -- alpha | chain
         chain_arm = 0,
@@ -564,6 +646,7 @@ function A.step_mech_sim(m, dt, cmd, biome_heat_mod, water_submerged)
     m.nuke_cd = math.max(0.0, m.nuke_cd - dt)
     m.melee_cd = math.max(0.0, (m.melee_cd or 0.0) - dt)
     m.melee_anim_t = math.max(0.0, (m.melee_anim_t or 0.0) - dt)
+    m.mortar_cd = math.max(0.0, (m.mortar_cd or 0.0) - dt)
     if m.fire_cd > 0.0 then m.spin_ang = ((m.spin_ang or 0.0) + 720.0 * dt) % 360.0 end
     m.in_water = water_submerged == true
 
@@ -625,11 +708,10 @@ function A.step_mech_sim(m, dt, cmd, biome_heat_mod, water_submerged)
     local dz = -math.cos(rad) * m.speed * dt
     if cmd.pocket then
         local nx, nz = eng.physics.slide_move(cmd.pocket, m.x, 1.6, m.z, dx, dz, 2.2)
-        m.x = eng.math.clamp(nx, -82.0, 82.0)
-        m.z = eng.math.clamp(nz, -82.0, 82.0)
+        m.x, m.z = nx, nz
     else
-        m.x = eng.math.clamp(m.x + dx, -82.0, 82.0)
-        m.z = eng.math.clamp(m.z + dz, -82.0, 82.0)
+        m.x = m.x + dx
+        m.z = m.z + dz
     end
 
     local move_frac = math.min(1.0, (math.abs(m.speed) + math.abs(turn_in) * 2.0) / math.max(1.0, m.spec.speed))
@@ -729,13 +811,14 @@ local function spawn_collider(pocket, name, pos, sz)
 end
 
 local CHASSIS_RIG = {
-    XRAY       = { leg = "knight", arm_l = "claymore",     arm_r = "rotary",     ax = 3.10, ay = 0.35, az = -0.35, cy = 2.55, cz = -1.96, has_melee = true,  melee_side = "L", gc = { 1.00, 0.72, 0.18, 1.0 }, ge = { 2.2, 1.35, 0.25 } },
-    C6P        = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",     ax = 3.30, ay = 0.25, az = -0.35, cy = 2.38, cz = -2.56, has_melee = false, melee_side = nil, gc = { 1.00, 0.55, 0.12, 1.0 }, ge = { 2.2, 0.95, 0.15 } },
-    DRDOOM     = { leg = "digit",  arm_l = "rail_blade",   arm_r = "rail_blade", ax = 2.75, ay = 0.30, az = -0.45, cy = 2.25, cz = -3.15, has_melee = true,  melee_side = "R", gc = { 0.22, 0.96, 1.00, 1.0 }, ge = { 0.35, 1.9, 2.20 } },
-    BLOODMAKER = { leg = "siege",  arm_l = "slag_flamer",  arm_r = "chainsword", ax = 3.35, ay = 0.20, az = -0.35, cy = 2.35, cz = -2.22, has_melee = true,  melee_side = "R", gc = { 1.00, 0.36, 0.10, 1.0 }, ge = { 2.4, 0.72, 0.15 } },
-    FOENX      = { leg = "knight", arm_l = "medic_shield", arm_r = "halberd",    ax = 2.95, ay = 0.35, az = -0.35, cy = 2.50, cz = -1.70, has_melee = true,  melee_side = "R", gc = { 0.18, 1.00, 0.62, 1.0 }, ge = { 0.25, 2.1, 1.15 } },
-    SAUCER     = { leg = "digit",  arm_l = "rail_blade",   arm_r = "rail_blade", ax = 2.65, ay = 0.40, az = -0.35, cy = 1.60, cz = -2.25, has_melee = false, melee_side = nil, gc = { 1.00, 0.18, 0.16, 1.0 }, ge = { 2.0, 0.25, 0.18 } },
-    DREAD      = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",     ax = 3.05, ay = 0.25, az = -0.40, cy = 1.80, cz = -2.20, has_melee = false, melee_side = nil, gc = { 1.00, 0.18, 0.16, 1.0 }, ge = { 2.0, 0.25, 0.18 } },
+    XRAY       = { leg = "knight", arm_l = "claymore",     arm_r = "rotary",      ax = 3.10, ay = 0.35, az = -0.35, cy = 2.55, cz = -1.96, has_melee = true,  melee_side = "L", gc = { 1.00, 0.72, 0.18, 1.0 }, ge = { 2.2, 1.35, 0.25 } },
+    C6P        = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",      ax = 3.30, ay = 0.25, az = -0.35, cy = 2.38, cz = -2.56, has_melee = false, melee_side = nil, gc = { 1.00, 0.55, 0.12, 1.0 }, ge = { 2.2, 0.95, 0.15 } },
+    DRDOOM     = { leg = "digit",  arm_l = "rail_blade",   arm_r = "rail_blade",  ax = 2.75, ay = 0.30, az = -0.45, cy = 2.25, cz = -3.15, has_melee = true,  melee_side = "R", gc = { 0.22, 0.96, 1.00, 1.0 }, ge = { 0.35, 1.9, 2.20 } },
+    BLOODMAKER = { leg = "siege",  arm_l = "slag_flamer",  arm_r = "chainsword",  ax = 3.35, ay = 0.20, az = -0.35, cy = 2.35, cz = -2.22, has_melee = true,  melee_side = "R", gc = { 1.00, 0.36, 0.10, 1.0 }, ge = { 2.4, 0.72, 0.15 } },
+    FOENX      = { leg = "knight", arm_l = "medic_shield", arm_r = "halberd",     ax = 2.95, ay = 0.35, az = -0.35, cy = 2.50, cz = -1.70, has_melee = true,  melee_side = "R", gc = { 0.18, 1.00, 0.62, 1.0 }, ge = { 0.25, 2.1, 1.15 } },
+    SAUCER     = { leg = "digit",  arm_l = "rail_blade",   arm_r = "rail_blade",  ax = 2.65, ay = 0.40, az = -0.35, cy = 1.60, cz = -2.25, has_melee = false, melee_side = nil, gc = { 1.00, 0.18, 0.16, 1.0 }, ge = { 2.0, 0.25, 0.18 } },
+    DREAD      = { leg = "siege",  arm_l = "rotary",       arm_r = "rotary",      ax = 3.05, ay = 0.25, az = -0.40, cy = 1.80, cz = -2.20, has_melee = false, melee_side = nil, gc = { 1.00, 0.18, 0.16, 1.0 }, ge = { 2.0, 0.25, 0.18 } },
+    OVERLORD   = { leg = "siege",  arm_l = "rotary",       arm_r = "slag_flamer", ax = 3.35, ay = 0.45, az = -0.35, cy = 2.35, cz = -2.40, has_melee = false, melee_side = nil, root_scale = 1.28, gc = { 1.00, 0.22, 0.14, 1.0 }, ge = { 2.8, 0.35, 0.18 } },
 }
 A.CHASSIS_RIG = CHASSIS_RIG
 
@@ -753,14 +836,18 @@ local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
     eng.scene.set_pos(root, m.x, 0.0, m.z)
     eng.scene.set_rot_deg(root, 0.0, m.leg_yaw, 0.0)
 
-    local ckey = m.is_enemy and ((m.crew_idx % 2 == 1) and "SAUCER" or "DREAD") or m.callsign
+    local ckey = m.is_enemy and (m.archetype or ((m.crew_idx % 2 == 1) and "SAUCER" or "DREAD")) or m.callsign
     local rig = CHASSIS_RIG[ckey] or CHASSIS_RIG.XRAY
+    local rsc = rig.root_scale or 1.0
+    eng.scene.set_scale(root, rsc, rsc, rsc)
     local lrig = LEG_RIG[rig.leg]
     local hull_tex = m.is_enemy and texs.hulls.CORP or (texs.hulls[m.callsign] or texs.hulls.XRAY)
     local hull_n = texs.hulls_n and (m.is_enemy and texs.hulls_n.CORP or (texs.hulls_n[m.callsign] or texs.hulls_n.XRAY))
     local is_ceramic = (ckey == "FOENX")
-    local mat_hull = { tex = hull_tex, normal_tex = hull_n, color = { 1.0, 1.0, 1.0, 1.0 }, metallic = is_ceramic and 0.18 or 0.36, roughness = is_ceramic and 0.24 or 0.46, cast_shadow = true }
-    local mat_metal = { tex = hull_tex, normal_tex = hull_n, color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.88, roughness = 0.20, cast_shadow = true }
+    local hcol = (ckey == "OVERLORD") and { 0.56, 0.52, 0.60, 1.0 } or { 1.0, 1.0, 1.0, 1.0 }
+    local mcol = (ckey == "OVERLORD") and { 1.00, 0.80, 0.28, 1.0 } or { 0.88, 0.90, 0.94, 1.0 }
+    local mat_hull = { tex = hull_tex, normal_tex = hull_n, color = hcol, metallic = is_ceramic and 0.18 or 0.36, roughness = is_ceramic and 0.24 or 0.46, cast_shadow = true }
+    local mat_metal = { tex = hull_tex, normal_tex = hull_n, color = mcol, metallic = 0.88, roughness = 0.20, cast_shadow = true }
     local mat_glow = { color = rig.gc, emissive = rig.ge, metallic = 0.15, roughness = 0.08 }
 
     -- Heavy Metal angular pelvis + chassis-specific articulated bipedal / digitigrade legs
@@ -782,7 +869,7 @@ local function spawn_mech_visual(m, pocket, meshes, texs, pfx)
     -- Multi-material Heavy Metal Upper Torso (armor + bare chrome/chains/exhausts + HDR emissive visor/reactor)
     local torso = add(eng.scene.spawn(pfx .. "_torso"))
     eng.scene.set_pocket(torso, pocket); eng.scene.set_parent(torso, root); eng.scene.set_pos(torso, 0.0, lrig.ty, 0.0)
-    add(spawn_mesh(pocket, torso, pfx .. "_body", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos[ckey], mat_hull, false))
+    add(spawn_mesh(pocket, torso, pfx .. "_body", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos[ckey] or meshes.torsos.DREAD, mat_hull, false))
     if meshes.torsos_m and meshes.torsos_m[ckey] then
         add(spawn_mesh(pocket, torso, pfx .. "_bodym", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, meshes.torsos_m[ckey], mat_metal, false))
     end
@@ -822,8 +909,9 @@ end
 local function sync_mech_visual(m)
     if not m.parts then return end
     local p = m.parts
+    local rsc = (p.rig and p.rig.root_scale) or 1.0
     if not m.alive then
-        eng.scene.set_pos(p.root, m.x, -3.2, m.z)
+        eng.scene.set_pos(p.root, m.x, -3.2 * rsc, m.z)
         eng.scene.set_rot_deg(p.root, 78.0, m.leg_yaw, 14.0)
         return
     end
@@ -894,6 +982,38 @@ local function spawn_beam(pocket, x0, y0, z0, x1, y1, z1, col, em, width, dur)
     S.beams[#S.beams + 1] = { ent = be, t = dur or 0.14, max_t = dur or 0.14, w = width, len = len }
 end
 
+local emit_sfx, say
+
+local function resolve_mech_hit(shooter_enemy, target, zn, dmg, pocket)
+    local cfg = S.settings
+    local _, killed = A.apply_zone_damage(target, zn, dmg)
+    local zy = (zn == "HD" and 9.8) or ((zn == "LL" or zn == "RL") and 3.2) or 7.4
+    local zx = target.x + ((zn == "LA" or zn == "LL") and -2.1 or ((zn == "RA" or zn == "RL") and 2.1 or 0.0))
+    if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, zx, zy, target.z, pocket); eng.particles.burst(S.fx_sparks, 12) end
+    if not (cfg and cfg.reduced_motion) then
+        S.flashes[#S.flashes + 1] = { x = zx, y = zy, z = target.z, pocket = pocket, t = 0.26, max_t = 0.26, size = 3.0, tex = S.texs and S.texs.sp_expl }
+    end
+    if shooter_enemy and S.squad and target == S.squad[S.career.active_crew] then
+        emit_sfx("hit", S.sfx and S.sfx.shear, target.x, 6.0, target.z, pocket)
+    end
+    if killed then
+        emit_sfx("boom", S.sfx and S.sfx.boom, target.x, 6.0, target.z, pocket)
+        if S.fx_fire then eng.particles.set_pos(S.fx_fire, target.x, 6.5, target.z, pocket); eng.particles.burst(S.fx_fire, 34) end
+        eng.physics.blast(pocket, target.x, 4.0, target.z, 10.0, 18.0)
+        sync_mech_visual(target)
+        if not shooter_enemy then
+            if S.career then
+                S.career.kills = (S.career.kills or 0) + 1
+                if target.is_boss then
+                    S.career.cbills = S.career.cbills + 5000
+                    say(eng.i18n.t("quips_boss_kill"), 4.5)
+                end
+            end
+            if S.mission_stats then S.mission_stats.kills = S.mission_stats.kills + 1 end
+        end
+    end
+end
+
 function A.step_projectiles(dt)
     for i = #(S.beams or {}), 1, -1 do
         local b = S.beams[i]
@@ -904,6 +1024,86 @@ function A.step_projectiles(dt)
         else
             local w = b.w * (b.t / b.max_t)
             eng.scene.set_scale(b.ent, w, w, b.len)
+        end
+    end
+    -- Traveling 3D Plasma Bolts (dodgeable mid-range enemy/ally projectiles!)
+    local pmech = S.squad and S.career and S.squad[S.career.active_crew]
+    for i = #(S.plasma_bolts or {}), 1, -1 do
+        local b = S.plasma_bolts[i]
+        b.t = b.t + dt
+        b.x = b.x + b.vx * dt
+        b.y = b.y + b.vy * dt
+        b.z = b.z + b.vz * dt
+        if b.ent then eng.scene.set_pos(b.ent, b.x, b.y, b.z) end
+        local hit_tgt = nil
+        local list = b.is_enemy and S.squad or S.enemies
+        for k = 1, #(list or {}) do
+            local m = list[k]
+            if m.alive then
+                local r = (m.is_boss and 4.8 or 3.6)
+                local dx, dz = b.x - m.x, b.z - m.z
+                if (dx * dx + dz * dz) <= (r * r) and b.y >= 0.5 and b.y <= (m.is_boss and 14.5 or 11.5) then
+                    hit_tgt = m
+                    break
+                end
+            end
+        end
+        if (not hit_tgt) and b.is_enemy and pmech and pmech.alive and not b.near_missed then
+            local pdx, pdz = b.x - pmech.x, b.z - pmech.z
+            local d2 = pdx * pdx + pdz * pdz
+            if d2 <= 64.0 and (pdx * b.vx + pdz * b.vz) > 0.0 then
+                b.near_missed = true
+                if S.fun then eng.fun.record_near_miss(S.fun) end
+            end
+        end
+        if hit_tgt or b.t >= b.max_t or b.y <= 0.1 then
+            if hit_tgt then
+                local zn = b.zone or ZONES[((math.floor((S.t or 0) * 10) + i) % #ZONES) + 1]
+                resolve_mech_hit(b.is_enemy, hit_tgt, zn, b.dmg, b.pocket)
+            end
+            if b.ent then eng.scene.despawn(b.ent) end
+            table.remove(S.plasma_bolts, i)
+        end
+    end
+    -- Arcing Corporate Siege Mortars + Pulsing Crimson Ground Danger Rings!
+    for i = #(S.mortars or {}), 1, -1 do
+        local mr = S.mortars[i]
+        mr.t = mr.t + dt
+        local u = math.min(1.0, mr.t / mr.dur)
+        local mx = mr.x0 + (mr.tx - mr.x0) * u
+        local mz = mr.z0 + (mr.tz - mr.z0) * u
+        local my = mr.y0 * (1.0 - u) + 0.4 * u + mr.arc_h * 4.0 * u * (1.0 - u)
+        if mr.ent then
+            eng.scene.set_pos(mr.ent, mx, my, mz)
+            eng.scene.set_rot_deg(mr.ent, (0.5 - u) * 75.0, mr.yaw, mr.t * 360.0)
+        end
+        if mr.ring_ent then
+            local pulse = mr.rad * (0.92 + 0.08 * math.sin(mr.t * 18.0))
+            eng.scene.set_scale(mr.ring_ent, pulse, 1.0, pulse)
+            eng.scene.set_rot_deg(mr.ring_ent, 0.0, mr.t * 55.0, 0.0)
+        end
+        if u >= 1.0 then
+            if mr.ent then eng.scene.despawn(mr.ent) end
+            if mr.ring_ent then eng.scene.despawn(mr.ring_ent) end
+            emit_sfx("boom", S.sfx and S.sfx.boom, mr.tx, 1.5, mr.tz, mr.pocket)
+            if S.fx_fire then eng.particles.set_pos(S.fx_fire, mr.tx, 1.5, mr.tz, mr.pocket); eng.particles.burst(S.fx_fire, 24) end
+            if S.fx_smoke then eng.particles.set_pos(S.fx_smoke, mr.tx, 2.5, mr.tz, mr.pocket); eng.particles.burst(S.fx_smoke, 18) end
+            local hit_player = false
+            for k = 1, #(S.squad or {}) do
+                local m = S.squad[k]
+                if m.alive then
+                    local d = eng.math.dist3(mr.tx, 0, mr.tz, m.x, 0, m.z)
+                    if d <= mr.rad then
+                        local fall = math.max(0.4, 1.0 - d / (mr.rad * 1.15))
+                        resolve_mech_hit(true, m, (d < mr.rad * 0.45) and "CT" or "LL", mr.dmg * fall, mr.pocket)
+                        if m == pmech then hit_player = true; S.nuke_shake_t = 0.45 end
+                    end
+                end
+            end
+            if (not hit_player) and pmech and pmech.alive and eng.math.dist3(mr.tx, 0, mr.tz, pmech.x, 0, pmech.z) <= mr.rad + 9.0 then
+                if S.fun then eng.fun.record_near_miss(S.fun) end
+            end
+            table.remove(S.mortars, i)
         end
     end
     for i = #(S.warheads or {}), 1, -1 do
@@ -932,9 +1132,43 @@ function A.step_projectiles(dt)
             A.detonate_mini_nuke(w.tx, w.tz, w.pocket)
         end
     end
+    -- Signature 3D Nuclear Mushroom Cloud + Expanding Supersonic Shockwave Ring!
+    for i = #(S.nuke_clouds or {}), 1, -1 do
+        local nc = S.nuke_clouds[i]
+        nc.t = nc.t + dt
+        local u = nc.t / nc.dur
+        if u >= 1.0 then
+            if nc.stem then eng.scene.despawn(nc.stem) end
+            if nc.cap then eng.scene.despawn(nc.cap) end
+            if nc.wave then eng.scene.despawn(nc.wave) end
+            table.remove(S.nuke_clouds, i)
+        else
+            local rise = math.min(1.0, u * 2.2)
+            local fade = (u > 0.72) and math.max(0.05, (1.0 - u) / 0.28) or 1.0
+            if nc.stem then
+                eng.scene.set_scale(nc.stem, (0.45 + 0.75 * rise) * fade, (0.20 + 1.15 * rise) * fade, (0.45 + 0.75 * rise) * fade)
+                eng.scene.set_rot_deg(nc.stem, 0.0, nc.t * 28.0, 0.0)
+            end
+            if nc.cap then
+                eng.scene.set_pos(nc.cap, nc.x, 2.5 + rise * 15.5 + u * 3.5, nc.z)
+                local cs = (0.30 + 1.18 * math.min(1.0, u * 1.8)) * fade
+                eng.scene.set_scale(nc.cap, cs, cs * 0.92, cs)
+                eng.scene.set_rot_deg(nc.cap, 0.0, -nc.t * 22.0, 0.0)
+            end
+            if nc.wave then
+                if u <= 0.52 then
+                    local wr = 2.0 + (u / 0.52) * 34.0
+                    eng.scene.set_scale(nc.wave, wr, math.max(0.2, 1.2 - u * 1.8), wr)
+                else
+                    eng.scene.despawn(nc.wave)
+                    nc.wave = nil
+                end
+            end
+        end
+    end
 end
 
-local function emit_sfx(kind, clip, x, y, z, pocket, voice_txt)
+emit_sfx = function(kind, clip, x, y, z, pocket, voice_txt)
     local cfg = S.settings
     if not (cfg and cfg.muted) then
         if clip then
@@ -948,14 +1182,16 @@ local function emit_sfx(kind, clip, x, y, z, pocket, voice_txt)
     end
 end
 
-local function say(msg, dur)
+say = function(msg, dur)
     S.comms_msg = msg
     S.comms_t = dur or 4.5
     S.comms_log = S.comms_log or {}
     S.comms_log[#S.comms_log + 1] = string.format("[%02d:%02d] %s", math.floor((S.t or 0) / 60), math.floor((S.t or 0) % 60), tostring(msg))
     if #S.comms_log > 40 then table.remove(S.comms_log, 1) end
-    if tostring(msg):find("Bitchin' Jensy", 1, true) then
-        emit_sfx("voice", S.sfx and S.sfx.radio, 0, 1.5, 0, S.pocket, tostring(msg):gsub("|", "/"))
+    local sm = tostring(msg)
+    if sm:find("Bitchin' Jensy", 1, true) or sm:find("XRAY:", 1, true) or sm:find("C6P:", 1, true)
+        or sm:find("DRDOOM:", 1, true) or sm:find("BLOODMAKER:", 1, true) or sm:find("FOENX:", 1, true) then
+        emit_sfx("voice", S.sfx and S.sfx.radio, 0, 1.5, 0, S.pocket, sm:gsub("|", "/"))
     end
 end
 
@@ -1043,8 +1279,10 @@ local BAR_NPC_SPECS = {
 local function spawn_bar_npc(pocket, spec)
     local m = S.meshes.npcs
     if not m then return nil end
+    local ents = {}
+    local function add(e) ents[#ents + 1] = e; return e end
     local pfx = "npc_" .. spec.tag
-    local root = eng.scene.spawn(pfx .. "_root")
+    local root = add(eng.scene.spawn(pfx .. "_root"))
     eng.scene.set_pocket(root, pocket)
     eng.scene.set_pos(root, spec.pos[1], spec.pos[2], spec.pos[3])
     eng.scene.set_rot_deg(root, 0.0, spec.yaw, 0.0)
@@ -1058,47 +1296,47 @@ local function spawn_bar_npc(pocket, spec)
     local mat_vis  = { color = spec.vc, emissive = spec.ve, roughness = 0.08 }
 
     local leg_mesh = (spec.pose == "sit") and m.legs_sit or m.legs_stand
-    spawn_mesh(pocket, root, pfx .. "_legs", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, leg_mesh, mat_legs, false)
+    add(spawn_mesh(pocket, root, pfx .. "_legs", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, leg_mesh, mat_legs, false))
 
     local ty = (spec.pose == "sit") and 0.52 or 0.90
-    local torso = eng.scene.spawn(pfx .. "_torso")
+    local torso = add(eng.scene.spawn(pfx .. "_torso"))
     eng.scene.set_pocket(torso, pocket); eng.scene.set_parent(torso, root); eng.scene.set_pos(torso, 0.0, ty, 0.0)
     local tm = m.torsos[spec.tag]
     if tm then
-        spawn_mesh(pocket, torso, pfx .. "_ta", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.a, mat_jkt, false)
-        spawn_mesh(pocket, torso, pfx .. "_tm", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.m, mat_met, false)
-        spawn_mesh(pocket, torso, pfx .. "_tg", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.g, mat_glow, false)
+        add(spawn_mesh(pocket, torso, pfx .. "_ta", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.a, mat_jkt, false))
+        add(spawn_mesh(pocket, torso, pfx .. "_tm", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.m, mat_met, false))
+        add(spawn_mesh(pocket, torso, pfx .. "_tg", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, tm.g, mat_glow, false))
     end
 
-    local head = eng.scene.spawn(pfx .. "_head")
+    local head = add(eng.scene.spawn(pfx .. "_head"))
     eng.scene.set_pocket(head, pocket); eng.scene.set_parent(head, torso); eng.scene.set_pos(head, 0.0, 0.56, 0.0)
-    spawn_mesh(pocket, head, pfx .. "_hd", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.head, mat_skin, false)
+    add(spawn_mesh(pocket, head, pfx .. "_hd", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.head, mat_skin, false))
     if spec.hair and m.hair[spec.hair] then
-        spawn_mesh(pocket, head, pfx .. "_hr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.hair[spec.hair],
-            { tex = nt, color = spec.hair_col, roughness = 0.72 }, false)
+        add(spawn_mesh(pocket, head, pfx .. "_hr", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.hair[spec.hair],
+            { tex = nt, color = spec.hair_col, roughness = 0.72 }, false))
     end
     if spec.visor and m.visor[spec.visor] then
-        spawn_mesh(pocket, head, pfx .. "_vs", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.visor[spec.visor], mat_vis, false)
+        add(spawn_mesh(pocket, head, pfx .. "_vs", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, m.visor[spec.visor], mat_vis, false))
     end
 
     local arm_mesh = spec.cyber and m.arm_cyber or m.arm
     local arm_mat = spec.cyber and mat_met or (spec.bare_arms and mat_skin or mat_jkt)
     local sx = (spec.tag == "c6p" or spec.tag == "bloodmaker") and 0.36 or 0.30
-    local arm_l = spawn_mesh(pocket, torso, pfx .. "_arml", { -sx, 0.44, 0.0 }, { 1.0, 1.0, 1.0 }, nil, arm_mesh, arm_mat, false)
-    local arm_r = spawn_mesh(pocket, torso, pfx .. "_armr", {  sx, 0.44, 0.0 }, { 1.0, 1.0, 1.0 }, nil, arm_mesh, arm_mat, false)
+    local arm_l = add(spawn_mesh(pocket, torso, pfx .. "_arml", { -sx, 0.44, 0.0 }, { 1.0, 1.0, 1.0 }, nil, arm_mesh, arm_mat, false))
+    local arm_r = add(spawn_mesh(pocket, torso, pfx .. "_armr", {  sx, 0.44, 0.0 }, { 1.0, 1.0, 1.0 }, nil, arm_mesh, arm_mat, false))
     local function attach_prop(parent_arm, kind, side_tag)
         if kind == "mug" and S.meshes.bar_mug then
-            spawn_mesh(pocket, parent_arm, pfx .. "_mug" .. side_tag, { 0.0, -0.34, -0.34 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug, mat_met, false)
-            spawn_mesh(pocket, parent_arm, pfx .. "_mugg" .. side_tag, { 0.0, -0.34, -0.34 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug_g,
-                { color = { 1.0, 0.80, 0.24, 1.0 }, emissive = { 1.35, 0.92, 0.22 }, roughness = 0.14 }, false)
+            add(spawn_mesh(pocket, parent_arm, pfx .. "_mug" .. side_tag, { 0.0, -0.34, -0.34 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug, mat_met, false))
+            add(spawn_mesh(pocket, parent_arm, pfx .. "_mugg" .. side_tag, { 0.0, -0.34, -0.34 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.bar_mug_g,
+                { color = { 1.0, 0.80, 0.24, 1.0 }, emissive = { 1.35, 0.92, 0.22 }, roughness = 0.14 }, false))
         elseif kind == "wrench" and m.wrench then
-            spawn_mesh(pocket, parent_arm, pfx .. "_wr" .. side_tag, { 0.0, -0.36, -0.32 }, { 1.0, 1.0, 1.0 }, nil, m.wrench, mat_met, false)
+            add(spawn_mesh(pocket, parent_arm, pfx .. "_wr" .. side_tag, { 0.0, -0.36, -0.32 }, { 1.0, 1.0, 1.0 }, nil, m.wrench, mat_met, false))
         end
     end
     attach_prop(arm_l, spec.prop_l, "l")
     attach_prop(arm_r, spec.prop_r, "r")
 
-    return { root = root, torso = torso, head = head, arm_l = arm_l, arm_r = arm_r, spec = spec }
+    return { root = root, torso = torso, head = head, arm_l = arm_l, arm_r = arm_r, spec = spec, ents = ents }
 end
 
 local function sync_station_crew()
@@ -1781,13 +2019,31 @@ end
 
 local function clear_planet_visuals()
     A.sync_drop_visuals(false)
+    for _, sec in pairs(S.pl_sectors or {}) do
+        for i = #(sec.ents or {}), 1, -1 do eng.scene.despawn(sec.ents[i]) end
+    end
     for i = 1, #(S.planet_ents or {}) do eng.scene.despawn(S.planet_ents[i]) end
     for i = 1, #(S.beams or {}) do eng.scene.despawn(S.beams[i].ent) end
+    for i = 1, #(S.plasma_bolts or {}) do if S.plasma_bolts[i].ent then eng.scene.despawn(S.plasma_bolts[i].ent) end end
+    for i = 1, #(S.mortars or {}) do
+        if S.mortars[i].ent then eng.scene.despawn(S.mortars[i].ent) end
+        if S.mortars[i].ring_ent then eng.scene.despawn(S.mortars[i].ring_ent) end
+    end
+    for i = 1, #(S.nuke_clouds or {}) do
+        local nc = S.nuke_clouds[i]
+        if nc.stem then eng.scene.despawn(nc.stem) end
+        if nc.cap then eng.scene.despawn(nc.cap) end
+        if nc.wave then eng.scene.despawn(nc.wave) end
+    end
+    for i = 1, #(S.nuke_craters or {}) do eng.scene.despawn(S.nuke_craters[i]) end
     for i = 1, #(S.warheads or {}) do if S.warheads[i].ent then eng.scene.despawn(S.warheads[i].ent) end end
     for i = 1, #(S.squad or {}) do despawn_mech_visual(S.squad[i]) end
     for i = 1, #(S.enemies or {}) do despawn_mech_visual(S.enemies[i]) end
     if S.chunk_streamer then S.chunk_streamer:clear() end
-    S.planet_ents, S.beams, S.warheads, S.aa_turrets, S.lz_pad_glow = {}, {}, {}, {}, nil
+    S.planet_ents, S.pl_sectors, S.pl_ground_tiles, S.pl_horizon_ent = {}, {}, {}, nil
+    S.pl_snap_gx, S.pl_snap_gz = nil, nil
+    S.beams, S.plasma_bolts, S.mortars, S.nuke_clouds, S.nuke_craters, S.warheads = {}, {}, {}, {}, {}, {}
+    S.aa_turrets, S.lz_pad_glow = {}, nil
 end
 
 local function sync_planet_squad_visuals(want)
@@ -1842,12 +2098,24 @@ function A.sync_dropship_visuals(want)
     S.ds_stream_ents, S.ds_bay_mechs = ents, bay_mechs
 end
 
+local JS_CREW_POSTS = {
+    bow = {
+        { id = 3, pos = { -19.2, 0.16, 16.5 }, yaw = -90.0, pose = "stand" },
+    },
+    hab = {
+        { id = 2, pos = { -21.2, 0.0, -24.2 }, yaw = 155.0, pose = "stand" },
+    },
+    ops = {
+        { id = 4, pos = {   8.6, 0.16,  -2.2 }, yaw = -90.0, pose = "stand" },
+    },
+}
+
 function A.sync_jumpship_visuals(cluster)
     local function despawn_cluster()
         for i = #(S.js_mech_bay_mechs or {}), 1, -1 do despawn_mech_visual(S.js_mech_bay_mechs[i]) end
         for i = #(S.js_cluster_ents or {}), 1, -1 do eng.scene.despawn(S.js_cluster_ents[i]) end
         for i = #(S.holo_orbs or {}), 1, -1 do eng.scene.despawn(S.holo_orbs[i]) end
-        S.js_mech_bay_mechs, S.js_cluster_ents, S.holo_orbs = {}, {}, {}
+        S.js_mech_bay_mechs, S.js_cluster_ents, S.holo_orbs, S.js_npcs = {}, {}, {}, {}
         S.orrery_ent, S.js_kf_rings, S.js_ds_beacon, S.js_obs_planet = nil, nil, nil, nil
     end
     if not cluster then
@@ -2090,6 +2358,28 @@ function A.sync_jumpship_visuals(cluster)
             add(spawn_mesh(pk, nil, "js_kfcg", { -8.5, 0.0, -79.0 }, { 1.0, 1.0, 1.0 }, { 0.0, -35.0, 0.0 }, S.meshes.js_console_g, m.crt_am, false))
         end
     end
+
+    -- Living Off-Duty CoreUnit Crewmates hanging out across the Jumpship!
+    local js_npcs = {}
+    local act_crew = (S.career and S.career.active_crew) or 1
+    for _, post in ipairs(JS_CREW_POSTS[cluster] or {}) do
+        if post.id ~= act_crew and BAR_NPC_SPECS.crew[post.id] then
+            local src = BAR_NPC_SPECS.crew[post.id]
+            local cspec = {
+                tag = src.tag, pos = post.pos, yaw = post.yaw, pose = post.pose,
+                cyber = src.cyber, bare_arms = src.bare_arms, prop_l = src.prop_l, prop_r = src.prop_r,
+                jacket = src.jacket, metal = src.metal, skin = src.skin,
+                hair = src.hair, hair_col = src.hair_col, visor = src.visor,
+                vc = src.vc, ve = src.ve, gc = src.gc, ge = src.ge,
+            }
+            local npc = spawn_bar_npc(pk, cspec)
+            if npc and npc.ents then
+                for k = 1, #npc.ents do add(npc.ents[k]) end
+                js_npcs[#js_npcs + 1] = { id = post.id, x = post.pos[1], z = post.pos[3] }
+            end
+        end
+    end
+    S.js_npcs = js_npcs
     S.js_cluster_ents = ents
 end
 
@@ -2199,17 +2489,145 @@ function A.sync_orbital_visuals(want)
 end
 
 -- ---------------------------------------------------------------------------
--- 7. Build Procedural Planet Battlefield (eng.gen.planet + Voxel City + Biome FX)
+-- 7. Build Infinite Procedural Planet Frontier (Sliding Ground + ∞ Sectors + Stronghold)
 -- ---------------------------------------------------------------------------
+local VOX_BP_ORDER = { "hq_stepped", "twin_silo", "courtyard", "arch_gate", "fort_bunker", "comm_spire" }
+
+local function spawn_biome_landmark(pid, b_id, x, z, yaw, mat_ship, mat_m, mat_glow, add_fn)
+    local rot = { 0.0, yaw or 0.0, 0.0 }
+    if (b_id == "water" or b_id == "swamp") and S.meshes.pl_oilrig then
+        add_fn(spawn_mesh(pid, nil, "lm_rig",  { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_oilrig, mat_ship, true))
+        add_fn(spawn_mesh(pid, nil, "lm_rigm", { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_oilrig_m, mat_m, false))
+    elseif (b_id == "horror_moon" or b_id == "glacial") and S.meshes.pl_obelisk then
+        add_fn(spawn_mesh(pid, nil, "lm_ob",  { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_obelisk, mat_ship, true))
+        add_fn(spawn_mesh(pid, nil, "lm_obg", { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_obelisk_g, mat_glow, false))
+    elseif (b_id == "volcanic" or b_id == "desert") and S.meshes.pl_smelter then
+        add_fn(spawn_mesh(pid, nil, "lm_sm",  { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_smelter, mat_ship, true))
+        add_fn(spawn_mesh(pid, nil, "lm_smm", { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_smelter_m, mat_m, false))
+        add_fn(spawn_mesh(pid, nil, "lm_smg", { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_smelter_g, mat_glow, false))
+    elseif S.meshes.pl_gantry_crane then
+        add_fn(spawn_mesh(pid, nil, "lm_gc",  { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_gantry_crane, mat_ship, true))
+        add_fn(spawn_mesh(pid, nil, "lm_gcm", { x, 0.0, z }, { 1.0, 1.0, 1.0 }, rot, S.meshes.pl_gantry_crane_m, mat_m, false))
+    end
+end
+
+function A.update_planet_streaming(wx, wz)
+    local pl = S.solar and S.solar.planets[S.selected_planet or 1]
+    if not pl or not S.pl_ground_tiles or #S.pl_ground_tiles < 9 then return end
+    local pid = S.pk.planet
+    local b = pl.biome
+    local g_y = b.water and -0.58 or -0.25
+
+    -- 1. Snap 3x3 240m UV-tiled ground collider grid + 4.2km mountain horizon skirt around (wx, wz) (zero seam, zero cutoff!)
+    local tile_sz = 240.0
+    local gx0 = math.floor(wx / tile_sz + 0.5) * tile_sz
+    local gz0 = math.floor(wz / tile_sz + 0.5) * tile_sz
+    if gx0 ~= S.pl_snap_gx or gz0 ~= S.pl_snap_gz then
+        S.pl_snap_gx, S.pl_snap_gz = gx0, gz0
+        local ti = 1
+        for dz = -1, 1 do
+            for dx = -1, 1 do
+                eng.scene.set_pos(S.pl_ground_tiles[ti], gx0 + dx * tile_sz, g_y, gz0 + dz * tile_sz)
+                ti = ti + 1
+            end
+        end
+        if S.pl_horizon_ent then
+            eng.scene.set_pos(S.pl_horizon_ent, gx0, g_y + 0.18, gz0)
+        end
+    end
+
+    -- 2. Infinite Coordinate-Hashed 160m Frontier Sector Streamer (0 runtime GPU mesh allocations!)
+    local sec_sz = 160.0
+    local csx = math.floor(wx / sec_sz + 0.5)
+    local csz = math.floor(wz / sec_sz + 0.5)
+    S.pl_sectors = S.pl_sectors or {}
+    S.salvage_claimed = S.salvage_claimed or {}
+
+    for key, sec in pairs(S.pl_sectors) do
+        if math.abs(sec.sx - csx) > 1 or math.abs(sec.sz - csz) > 1 then
+            for i = #(sec.ents or {}), 1, -1 do eng.scene.despawn(sec.ents[i]) end
+            S.pl_sectors[key] = nil
+        end
+    end
+
+    local pm = S.js_mats or {}
+    local gtex = S.texs.biomes[b.tex] or S.texs.rivets
+    local mat_rock = { tex = gtex, color = { b.ground[1] * 1.12, b.ground[2] * 1.08, b.ground[3] * 1.04, 1.0 }, roughness = 0.86, cast_shadow = true }
+    local mat_ship = pm.ship or { tex = S.texs.ship_trim, color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.48, roughness = 0.42 }
+    local mat_m    = pm.ship_m or { tex = S.texs.ship_trim, color = { 0.92, 0.94, 0.98, 1.0 }, metallic = 0.86, roughness = 0.20 }
+    local mat_cy   = pm.cyan or { color = { 0.24, 0.95, 1.0, 1.0 }, emissive = { 0.40, 2.1, 2.6 }, roughness = 0.10 }
+    local mat_amb  = pm.amb  or { color = { 1.0, 0.65, 0.18, 1.0 }, emissive = { 2.0, 1.1, 0.25 }, roughness = 0.12 }
+
+    for dz = -1, 1 do
+        for dx = -1, 1 do
+            local sx, sz = csx + dx, csz + dz
+            local is_core = (sx == 0 and sz >= -2 and sz <= 0)
+            local key = tostring(sx) .. ":" .. tostring(sz)
+            if (not is_core) and (not S.pl_sectors[key]) then
+                local h = math.abs(eng.gen.seed_coord(pl.seed, "fsec", sx, sz))
+                local cx, cz = sx * sec_sz, sz * sec_sz
+                local sents = {}
+                local function add_se(e) sents[#sents + 1] = e; return e end
+
+                -- Natural canyon mesa / ridge formation per frontier sector
+                local ox1 = ((h % 71) - 35) * 1.35
+                local oz1 = ((math.floor(h / 71) % 71) - 35) * 1.35
+                local mh1 = 8.0 + (h % 6) * 1.2
+                local mw1 = 18.0 + (h % 5) * 2.4
+                local use_mesa = ((sx + sz) % 2 == 0)
+                add_se(spawn_mesh(pid, nil, "fs_ms_" .. key, { cx + ox1, mh1 * 0.5, cz + oz1 },
+                    { mw1, mh1, use_mesa and mw1 or 10.5 }, { 0.0, (h % 12) * 30.0, 0.0 },
+                    use_mesa and (S.meshes.pl_mesa or S.meshes.box) or (S.meshes.pl_ridge or S.meshes.box), mat_rock, true))
+
+                -- Biome signature landmark in key frontier sectors
+                if (math.abs(sx) % 2 == 1) and (math.abs(sz) % 2 == 0) then
+                    local lg = (pl.biome_id == "volcanic" or pl.biome_id == "desert") and mat_amb or mat_cy
+                    spawn_biome_landmark(pid, pl.biome_id, cx - ox1 * 0.5, cz + oz1 * 0.5 - 32.0, (h % 8) * 45.0, mat_ship, mat_m, lg, add_se)
+                end
+
+                -- Frontier Salvage Supply Pod (+1,500 C-Bills & +20 armor patch when discovered!)
+                local sal = nil
+                if ((math.abs(sx * 7 + sz * 13) % 3) == 0) and (not S.salvage_claimed[key]) and S.meshes.pl_vip_pod then
+                    local px, pz = cx + ((h % 31) - 15) * 1.6, cz - ((math.floor(h / 31) % 31) - 15) * 1.6
+                    local pe = add_se(spawn_mesh(pid, nil, "fs_sal_" .. key, { px, 0.0, pz }, { 0.76, 0.76, 0.76 }, nil, S.meshes.pl_vip_pod_g or S.meshes.pl_vip_pod, mat_cy, false))
+                    sal = { key = key, x = px, z = pz, ent = pe }
+                end
+                S.pl_sectors[key] = { sx = sx, sz = sz, ents = sents, salvage = sal }
+            end
+        end
+    end
+
+    -- Check Frontier Salvage Pod pickup by Mech or EVA pilot!
+    local pmech = S.squad and S.career and S.squad[S.career.active_crew]
+    for _, sec in pairs(S.pl_sectors) do
+        local sal = sec.salvage
+        if sal and not S.salvage_claimed[sal.key] and eng.math.dist3(wx, 0, wz, sal.x, 0, sal.z) <= 9.5 then
+            S.salvage_claimed[sal.key] = true
+            if sal.ent then eng.scene.set_scale(sal.ent, 0.01, 0.01, 0.01) end
+            if sal.glow then eng.scene.set_scale(sal.glow, 0.01, 0.01, 0.01) end
+            sec.salvage = nil
+            if S.career then S.career.cbills = S.career.cbills + 1500 end
+            if pmech and pmech.alive then A.heal_weakest_zone(pmech, 20.0) end
+            emit_sfx("chime", S.sfx and S.sfx.chime, sal.x, 2.0, sal.z, pid)
+            say(eng.i18n.t("quips_salvage"), 3.8)
+        end
+    end
+end
+
 function A.build_planet_surface(pl)
     A.sync_orbital_visuals(false)
     A.sync_jumpship_visuals(nil)
+    A.sync_dropship_visuals(false)
     S.planet_needs_build = false
     clear_planet_visuals()
     S.voxels = {}
     S.beacons = {}
     S.vip = nil
     S.flashes = {}
+    S.salvage_claimed = {}
+    S.squad_order = "escort"
+    S.hold_x, S.hold_z = 0.0, 38.0
+    S.nuke_shake_t = 0.0
     S.collateral_cbills = 0
 
     local b = pl.biome
@@ -2218,9 +2636,13 @@ function A.build_planet_surface(pl)
     eng.fx.sky(eng, b.sky, { pocket = pid })
     eng.render.set_retro({
         preset = "lowres_realism", pixel_height = 360, sharp_upscale = 1,
-        ssao = 0.78, volumetric_fog = 0.45, fog_sun_scatter = 0.65,
-        fog_density = b.fog_density, fog_color = b.fog_color, fog_height = 5.0, bloom = 0.46,
+        ssao = 0.78, volumetric_fog = 0.48, fog_sun_scatter = 0.65,
+        fog_density = b.fog_density * 0.72, fog_color = b.fog_color, fog_height = 6.5, bloom = 0.46,
     })
+    eng.render.set_parallax({
+        { kind = "mountains", height = 0.18, speed = 0.04, color = { b.fog_color[1] * 0.72, b.fog_color[2] * 0.72, b.fog_color[3] * 0.76, 0.90 }, seed = pl.seed + 1 },
+        { kind = (pl.biome_id == "megacity") and "city" or "hills", height = 0.11, speed = 0.09, color = { b.ground[1] * 0.55, b.ground[2] * 0.55, b.ground[3] * 0.58, 0.95 }, seed = pl.seed + 7 },
+    }, pid)
     if not S.planet_sun_light then
         S.planet_sun_light = eng.render.add_light({ type = "dir", pocket = pid, dir = { -0.58, -0.50, -0.64 }, color = b.sun, shadow = true })
     else
@@ -2235,23 +2657,29 @@ function A.build_planet_surface(pl)
     end
     eng.physics.set_gravity(pid, 0.0, -9.81 * b.gravity_g, 0.0)
 
-    -- 1. eng.gen.planet (Tier-2 hydrological) + lazy chunk streamer framing outer horizon cleanly below combat deck
+    -- 1. Planetary climate/geology model + Seamless Sliding 3x3 240m Ground Grid (720x720m floor) & 4.2km Mountain Horizon Skirt!
     S.gen_planet = eng.gen.planet({ seed = pl.seed, tier = "hydrological", radius_km = 5200 })
-    S.chunk_streamer = eng.gen.chunk_streamer(eng, S.gen_planet, { chunk_size = 48.0, radius = 1, grid_res = 8, pocket = "planet" })
-    S.chunk_streamer:update(0.0, 0.0)
-    for _, ch in pairs(S.chunk_streamer.loaded) do
-        eng.scene.set_pos(ch.entity, 0.0, -9.5, 0.0)
-    end
-
-    -- 2. Main flat battlefield ground pad (y = -0.25, top at y = 0.0; lowered channel on water planets for knee-deep cooling!)
+    local function add_pe(e) S.planet_ents[#S.planet_ents + 1] = e; return e end
     local gtex = S.texs.biomes[b.tex] or S.texs.rivets
     local g_y = b.water and -0.58 or -0.25
-    S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "pl_ground", { 0.0, g_y, 0.0 }, { 176.0, 0.5, 176.0 }, S.meshes.box,
-        { tex = gtex, color = b.ground, roughness = 0.84 }, true)
+    local gmat = { tex = gtex, color = b.ground, roughness = 0.84 }
+    local gmesh = S.meshes.pl_ground_tile or S.meshes.box
+    S.pl_ground_tiles = {}
+    for dz = -1, 1 do
+        for dx = -1, 1 do
+            S.pl_ground_tiles[#S.pl_ground_tiles + 1] = add_pe(spawn_mesh(pid, nil, "pl_gt_" .. (#S.pl_ground_tiles + 1),
+                { dx * 240.0, g_y, dz * 240.0 }, { 240.0, 0.5, 240.0 }, nil, gmesh, gmat, true))
+        end
+    end
+    S.pl_snap_gx, S.pl_snap_gz = 0.0, 0.0
+    if S.meshes.pl_horizon_skirt then
+        S.pl_horizon_ent = add_pe(spawn_mesh(pid, nil, "pl_hskirt", { 0.0, g_y + 0.18, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_horizon_skirt,
+            { tex = gtex, color = { b.ground[1] * 0.92, b.ground[2] * 0.90, b.ground[3] * 0.90, 1.0 }, roughness = 0.92 }, false))
+    end
     if b.water then
-        -- Raised dry island causeways + dropship landing apron above water level
-        S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "pl_lz_isl", { 0.0, -0.25, 52.0 }, { 40.0, 0.5, 42.0 }, S.meshes.box, { tex = S.texs.rivets, color = { 0.44, 0.48, 0.52, 1.0 }, roughness = 0.7 }, true)
-        S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "pl_isle_c", { 0.0, -0.25, -18.0 }, { 32.0, 0.5, 28.0 }, S.meshes.box, { tex = gtex, color = b.ground, roughness = 0.8 }, true)
+        add_pe(spawn_box(pid, nil, "pl_lz_isl", { 0.0, -0.25, 52.0 }, { 44.0, 0.5, 46.0 }, S.meshes.box, { tex = S.texs.rivets, color = { 0.44, 0.48, 0.52, 1.0 }, roughness = 0.7 }, true))
+        add_pe(spawn_box(pid, nil, "pl_isle_ap", { 0.0, -0.25, -95.0 }, { 34.0, 0.5, 38.0 }, S.meshes.box, { tex = gtex, color = b.ground, roughness = 0.8 }, true))
+        add_pe(spawn_box(pid, nil, "pl_isle_sh", { 0.0, -0.25, -205.0 }, { 92.0, 0.5, 110.0 }, S.meshes.box, { tex = gtex, color = b.ground, roughness = 0.8 }, true))
     end
 
     local pm = S.js_mats or {}
@@ -2261,24 +2689,33 @@ function A.build_planet_surface(pl)
     local mat_pl_em   = pm.em  or { color = { 0.22, 1.0, 0.62, 1.0 }, emissive = { 0.35, 2.2, 1.15 }, roughness = 0.12 }
     local mat_pl_red  = pm.red or { color = { 1.0, 0.20, 0.14, 1.0 }, emissive = { 2.4, 0.30, 0.18 }, roughness = 0.12 }
     local mat_pl_cy   = pm.cyan or { color = { 0.24, 0.95, 1.0, 1.0 }, emissive = { 0.40, 2.1, 2.6 }, roughness = 0.10 }
-    local function add_pe(e) S.planet_ents[#S.planet_ents + 1] = e; return e end
+    local mat_rock    = { tex = gtex, color = { b.ground[1] * 1.12, b.ground[2] * 1.08, b.ground[3] * 1.04, 1.0 }, roughness = 0.86, cast_shadow = true }
 
-    -- 2b. Octagonal Hot-LZ Blast Pad under Union Dropship (0, 0, 56) + Perimeter Barricades & AA Flak Batteries!
+    -- 2. Sector (0, 0) Calm Drop Zone (z = +56) + Sector (0, -1) Canyon Approach Mesas & Barricades (z = -42..-130)!
     if S.meshes.pl_lz_pad then
         add_pe(spawn_mesh(pid, nil, "pl_lz_p",  { 0.0, 0.01, 56.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_lz_pad, mat_pl_ship, false))
         add_pe(spawn_mesh(pid, nil, "pl_lz_pm", { 0.0, 0.01, 56.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_lz_pad_m, mat_pl_m, false))
         S.lz_pad_glow = add_pe(spawn_mesh(pid, nil, "pl_lz_pg", { 0.0, 0.01, 56.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_lz_pad_g,
             S.dropship_landed and mat_pl_em or mat_pl_amb, false))
     end
+    for mi, mp in ipairs({
+        { -38.0, -52.0, 22.0, 9.5, 18.0 }, {  38.0, -58.0, 24.0, 11.0, -25.0 },
+        { -34.0, -122.0, 20.0, 8.5, 42.0 }, {  36.0, -128.0, 22.0, 10.0, -35.0 },
+    }) do
+        local mmesh = (mi % 2 == 1) and (S.meshes.pl_mesa or S.meshes.box) or (S.meshes.pl_ridge or S.meshes.box)
+        add_pe(spawn_mesh(pid, nil, "pl_cyn_" .. mi, { mp[1], mp[4] * 0.5, mp[2] }, { mp[3], mp[4], mp[3] * 0.85 }, { 0.0, mp[5], 0.0 }, mmesh, mat_rock, true))
+    end
     if S.meshes.pl_barricade then
-        for bi, bp in ipairs({ { -18.0, 19.0, 14.0 }, { 18.0, 19.0, -14.0 }, { -28.0, -4.0, 22.0 }, { 28.0, -4.0, -22.0 } }) do
+        for bi, bp in ipairs({ { -18.0, -68.0, 16.0 }, { 18.0, -104.0, -18.0 } }) do
             add_pe(spawn_mesh(pid, nil, "pl_bar_" .. bi,  { bp[1], 0.0, bp[2] }, { 1.0, 1.0, 1.0 }, { 0.0, bp[3], 0.0 }, S.meshes.pl_barricade, mat_pl_ship, false))
             add_pe(spawn_mesh(pid, nil, "pl_barm_" .. bi, { bp[1], 0.0, bp[2] }, { 1.0, 1.0, 1.0 }, { 0.0, bp[3], 0.0 }, S.meshes.pl_barricade_m, mat_pl_m, false))
         end
     end
+
+    -- 3. Sector (0, -2) Corporate Stronghold (z = -142..-250): AA Batteries, 6 Multi-Shape Voxel Towers & Biome Landmark!
     S.aa_turrets = {}
     if S.meshes.pl_aa_turret then
-        for ai, ap in ipairs({ { -32.0, 6.0, 165.0 }, { 32.0, 6.0, -165.0 }, { 0.0, -52.0, 180.0 } }) do
+        for ai, ap in ipairs({ { -34.0, -142.0, 165.0 }, { 34.0, -142.0, -165.0 }, { 0.0, -248.0, 180.0 } }) do
             local ar = add_pe(eng.scene.spawn("pl_aa_r_" .. ai))
             eng.scene.set_pocket(ar, pid); eng.scene.set_pos(ar, ap[1], 0.0, ap[2]); eng.scene.set_rot_deg(ar, 0.0, ap[3], 0.0)
             add_pe(spawn_mesh(pid, ar, "pl_aa_" .. ai,  { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_aa_turret, mat_pl_ship, false))
@@ -2287,17 +2724,23 @@ function A.build_planet_surface(pl)
             S.aa_turrets[ai] = { root = ar, barrels = abm, glow = ag, x = ap[1], z = ap[2], hp = 80.0, alive = true }
         end
     end
+    spawn_biome_landmark(pid, pl.biome_id, -42.0, -205.0, 30.0, mat_pl_ship, mat_pl_m,
+        (pl.biome_id == "volcanic" or pl.biome_id == "desert") and mat_pl_amb or mat_pl_cy, add_pe)
 
-    -- 3. Six Destructible ASCII Voxel City Towers & Bunkers + Rooftop "CORP ASSET - DO NOT NUKE!" Neon Billboards!
     local bldg_coords = {
-        { -22, -10, true }, { 22, -10, true }, { -26, -38, true },
-        {  26, -38, true }, { -12,  14, false }, { 14,  14, false },
+        { -24, -185, 1 }, { 24, -185, 2 }, { -28, -232, 3 },
+        {  28, -232, 4 }, { -16, -148, 5 }, { 16, -148, 6 },
     }
+    local bps = S.data.voxel_blueprints or {}
     for i = 1, #bldg_coords do
         local bc = bldg_coords[i]
-        local layers = bc[3] and S.data.voxel_tower or S.data.voxel_bunker
-        local sx, sy, sz = bc[3] and 8 or 6, #layers, bc[3] and 8 or 6
-        local vs = bc[3] and 1.35 or 1.25
+        local bpk = VOX_BP_ORDER[bc[3]]
+        local bp = bps[bpk]
+        local layers = bp and bp.layers or ((i <= 4) and S.data.voxel_tower or S.data.voxel_bunker)
+        local sx = bp and bp.sx or ((i <= 4) and 8 or 6)
+        local sz = bp and bp.sz or ((i <= 4) and 8 or 6)
+        local sy = #layers
+        local vs = bp and bp.vs or ((i <= 4) and 1.35 or 1.25)
         local mid, vid = eng.asset.voxel_ascii(layers, sx, sy, sz, vs)
         local ve = eng.scene.spawn("vox_bldg_" .. i)
         eng.scene.set_pocket(ve, pid)
@@ -2308,16 +2751,16 @@ function A.build_planet_surface(pl)
         local sign_e = nil
         if (i == 1 or i == 2) and S.texs.sign_corpnuke then
             sign_e = add_pe(spawn_mesh(pid, nil, "vox_sign_" .. i,
-                { bc[1] + sx * vs * 0.5, sy * vs + 1.45, bc[2] + sz * vs * 0.5 }, { 7.6, 2.5, 0.24 }, nil, S.meshes.box,
+                { bc[1] + sx * vs * 0.5, sy * vs + 1.45, bc[2] + sz * vs - 0.25 }, { 7.6, 2.5, 0.24 }, nil, S.meshes.box,
                 { tex = S.texs.sign_corpnuke, color = { 1.50, 1.50, 1.50, 1.0 }, roughness = 0.20 }, false))
         end
         S.voxels[i] = { ent = ve, vid = vid, x = bc[1], z = bc[2], sx = sx, sy = sy, sz = sz, vs = vs, hits = 0, sign_ent = sign_e }
     end
 
-    -- 4. Procedural Flora via eng.gen.spawn_flora + Volcanic/Horror accent lights
+    -- 4. Procedural Flora lining the approach corridor + Volcanic magma pool
     for i = 1, 6 do
-        local fx = ((i % 2 == 0) and 1 or -1) * (34.0 + (i * 3.5))
-        local fz = 36.0 - i * 14.0
+        local fx = ((i % 2 == 0) and 1 or -1) * (44.0 + (i * 3.5))
+        local fz = 24.0 - i * 38.0
         local fl = eng.gen.spawn_flora(eng, {
             seed = eng.gen.seed_derive(pl.seed, "flora", i),
             temp_c = b.temp_c, moisture = b.moisture, gravity_g = b.gravity_g,
@@ -2327,52 +2770,65 @@ function A.build_planet_surface(pl)
         add_pe(fl.entity)
     end
     if pl.biome_id == "volcanic" then
-        add_pe(spawn_box(pid, nil, "volc_magma", { 0.0, 0.03, -24.0 }, { 14.0, 0.06, 10.0 }, S.meshes.box, eng.fx.material("lava"), false))
+        add_pe(spawn_box(pid, nil, "volc_magma", { 0.0, 0.03, -205.0 }, { 16.0, 0.06, 12.0 }, S.meshes.box, eng.fx.material("lava"), false))
     end
 
-    -- 5. Systemic Chemistry Fuel Depot (eng.sim) + Hard-Surface Refinery Containment Rig!
-    eng.sim.init({ gx = 8, gy = 4, gz = 8, cell_size = 0.75, origin = { -3.0, 0.0, -28.0 }, pocket = pid })
+    -- 5. Systemic Chemistry Fuel Depot (eng.sim) + Hard-Surface Refinery Containment Rig inside Stronghold!
+    eng.sim.init({ gx = 8, gy = 4, gz = 8, cell_size = 0.75, origin = { -3.0, 0.0, -208.0 }, pocket = pid })
     eng.sim.fill_box(0, 0, 0, 7, 0, 7, "stone", pid)
     eng.sim.fill_box(2, 1, 2, 5, 1, 5, "oil", pid)
     eng.sim.fill_box(3, 2, 3, 4, 2, 4, "wood", pid)
     S.sim_ent = eng.scene.spawn("fuel_depot_sim")
     eng.scene.set_pocket(S.sim_ent, pid)
-    eng.scene.set_pos(S.sim_ent, -3.0, 0.0, -28.0)
+    eng.scene.set_pos(S.sim_ent, -3.0, 0.0, -208.0)
     eng.scene.set_mesh(S.sim_ent, eng.sim.build_mesh(true, pid), { color = { 1, 1, 1, 1 }, roughness = 0.78 })
     add_pe(S.sim_ent)
     if S.meshes.pl_fuel_rig then
-        add_pe(spawn_mesh(pid, nil, "pl_frig",  { 0.0, 0.0, -25.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_fuel_rig, mat_pl_ship, false))
-        add_pe(spawn_mesh(pid, nil, "pl_frigm", { 0.0, 0.0, -25.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_fuel_rig_m, mat_pl_m, false))
+        add_pe(spawn_mesh(pid, nil, "pl_frig",  { 0.0, 0.0, -205.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_fuel_rig, mat_pl_ship, false))
+        add_pe(spawn_mesh(pid, nil, "pl_frigm", { 0.0, 0.0, -205.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_fuel_rig_m, mat_pl_m, false))
     end
 
-    -- 6. Spawn CoreUnit Squad (all 5 sculpted mechs with visible callsigns!)
+    -- 6. Spawn CoreUnit Squad on Calm LZ Apron (all 5 Mechs start cold until player completes 3-step startup!)
     S.squad = {}
     for i = 1, 5 do
         local ox = (i - 3) * 8.2
-        local oz = 34.0 + math.abs(i - 3) * 2.5
+        local oz = 38.0 + math.abs(i - 3) * 2.5
         local m = A.create_mech_state(i, false, ox, oz, 0.0, S.data, S.career.heatsink_lvl, S.career, 1)
-        m.startup_stage = (i == S.career.active_crew) and 0 or 3
+        m.startup_stage = 0
         spawn_mech_visual(m, pid, S.meshes, S.texs, "cu_" .. m.callsign)
         sync_mech_visual(m)
         S.squad[i] = m
     end
 
-    -- 7. Spawn Upgraded Corporate Enemy Mechs + Sculpted Heavy Metal Contract Props (Patrol Towers / VIP Escape Pod!)
+    -- 7. Staged Enemy Deployment: Forward Recon Picket (z ≈ -118) + Stronghold Defenders & OVERLORD Boss (z ≈ -205..-236)!
     S.enemies = {}
     local tier = pl.threat_tier or 1
-    local base_foes = (pl.contract.kind == "fight") and 3 or 2
+    local ckind = pl.contract.kind
+    local want_boss = (ckind == "assassinate") or (tier >= 4)
+    local base_foes = (ckind == "fight" or ckind == "assassinate") and 3 or 2
     local n_foes = math.min(5, base_foes + math.floor((tier - 1) / 2))
+    local scouts = (n_foes >= 3) and 2 or 1
     for i = 1, n_foes do
-        local ex = (i - (n_foes + 1) * 0.5) * 14.0
-        local ez = -26.0 - (i * 7.5)
-        local em = A.create_mech_state(i, true, ex, ez, 180.0, S.data, 0, nil, tier)
+        local ex, ez, arch
+        if i <= scouts then
+            ex = (scouts == 1) and 0.0 or ((i == 1) and -16.0 or 16.0)
+            ez = -115.0 - (i - 1) * 9.0
+            arch = "SAUCER"
+        elseif want_boss and i == n_foes then
+            ex, ez, arch = 0.0, -234.0, "OVERLORD"
+        else
+            ex = ((i % 2 == 0) and 1 or -1) * 20.0
+            ez = -196.0 - (i - scouts) * 12.0
+            arch = "DREAD"
+        end
+        local em = A.create_mech_state(i, true, ex, ez, 180.0, S.data, 0, nil, tier, arch)
         spawn_mech_visual(em, pid, S.meshes, S.texs, "foe_" .. i)
         sync_mech_visual(em)
         S.enemies[i] = em
     end
 
-    if pl.contract.kind == "patrol" then
-        local pts = { { -20.0, 6.0 }, { 20.0, -18.0 }, { 0.0, -44.0 } }
+    if ckind == "patrol" then
+        local pts = { { -26.0, -88.0 }, { 26.0, -168.0 }, { 0.0, -240.0 } }
         for i = 1, #pts do
             local bx, bz = pts[i][1], pts[i][2]
             local be
@@ -2385,30 +2841,32 @@ function A.build_planet_surface(pl)
             end
             S.beacons[i] = { ent = be, x = bx, z = bz, scanned = false }
         end
-    elseif pl.contract.kind == "rescue" then
+    elseif ckind == "rescue" then
         if S.meshes.pl_vip_pod then
             local vpr = add_pe(eng.scene.spawn("vip_pod_root"))
-            eng.scene.set_pocket(vpr, pid); eng.scene.set_pos(vpr, 0.0, 0.0, -42.0)
+            eng.scene.set_pocket(vpr, pid); eng.scene.set_pos(vpr, 0.0, 0.0, -222.0)
             add_pe(spawn_mesh(pid, vpr, "vip_pod_a", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_vip_pod, mat_pl_ship, false))
             add_pe(spawn_mesh(pid, vpr, "vip_pod_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_vip_pod_m, mat_pl_m, false))
             add_pe(spawn_mesh(pid, vpr, "vip_pod_g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_vip_pod_g, mat_pl_em, false))
-            S.vip = { ent = vpr, x = 0.0, z = -42.0, rescued = false, hp = 60.0 }
+            S.vip = { ent = vpr, x = 0.0, z = -222.0, rescued = false, hp = 60.0 }
         else
-            local vp = add_pe(spawn_box(pid, nil, "vip_pod", { 0.0, 1.5, -42.0 }, { 3.4, 3.0, 3.4 }, S.meshes.box, mat_pl_em, false))
-            S.vip = { ent = vp, x = 0.0, z = -42.0, rescued = false, hp = 60.0 }
+            local vp = add_pe(spawn_box(pid, nil, "vip_pod", { 0.0, 1.5, -222.0 }, { 3.4, 3.0, 3.4 }, S.meshes.box, mat_pl_em, false))
+            S.vip = { ent = vp, x = 0.0, z = -222.0, rescued = false, hp = 60.0 }
         end
     end
 
+    A.update_planet_streaming(0.0, 38.0)
     S.mission_stats = { kills = 0, limbs = 0, nukes = 0, start_t = S.t or 0.0 }
     S.target_idx = 1
     S.target_zone_idx = 2 -- Default CT; Tab cycles zones/targets
     S.contract_phase = "ACTIVE"
+    S.scout_said, S.boss_said, S.mortar_said = false, false, false
     eng.scene.set_pos(S.dropship.entity, 0.0, S.dropship_landed and 0.0 or 28.0, 56.0)
     eng.scene.set_mesh(S.orb_planet_ent, eng.procgen.planet(pl.seed, 42.0, 8, 0.0), { color = b.ground, roughness = 0.78 })
 end
 
 -- ---------------------------------------------------------------------------
--- 8. Combat Firing, 3D Weapon Beams, Arcing Voxel Mini-Nukes & AI Wingmen
+-- 8. Combat Firing, 3D Plasma/Mortar Salvoes, Mushroom-Cloud Nukes & Flanking AI
 -- ---------------------------------------------------------------------------
 function A.damage_aa_turret(tur, dmg)
     if not tur or not tur.alive then return false end
@@ -2437,6 +2895,37 @@ function A.detonate_mini_nuke(x, z, pocket)
     eng.particles.set_pos(S.fx_sparks, x, 2.5, z, pocket); eng.particles.burst(S.fx_sparks, rm and 12 or 42)
     if not rm then
         S.flashes[#S.flashes + 1] = { x = x, y = 4.5, z = z, pocket = pocket, t = 1.4, max_t = 1.4, size = 14.0, tex = S.texs.sp_expl }
+        S.nuke_shake_t = 0.85
+    end
+
+    -- Spawn persistent scorched slag crater (capped at 4 entities = 2 craters) + 3D Rising Nuclear Mushroom Cloud!
+    if S.meshes and S.meshes.nuke_crater then
+        S.nuke_craters = S.nuke_craters or {}
+        while #S.nuke_craters > 2 do
+            eng.scene.despawn(S.nuke_craters[1])
+            table.remove(S.nuke_craters, 1)
+        end
+        local pm = S.js_mats or {}
+        S.nuke_craters[#S.nuke_craters + 1] = spawn_mesh(pocket, nil, "nk_crat", { x, 0.02, z }, { 1.0, 1.0, 1.0 }, nil,
+            S.meshes.nuke_crater, pm.dark or { color = { 0.12, 0.10, 0.10, 1.0 }, roughness = 0.92 }, false)
+        S.nuke_craters[#S.nuke_craters + 1] = spawn_mesh(pocket, nil, "nk_cratg", { x, 0.03, z }, { 1.0, 1.0, 1.0 }, nil,
+            S.meshes.nuke_crater_g, { color = { 1.0, 0.42, 0.12, 1.0 }, emissive = { 2.6, 0.85, 0.18 }, roughness = 0.18 }, false)
+    end
+    if (not rm) and S.meshes and S.meshes.nuke_stem_g then
+        S.nuke_clouds = S.nuke_clouds or {}
+        while #S.nuke_clouds >= 2 do
+            local old = table.remove(S.nuke_clouds, 1)
+            if old.stem then eng.scene.despawn(old.stem) end
+            if old.cap then eng.scene.despawn(old.cap) end
+            if old.wave then eng.scene.despawn(old.wave) end
+        end
+        local m_stem = { color = { 1.0, 0.66, 0.22, 1.0 }, emissive = { 3.6, 1.55, 0.35 }, roughness = 0.12 }
+        local m_cap  = { color = { 1.0, 0.76, 0.32, 1.0 }, emissive = { 4.2, 2.05, 0.52 }, roughness = 0.14 }
+        local m_wav  = { color = { 1.0, 0.86, 0.55, 1.0 }, emissive = { 3.0, 2.10, 1.15 }, roughness = 0.10 }
+        local stem = spawn_mesh(pocket, nil, "nk_stem", { x, 0.0, z }, { 0.45, 0.25, 0.45 }, nil, S.meshes.nuke_stem_g, m_stem, false)
+        local cap  = spawn_mesh(pocket, nil, "nk_cap",  { x, 3.0, z }, { 0.35, 0.32, 0.35 }, nil, S.meshes.nuke_cap_g, m_cap, false)
+        local wave = spawn_mesh(pocket, nil, "nk_wave", { x, 0.05, z }, { 2.0, 1.0, 2.0 }, nil, S.meshes.nuke_wave_g, m_wav, false)
+        S.nuke_clouds[#S.nuke_clouds + 1] = { x = x, z = z, stem = stem, cap = cap, wave = wave, t = 0.0, dur = 3.2 }
     end
 
     -- Fracture every destructible voxel building inside blast radius (carves craters + topples 6-DOF chunks & rooftop neon signs!)
@@ -2456,7 +2945,7 @@ function A.detonate_mini_nuke(x, z, pocket)
     end
 
     -- Ignite systemic chemistry fuel depot & slag nearby Corporate AA Flak Batteries!
-    if eng.math.dist3(x, 0, z, 0.0, 0.0, -25.0) <= rad + 12.0 then
+    if eng.math.dist3(x, 0, z, 0.0, 0.0, -205.0) <= rad + 14.0 then
         eng.sim.set_temp(3, 1, 3, 820.0, pocket)
         eng.sim.ignite(3, 1, 3, pocket)
     end
@@ -2473,10 +2962,18 @@ function A.detonate_mini_nuke(x, z, pocket)
         local em = S.enemies[i]
         if em.alive then
             local d = eng.math.dist3(x, 0, z, em.x, 0, em.z)
+            if d <= 170.0 then em.alerted = true end
             if d <= rad * 1.35 then
                 local falloff = math.max(0.35, 1.0 - d / (rad * 1.5))
                 local _, killed = A.apply_zone_damage(em, "CT", nw.damage * falloff)
-                if killed then kills = kills + 1; sync_mech_visual(em) end
+                if killed then
+                    kills = kills + 1
+                    sync_mech_visual(em)
+                    if em.is_boss and S.career then
+                        S.career.cbills = S.career.cbills + 5000
+                        say(eng.i18n.t("quips_boss_kill"), 4.5)
+                    end
+                end
             end
         end
     end
@@ -2497,7 +2994,96 @@ function A.detonate_mini_nuke(x, z, pocket)
     return buildings_hit, kills
 end
 
-function A.fire_mech_primary(shooter, target, target_zone, pocket)
+function A.spawn_plasma_bolt(shooter, target, zone_name, pocket, dmg_scale)
+    if not shooter or not shooter.alive or not target or not target.alive then return false end
+    local w_online = A.mech_weapons_online(shooter)
+    if w_online <= 0 or shooter.fire_cd > 0.0 or shooter.shutdown_t > 0.0 then return false end
+    local pw = S.data.weapons.primary
+    local cfg = S.settings
+    local dmod = DIFFICULTY_MODS[cfg and cfg.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
+    shooter.fire_cd = pw.cooldown * (shooter.is_boss and 0.78 or 1.05)
+    shooter.heat = shooter.heat + pw.heat * 0.78
+    emit_sfx("laser", S.sfx and S.sfx.laser, shooter.x, 7.5, shooter.z, pocket)
+
+    local rad = (shooter.leg_yaw + shooter.torso_yaw) * (math.pi / 180.0)
+    local side = ((shooter.chain_arm or 0) == 0) and -2.4 or 2.4
+    shooter.chain_arm = 1 - (shooter.chain_arm or 0)
+    local ox = shooter.x + math.cos(rad) * side - math.sin(rad) * 2.4
+    local oz = shooter.z - math.sin(rad) * side - math.cos(rad) * 2.4
+    local oy = shooter.is_boss and 9.4 or 7.4
+
+    local spd = 64.0
+    local dist = math.max(1.0, eng.math.dist3(ox, 0, oz, target.x, 0, target.z))
+    local lead_t = math.min(1.4, (dist / spd) * 0.65)
+    local trad = target.leg_yaw * (math.pi / 180.0)
+    local tvx = -math.sin(trad) * (target.speed or 0.0)
+    local tvz = -math.cos(trad) * (target.speed or 0.0)
+    local tx = target.x + tvx * lead_t
+    local tz = target.z + tvz * lead_t
+    local ty = 6.8
+    local dx, dy, dz = tx - ox, ty - oy, tz - oz
+    local len = math.max(0.1, math.sqrt(dx * dx + dy * dy + dz * dz))
+    local vx, vy, vz = (dx / len) * spd, (dy / len) * spd, (dz / len) * spd
+    local yaw = math.atan2(-vx, -vz) * (180.0 / math.pi)
+    local pitch = math.atan2(vy, math.max(0.01, math.sqrt(vx * vx + vz * vz))) * (180.0 / math.pi)
+
+    local bmesh = (S.meshes and S.meshes.proj_plasma_g) or (S.meshes and S.meshes.box)
+    local bmat = shooter.is_enemy
+        and { color = { 1.0, 0.26, 0.18, 1.0 }, emissive = { 3.4, 0.45, 0.25 }, roughness = 0.08 }
+        or  { color = { 0.32, 0.95, 1.0, 1.0 }, emissive = { 0.55, 2.4, 3.0 }, roughness = 0.08 }
+    local be = bmesh and spawn_mesh(pocket, nil, "plasma_bolt", { ox, oy, oz }, { 1.25, 1.25, 1.45 }, { pitch, yaw, 0.0 }, bmesh, bmat, false) or nil
+    local dmg = pw.damage * (shooter.is_enemy and (0.72 * dmod.enemy_dmg) or 1.0) * (w_online * 0.5 + 0.5) * (dmg_scale or 1.0)
+    if shooter.is_boss then dmg = dmg * 1.25 end
+    if shooter.is_enemy and cfg and cfg.assist_dmg then dmg = dmg * 0.50 end
+    S.plasma_bolts = S.plasma_bolts or {}
+    S.plasma_bolts[#S.plasma_bolts + 1] = {
+        ent = be, pocket = pocket, is_enemy = shooter.is_enemy,
+        x = ox, y = oy, z = oz, vx = vx, vy = vy, vz = vz,
+        dmg = dmg, zone = zone_name, t = 0.0, max_t = 2.4, near_missed = false,
+    }
+    return true
+end
+
+function A.launch_enemy_mortar(shooter, tx, tz, pocket)
+    if not shooter or not shooter.alive or (shooter.mortar_cd or 0.0) > 0.0 or shooter.shutdown_t > 0.0 then return false end
+    shooter.mortar_cd = shooter.is_boss and 3.8 or 5.6
+    emit_sfx("cannon", S.sfx and S.sfx.cannon, shooter.x, 9.5, shooter.z, pocket)
+    local cfg = S.settings
+    local dmod = DIFFICULTY_MODS[cfg and cfg.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
+    local dmg = (shooter.is_boss and 36.0 or 28.0) * dmod.enemy_dmg * ((cfg and cfg.assist_dmg) and 0.50 or 1.0)
+    local rad = 8.0
+    local yaw = math.atan2(-(tx - shooter.x), -(tz - shooter.z)) * (180.0 / math.pi)
+    local mmesh = (S.meshes and S.meshes.proj_mortar) or (S.meshes and S.meshes.cyl)
+    local rmesh = (S.meshes and S.meshes.fx_danger_ring_g) or (S.meshes and S.meshes.cyl)
+    local me = mmesh and spawn_mesh(pocket, nil, "mortar_sh", { shooter.x, 10.5, shooter.z }, { 1.3, 1.3, 1.3 }, { 45.0, yaw, 0.0 },
+        mmesh, { tex = S.texs and S.texs.hulls.CORP, color = { 1, 1, 1, 1 }, roughness = 0.35 }, false) or nil
+    local re = rmesh and spawn_mesh(pocket, nil, "mortar_ring", { tx, 0.06, tz }, { rad, 1.0, rad }, nil,
+        rmesh, { color = { 1.0, 0.18, 0.14, 1.0 }, emissive = { 3.2, 0.32, 0.20 }, roughness = 0.10 }, false) or nil
+    S.mortars = S.mortars or {}
+    S.mortars[#S.mortars + 1] = {
+        ent = me, ring_ent = re, pocket = pocket,
+        x0 = shooter.x, y0 = 10.5, z0 = shooter.z, tx = tx, tz = tz,
+        yaw = yaw, arc_h = 20.0, rad = rad, dmg = dmg, t = 0.0, dur = 2.0,
+    }
+    if not S.mortar_said then
+        S.mortar_said = true
+        say(eng.i18n.t("quips_mortar_warn"), 3.6)
+    end
+    return true
+end
+
+function A.cycle_squad_order()
+    local nxt = { escort = "focus", focus = "hold", hold = "escort" }
+    S.squad_order = nxt[S.squad_order or "escort"] or "escort"
+    local pm = S.squad and S.career and S.squad[S.career.active_crew]
+    if S.squad_order == "hold" and pm then S.hold_x, S.hold_z = pm.x, pm.z end
+    local qk = { escort = "quips_ord_escort", focus = "quips_ord_focus", hold = "quips_ord_hold" }
+    emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pocket)
+    say(eng.i18n.t(qk[S.squad_order]), 3.5)
+    return S.squad_order
+end
+
+function A.fire_mech_primary(shooter, target, target_zone, pocket, dmg_scale)
     if not shooter.alive or shooter.fire_cd > 0.0 or shooter.shutdown_t > 0.0 or shooter.startup_stage < 3 then
         return false
     end
@@ -2530,7 +3116,7 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
             local lat_d = math.abs(vx * (-fz) + vz * fx)
             if at.alive and fwd_d > 2.0 and fwd_d <= pw.range and lat_d <= 6.5 then
                 spawn_beam(pocket, mx, 7.4, mz, at.x, 3.2, at.z, bcol, bem, 0.24, 0.15)
-                A.damage_aa_turret(at, pw.damage)
+                A.damage_aa_turret(at, pw.damage * 1.45)
                 return true
             end
         end
@@ -2543,12 +3129,13 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
         return true
     end
 
+    if target.is_enemy then target.alerted = true end
     local zn = target_zone or ZONES[((math.floor(S.t * 10) + shooter.crew_idx) % #ZONES) + 1]
     local zy = (zn == "HD" and 9.8) or ((zn == "LL" or zn == "RL") and 3.2) or 7.4
     local zx = target.x + ((zn == "LA" or zn == "LL") and -2.1 or ((zn == "RA" or zn == "RL") and 2.1 or 0.0))
     spawn_beam(pocket, mx, 7.4, mz, zx, zy, target.z, bcol, bem, 0.26, 0.15)
 
-    local dmg = pw.damage * (shooter.is_enemy and (0.62 * dmod.enemy_dmg) or 1.0) * (is_chain and 0.62 or (w_online * 0.55 + 0.45))
+    local dmg = pw.damage * (shooter.is_enemy and (0.62 * dmod.enemy_dmg) or 1.0) * (is_chain and 0.62 or (w_online * 0.55 + 0.45)) * (dmg_scale or 1.0)
     if shooter.is_enemy and cfg and cfg.assist_dmg then dmg = dmg * 0.50 end
     if shooter.is_enemy and math.abs(target.speed) >= 5.5 and eng.math.rand() < 0.35 then
         if S.fun then eng.fun.record_near_miss(S.fun) end
@@ -2579,7 +3166,13 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
         eng.physics.blast(pocket, target.x, 4.0, target.z, 10.0, 18.0)
         sync_mech_visual(target)
         if not shooter.is_enemy then
-            if S.career then S.career.kills = (S.career.kills or 0) + 1 end
+            if S.career then
+                S.career.kills = (S.career.kills or 0) + 1
+                if target.is_boss then
+                    S.career.cbills = S.career.cbills + 5000
+                    say(eng.i18n.t("quips_boss_kill"), 4.5)
+                end
+            end
             if S.mission_stats then S.mission_stats.kills = S.mission_stats.kills + 1 end
         end
     end
@@ -2616,6 +3209,7 @@ function A.fire_mech_melee(shooter, target, target_zone, pocket)
         end
     end
     if target and target.alive and eng.math.dist3(shooter.x, 0, shooter.z, target.x, 0, target.z) <= 20.0 then
+        target.alerted = true
         local zn = target_zone or "CT"
         local zy = (zn == "HD" and 9.8) or ((zn == "LL" or zn == "RL") and 3.2) or 7.4
         local dmg = 58.0 * ((S.squad and S.squad[1] and S.squad[1].alive) and 1.15 or 1.0)
@@ -2631,7 +3225,13 @@ function A.fire_mech_melee(shooter, target, target_zone, pocket)
             if S.fx_fire then eng.particles.set_pos(S.fx_fire, target.x, 6.5, target.z, pocket); eng.particles.burst(S.fx_fire, 34) end
             eng.physics.blast(pocket, target.x, 4.0, target.z, 10.0, 18.0)
             sync_mech_visual(target)
-            if S.career then S.career.kills = (S.career.kills or 0) + 1 end
+            if S.career then
+                S.career.kills = (S.career.kills or 0) + 1
+                if target.is_boss then
+                    S.career.cbills = S.career.cbills + 5000
+                    say(eng.i18n.t("quips_boss_kill"), 4.5)
+                end
+            end
             if S.mission_stats then S.mission_stats.kills = S.mission_stats.kills + 1 end
         end
         say(eng.i18n.t("quips_cleave"), 2.8)
@@ -2679,24 +3279,106 @@ local function find_nearest_alive(list, x, z)
     return best, bd
 end
 
+function A.step_enemy_mech(em, tgt, dt, b_heat, pid, skip_vis)
+    if not em or not em.alive or not tgt or not tgt.alive then return end
+    local td = eng.math.dist3(em.x, 0, em.z, tgt.x, 0, tgt.z)
+    if (not em.alerted) and td > 135.0 then
+        em.throttle_step = 0
+        A.step_mech_sim(em, dt, { pocket = pid }, b_heat, false)
+        if not skip_vis then sync_mech_visual(em) end
+        return
+    end
+    if not em.alerted then
+        em.alerted = true
+        if em.is_boss and not S.boss_said then
+            S.boss_said = true
+            say(eng.i18n.t("quips_boss_spot"), 4.2)
+        elseif not S.scout_said then
+            S.scout_said = true
+            say(eng.i18n.t("quips_scout_spot"), 3.8)
+        end
+    end
+
+    -- Periodic orbit-flip / weave timer so enemies flank & circle-strafe instead of standing on your crosshair!
+    em.maneuver_t = (em.maneuver_t or 0.0) + dt
+    local period = (em.archetype == "SAUCER") and 4.5 or 3.6
+    if em.maneuver_t >= period then
+        em.maneuver_t = 0.0
+        em.orbit_dir = -(em.orbit_dir or 1.0)
+    end
+
+    local bearing = math.atan2(-(tgt.x - em.x), -(tgt.z - em.z)) * (180.0 / math.pi)
+    local desired_leg_yaw = bearing
+    local thr = 3
+    if em.archetype == "SAUCER" then
+        -- Fast Recon Striker: circle-strafes at 38..58m with ±68° tangent leg heading!
+        local off = (td > 62.0) and (28.0 * em.orbit_dir) or ((td < 32.0) and (112.0 * em.orbit_dir) or (68.0 * em.orbit_dir))
+        desired_leg_yaw = bearing + off
+        thr = 3
+    else
+        -- Heavy Siege DREAD / OVERLORD: angled zig-zag advance to 34..48m, then broadside strafe!
+        local off = (td > 48.0) and (30.0 * em.orbit_dir) or (75.0 * em.orbit_dir)
+        desired_leg_yaw = bearing + off
+        thr = (td < 24.0) and 2 or 3
+    end
+    local leg_dy = ((desired_leg_yaw - em.leg_yaw + 540.0) % 360.0) - 180.0
+    em.throttle_step = thr
+
+    -- Independent upper-torso tracking onto target while legs sprint obliquely!
+    local want_torso = ((bearing - em.leg_yaw + 540.0) % 360.0) - 180.0
+    local torso_step = eng.math.clamp(want_torso - em.torso_yaw, -95.0 * dt, 95.0 * dt)
+    A.step_mech_sim(em, dt, {
+        leg_turn = eng.math.clamp(-leg_dy / 28.0, -1.0, 1.0),
+        torso_dyaw = torso_step,
+        pocket = pid,
+    }, b_heat, false)
+
+    -- Thermal discipline (holds primary fire >= 80% heat so enemy NEVER locks into self-shutdown!) + Plasma & Mortar Salvoes!
+    if td <= 122.0 and em.heat < 80.0 and em.fire_cd <= 0.0 then
+        em.telegraph_t = (em.telegraph_t or 0.0) + dt
+        if em.telegraph_t >= 0.36 then
+            em.telegraph_t = 0.0
+            A.spawn_plasma_bolt(em, tgt, nil, pid, 1.0)
+        end
+    end
+    if (em.archetype == "DREAD" or em.is_boss) and td <= 130.0 and td >= 18.0 and (em.mortar_cd or 0.0) <= 0.0 then
+        A.launch_enemy_mortar(em, tgt.x, tgt.z, pid)
+    end
+    if not skip_vis then sync_mech_visual(em) end
+end
+
 local function step_ai_units(dt, b_heat)
     local pid = S.pk.planet
     local pmech = S.squad[S.career.active_crew]
-    -- CoreUnit AI Wingmen (unfilled crew slots!)
+    local ord = S.squad_order or "escort"
+    local locked_tgt = S.enemies and S.enemies[S.target_idx]
+    if locked_tgt and not locked_tgt.alive then locked_tgt = nil end
+
+    -- CoreUnit AI Wingmen (stay cold until player finishes startup; obey ESCORT / FOCUS / HOLD orders!)
     for i = 1, #S.squad do
         local m = S.squad[i]
-        if i ~= S.career.active_crew and m.alive then
+        if i ~= S.career.active_crew and m.alive and m.startup_stage >= 3 then
             local foe, fd = find_nearest_alive(S.enemies, m.x, m.z)
-            local tx = pmech.x + (i - 3) * 8.0
-            local tz = pmech.z + 4.0
-            if foe and fd < 65.0 then tx, tz = foe.x, foe.z + 18.0 end
+            if ord == "focus" and locked_tgt then
+                foe = locked_tgt
+                fd = eng.math.dist3(m.x, 0, m.z, foe.x, 0, foe.z)
+            end
+            local flank_x = ((i < S.career.active_crew) and -1 or 1) * (12.0 + (i % 2) * 8.0)
+            local tx, tz = pmech.x + flank_x, pmech.z + 8.0
+            if ord == "hold" then
+                tx, tz = (S.hold_x or 0.0) + flank_x, (S.hold_z or 38.0)
+            elseif ord == "focus" and foe and fd < 160.0 then
+                tx, tz = foe.x + flank_x, foe.z + 34.0
+            elseif foe and foe.alerted and fd < 95.0 then
+                tx, tz = foe.x + flank_x * 1.2, foe.z + 40.0
+            end
             local desired_yaw = math.atan2(-(tx - m.x), -(tz - m.z)) * (180.0 / math.pi)
             local dy = ((desired_yaw - m.leg_yaw + 540.0) % 360.0) - 180.0
             local dist_t = eng.math.dist3(m.x, 0, m.z, tx, 0, tz)
-            m.throttle_step = (dist_t > 8.0) and 2 or 0
+            m.throttle_step = (dist_t > 16.0) and 3 or ((dist_t > 7.0) and 2 or 0)
             local wy, wen = eng.render.water_height(m.x, m.z, pid)
-            A.step_mech_sim(m, dt, { leg_turn = eng.math.clamp(-dy / 35.0, -1, 1), pocket = pid }, b_heat, wen and wy > -0.4)
-            -- FOENX Medic Perk: welds damaged CoreUnit allies with glowing emerald Nano-Weld beam!
+            A.step_mech_sim(m, dt, { leg_turn = eng.math.clamp(-dy / 32.0, -1, 1), pocket = pid }, b_heat, wen and wy > -0.4)
+
             if m.spec.perk == "medic" and m.fire_cd <= 0.0 and pmech.alive then
                 local healed = A.heal_weakest_zone(pmech, S.data.weapons.nano_weld.heal)
                 if healed then
@@ -2705,33 +3387,30 @@ local function step_ai_units(dt, b_heat)
                     spawn_beam(pid, m.x, 7.6, m.z, pmech.x, 7.6, pmech.z, { 0.25, 1.0, 0.72, 1.0 }, { 0.35, 1.8, 1.1 }, 0.22, 0.25)
                     say(eng.i18n.t("quips_weld"), 3.0)
                 end
-            elseif foe and fd < 65.0 and m.heat < 82.0 then
-                A.fire_mech_primary(m, foe, "CT", pid)
+            elseif foe and (foe.alerted or ord == "focus") and fd < 110.0 and m.heat < 78.0 and m.fire_cd <= 0.0 then
+                local zn = (ord == "focus") and ZONES[S.target_zone_idx or 2] or ZONES[((i + math.floor(S.t * 3)) % #ZONES) + 1]
+                local wscale = (ord == "focus") and 0.78 or 0.32
+                A.fire_mech_primary(m, foe, zn, pid, wscale)
+                m.fire_cd = (ord == "focus") and 0.68 or 1.20
             end
             sync_mech_visual(m)
         end
     end
 
-    -- Hostile Enforcer Mechs (with >= 0.4s telegraph warning before shooting!)
+    -- Hostile Corporate Mechs (prioritize active player when within duel distance so player feels real incoming fire!)
     for i = 1, #S.enemies do
         local em = S.enemies[i]
         if em.alive then
-            local tgt, td = find_nearest_alive(S.squad, em.x, em.z)
-            if tgt then
-                local desired_yaw = math.atan2(-(tgt.x - em.x), -(tgt.z - em.z)) * (180.0 / math.pi)
-                local dy = ((desired_yaw - em.leg_yaw + 540.0) % 360.0) - 180.0
-                em.throttle_step = (td > 24.0) and 2 or ((td < 14.0) and -1 or 1)
-                A.step_mech_sim(em, dt, { leg_turn = eng.math.clamp(-dy / 35.0, -1, 1), pocket = pid }, b_heat, false)
-                if td < 60.0 and em.fire_cd <= 0.0 then
-                    em.telegraph_t = em.telegraph_t + dt
-                    if em.telegraph_t >= 0.42 then
-                        em.telegraph_t = 0.0
-                        A.fire_mech_primary(em, tgt, nil, pid)
-                        if tgt == pmech and S.fun then eng.fun.record_near_miss(S.fun) end
-                    end
+            local tgt, best_score = nil, 1e9
+            for k = 1, #S.squad do
+                local sm = S.squad[k]
+                if sm.alive then
+                    local d = eng.math.dist3(em.x, 0, em.z, sm.x, 0, sm.z)
+                    local score = (sm == pmech) and (d * 0.62) or d
+                    if score < best_score then best_score = score; tgt = sm end
                 end
             end
-            sync_mech_visual(em)
+            if tgt then A.step_enemy_mech(em, tgt, dt, b_heat, pid) end
         end
     end
 end
@@ -3500,7 +4179,7 @@ function A.retry_contract()
     local pl = S.solar.planets[S.selected_planet]
     S.dropship_landed = true
     A.build_planet_surface(pl)
-    S.squad[S.career.active_crew].startup_stage = 3
+    for k = 1, #S.squad do S.squad[k].startup_stage = 3 end
     S.ui_mode = "playing"
     S.fail_reason = nil
     A.enter_stage("mech_cockpit")
@@ -3535,6 +4214,16 @@ local function check_contract_completion()
     local done = false
     if c.kind == "fight" then
         done = (find_nearest_alive(S.enemies, 0, 0) == nil)
+    elseif c.kind == "assassinate" then
+        local boss_alive, has_boss = false, false
+        for i = 1, #(S.enemies or {}) do
+            local em = S.enemies[i]
+            if em.is_boss then
+                has_boss = true
+                if em.alive then boss_alive = true end
+            end
+        end
+        done = has_boss and (not boss_alive) or (find_nearest_alive(S.enemies, 0, 0) == nil)
     elseif c.kind == "patrol" then
         done = true
         for i = 1, #S.beacons do
@@ -3710,9 +4399,15 @@ function A.get_current_objective()
             end
         elseif kind == "rescue" and S.vip and not S.vip.rescued then
             return "obj_rescue", S.vip.x, 5.2, S.vip.z, S.pk and S.pk.planet
+        elseif kind == "assassinate" then
+            for i = 1, #(S.enemies or {}) do
+                if S.enemies[i].is_boss and S.enemies[i].alive then
+                    return "obj_assassinate", S.enemies[i].x, 12.0, S.enemies[i].z, S.pk and S.pk.planet
+                end
+            end
         end
         local foe = find_nearest_alive(S.enemies, pm and pm.x or 0, pm and pm.z or 0)
-        return "obj_fight", foe and foe.x or 0.0, 10.0, foe and foe.z or -28.0, S.pk and S.pk.planet
+        return "obj_fight", foe and foe.x or 0.0, 10.0, foe and foe.z or -115.0, S.pk and S.pk.planet
     end
 end
 
@@ -3720,16 +4415,19 @@ function A.build_radar_csv(pm)
     if not pm then return "" end
     local rad = (pm.leg_yaw + pm.torso_yaw) * (math.pi / 180.0)
     local cr, sr = math.cos(rad), math.sin(rad)
-    local range = 85.0
+    local range = 260.0
     local out = {}
     local function add_blip(tag, wx, wz)
         local dx, dz = wx - pm.x, wz - pm.z
-        local rx = eng.math.clamp((dx * cr - dz * sr) / range, -1.0, 1.0)
-        local rz = eng.math.clamp((dx * sr + dz * cr) / range, -1.0, 1.0)
+        local rx = (dx * cr - dz * sr) / range
+        local rz = (dx * sr + dz * cr) / range
+        local d = math.sqrt(rx * rx + rz * rz)
+        if d > 1.0 then rx, rz = rx / d, rz / d end
         out[#out + 1] = string.format("%s:%.2f,%.2f", tag, rx, rz)
     end
     for i = 1, #(S.enemies or {}) do
-        if S.enemies[i].alive then add_blip("E", S.enemies[i].x, S.enemies[i].z) end
+        local em = S.enemies[i]
+        if em.alive then add_blip(em.is_boss and "X" or "E", em.x, em.z) end
     end
     for i = 1, #(S.squad or {}) do
         if i ~= S.career.active_crew and S.squad[i].alive then add_blip("A", S.squad[i].x, S.squad[i].z) end
@@ -3738,6 +4436,12 @@ function A.build_radar_csv(pm)
         if not S.beacons[i].scanned then add_blip("B", S.beacons[i].x, S.beacons[i].z) end
     end
     if S.vip and not S.vip.rescued then add_blip("V", S.vip.x, S.vip.z) end
+    for _, sec in pairs(S.pl_sectors or {}) do
+        local sal = sec.salvage
+        if sal and not (S.salvage_claimed and S.salvage_claimed[sal.key]) then
+            add_blip("S", sal.x, sal.z)
+        end
+    end
     add_blip("D", 0.0, 44.0)
     return table.concat(out, ";")
 end
@@ -3775,6 +4479,7 @@ function init()
             FOENX      = eng.asset.load_mesh("assets/meshes/torso_foenx.obj"),
             SAUCER     = eng.asset.load_mesh("assets/meshes/torso_enemy_saucer.obj"),
             DREAD      = eng.asset.load_mesh("assets/meshes/torso_enemy_dread.obj"),
+            OVERLORD   = eng.asset.load_mesh("assets/meshes/torso_enemy_overlord.obj"),
         },
         torsos_m = {
             XRAY       = eng.asset.load_mesh("assets/meshes/torso_xray_m.obj"),
@@ -3784,6 +4489,7 @@ function init()
             FOENX      = eng.asset.load_mesh("assets/meshes/torso_foenx_m.obj"),
             SAUCER     = eng.asset.load_mesh("assets/meshes/torso_enemy_saucer_m.obj"),
             DREAD      = eng.asset.load_mesh("assets/meshes/torso_enemy_dread_m.obj"),
+            OVERLORD   = eng.asset.load_mesh("assets/meshes/torso_enemy_overlord_m.obj"),
         },
         torsos_g = {
             XRAY       = eng.asset.load_mesh("assets/meshes/torso_xray_g.obj"),
@@ -3793,6 +4499,7 @@ function init()
             FOENX      = eng.asset.load_mesh("assets/meshes/torso_foenx_g.obj"),
             SAUCER     = eng.asset.load_mesh("assets/meshes/torso_enemy_saucer_g.obj"),
             DREAD      = eng.asset.load_mesh("assets/meshes/torso_enemy_dread_g.obj"),
+            OVERLORD   = eng.asset.load_mesh("assets/meshes/torso_enemy_overlord_g.obj"),
         },
         c6p_nukes     = eng.asset.load_mesh("assets/meshes/torso_c6p_nukes.obj"),
         arm_gatling   = eng.asset.load_mesh("assets/meshes/arm_rotary_gatling.obj"),
@@ -3987,6 +4694,27 @@ function init()
         pl_vip_pod         = eng.asset.load_mesh("assets/meshes/pl_vip_pod.obj"),
         pl_vip_pod_m       = eng.asset.load_mesh("assets/meshes/pl_vip_pod_m.obj"),
         pl_vip_pod_g       = eng.asset.load_mesh("assets/meshes/pl_vip_pod_g.obj"),
+        pl_ground_tile     = eng.asset.load_mesh("assets/meshes/pl_ground_tile.obj"),
+        pl_horizon_skirt   = eng.asset.load_mesh("assets/meshes/pl_horizon_skirt.obj"),
+        pl_mesa            = eng.asset.load_mesh("assets/meshes/pl_mesa.obj"),
+        pl_ridge           = eng.asset.load_mesh("assets/meshes/pl_ridge.obj"),
+        pl_oilrig          = eng.asset.load_mesh("assets/meshes/pl_oilrig.obj"),
+        pl_oilrig_m        = eng.asset.load_mesh("assets/meshes/pl_oilrig_m.obj"),
+        pl_obelisk         = eng.asset.load_mesh("assets/meshes/pl_obelisk.obj"),
+        pl_obelisk_g       = eng.asset.load_mesh("assets/meshes/pl_obelisk_g.obj"),
+        pl_smelter         = eng.asset.load_mesh("assets/meshes/pl_smelter.obj"),
+        pl_smelter_m       = eng.asset.load_mesh("assets/meshes/pl_smelter_m.obj"),
+        pl_smelter_g       = eng.asset.load_mesh("assets/meshes/pl_smelter_g.obj"),
+        pl_gantry_crane    = eng.asset.load_mesh("assets/meshes/pl_gantry_crane.obj"),
+        pl_gantry_crane_m  = eng.asset.load_mesh("assets/meshes/pl_gantry_crane_m.obj"),
+        proj_plasma_g      = eng.asset.load_mesh("assets/meshes/proj_plasma_g.obj"),
+        proj_mortar        = eng.asset.load_mesh("assets/meshes/proj_mortar.obj"),
+        fx_danger_ring_g   = eng.asset.load_mesh("assets/meshes/fx_danger_ring_g.obj"),
+        nuke_stem_g        = eng.asset.load_mesh("assets/meshes/nuke_stem_g.obj"),
+        nuke_cap_g         = eng.asset.load_mesh("assets/meshes/nuke_cap_g.obj"),
+        nuke_wave_g        = eng.asset.load_mesh("assets/meshes/nuke_wave_g.obj"),
+        nuke_crater        = eng.asset.load_mesh("assets/meshes/nuke_crater.obj"),
+        nuke_crater_g      = eng.asset.load_mesh("assets/meshes/nuke_crater_g.obj"),
         drop_cloud         = eng.asset.load_mesh("assets/meshes/drop_cloud_ring.obj"),
         drop_plasma_g      = eng.asset.load_mesh("assets/meshes/drop_plasma_g.obj"),
         drop_flak          = eng.asset.load_mesh("assets/meshes/drop_flak.obj"),
@@ -4422,6 +5150,7 @@ function update(dt)
     S.t = S.t + dt
     if S.comms_t > 0.0 then S.comms_t = math.max(0.0, S.comms_t - dt) end
     if (S.saving_t or 0.0) > 0.0 then S.saving_t = math.max(0.0, S.saving_t - dt) end
+    if (S.nuke_shake_t or 0.0) > 0.0 then S.nuke_shake_t = math.max(0.0, S.nuke_shake_t - dt) end
     S.prompt = ""
     S.act_pri = ""
     S.act_sub = ""
@@ -4455,11 +5184,13 @@ function update(dt)
         S.ui_mode = "playing"
         S.selected_planet = 1; S.career.active_crew = 2; S.dropship_landed = true
         A.build_planet_surface(S.solar.planets[1]); A.enter_stage("mech_cockpit")
-        local dm = S.squad[2]; dm.startup_stage = 3; dm.x, dm.z, dm.torso_yaw = -14.0, 18.0, 14.0
+        for k = 1, #S.squad do S.squad[k].startup_stage = 3 end
+        local dm = S.squad[2]; dm.x, dm.z, dm.torso_yaw = -14.0, -90.0, 14.0
         dm.throttle_step = 2; dm.heat = 18.0; S.target_zone_idx = 6
+        A.update_planet_streaming(dm.x, dm.z)
         A.apply_zone_damage(S.enemies[1], "LA", 90.0); A.apply_zone_damage(S.enemies[1], "RA", 20.0)
-        A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet)
-        A.fire_mech_nuke(dm, -8.0, -18.0, S.pk.planet); dm.nuke_cd = 0.0; A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
+        A.detonate_mini_nuke(S.voxels[1].x, S.voxels[1].z, S.pk.planet)
+        A.fire_mech_nuke(dm, -8.0, -120.0, S.pk.planet); dm.nuke_cd = 0.0; A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
     end
 
     -- Non-playing overlay modes (Pause / Failure / Debrief / Settings / Help / Credits / Comms)
@@ -4685,7 +5416,11 @@ function update(dt)
         elseif eng.math.dist3(S.px, 0, S.pz, 31.2, 0, 14.5) < 3.8 then
             S.prompt = "[E] Spin Heavy Metal Jukebox"
             S.act_pri = "JUKEBOX"
-            if use then emit_sfx("jukebox", S.sfx and S.sfx.chime, 31.2, 1.8, 14.5, S.pk.jumpship); say(eng.i18n.t("quips_jukebox"), 4.0) end
+            if use then
+                S.juke_track = ((S.juke_track or 0) % 3) + 1
+                emit_sfx("jukebox", S.sfx and S.sfx.chime, 31.2, 1.8, 14.5, S.pk.jumpship, tostring(S.juke_track))
+                say(eng.i18n.t("quips_jukebox") .. " [TRACK " .. tostring(S.juke_track) .. "/3]", 4.0)
+            end
         elseif in_pool then
             S.prompt = "[E] 0.8G Hydro-Pool Cannonball Splash!"
             S.act_pri = "SPLASH!"
@@ -4703,6 +5438,8 @@ function update(dt)
                     S.act_pri = "PILOT " .. cr.callsign
                     if use then
                         S.career.active_crew = cb.id
+                        S.js_cluster = nil
+                        A.sync_jumpship_visuals(A.get_jumpship_cluster(z))
                         emit_sfx("chime", S.sfx and S.sfx.chime, S.px, 1.6, S.pz, S.pk.jumpship)
                         say(eng.i18n.t(cb.quip), 4.0)
                     end
@@ -4718,9 +5455,23 @@ function update(dt)
                     S.act_pri = "SELECT " .. cr.callsign
                     if use then
                         S.career.active_crew = sl.id
+                        S.js_cluster = nil
+                        A.sync_jumpship_visuals(A.get_jumpship_cluster(z))
                         emit_sfx("chime", S.sfx and S.sfx.chime, sl.px, 1.5, sl.pz, S.pk.jumpship)
                         say("Active CoreUnit Mech set to " .. cr.callsign .. " — walk straight aft to board the Union Dropship!", 3.8)
                     end
+                    break
+                end
+            end
+        end
+        if S.prompt == "" then
+            for i = 1, #(S.js_npcs or {}) do
+                local npc = S.js_npcs[i]
+                if eng.math.dist3(S.px, 0, S.pz, npc.x, 0, npc.z) < 3.2 then
+                    local cr = S.data.crew[npc.id]
+                    S.prompt = "[E] Talk to Off-Duty Pilot " .. cr.callsign
+                    S.act_pri = "TALK " .. cr.callsign
+                    if use then say(cr.callsign .. ": " .. eng.i18n.t("quips_js_crew"), 3.8) end
                     break
                 end
             end
@@ -4778,6 +5529,7 @@ function update(dt)
         S.pitch = eng.math.clamp(S.pitch - mdy * 0.14 * inv - mpitch * 0.65 - gly * 35.0 * inv * dt, -22.0, 14.0)
         local turn = eng.math.clamp((eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0) + gmx, -1.0, 1.0)
         A.step_dropship_flight(dt, turn, eng.input.down("jump") or eng.input.down("up"), fire or eng.input.down("fire"), use)
+        A.update_planet_streaming(S.ds_x or 0.0, S.ds_z or 56.0)
 
     elseif S.stage == "mech_cockpit" then
         local pm = S.squad[S.career.active_crew]
@@ -4801,17 +5553,24 @@ function update(dt)
             S.act_pri = sw_labels[pm.startup_stage + 1]
             if use then
                 pm.startup_stage = pm.startup_stage + 1
+                if pm.startup_stage >= 3 then
+                    for k = 1, #S.squad do S.squad[k].startup_stage = 3 end
+                end
                 emit_sfx("startup", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pk.cockpit)
                 local sk = { "quips_startup_1", "quips_startup_2", "quips_startup_3" }
                 say(eng.i18n.t(sk[pm.startup_stage]), 3.0)
             end
         else
-            -- Direct Mobile Deck Throttle Rail detents, Torso Align, Override, EVA & 8-Zone Paper-Doll locks!
+            -- Direct Mobile Deck Throttle Rail detents, Squad Order, Torso Align, Override, EVA & 8-Zone Paper-Doll locks!
             if ui_pressed("th_m1") then pm.throttle_step = -1 end
             if ui_pressed("th_0")  then pm.throttle_step = 0 end
             if ui_pressed("th_1")  then pm.throttle_step = 1 end
             if ui_pressed("th_2")  then pm.throttle_step = 2 end
             if ui_pressed("th_3")  then pm.throttle_step = 3 end
+            if ui_pressed("order") or (S.split_count < 2 and act_pressed("p2_up")) then
+                A.cycle_squad_order()
+            end
+            S.act_sub = "ORD:" .. string.upper(S.squad_order or "escort")
 
             local cfg = S.settings
             local ms = (cfg and cfg.mouse_sens) or 1.0
@@ -4843,6 +5602,7 @@ function update(dt)
                 center_torso = center_t,
                 pocket = S.pk.planet,
             }, pl.biome.heat_mod, wen and wy > -0.4)
+            A.update_planet_streaming(pm.x, pm.z)
             -- Heavy bipedal footstep audio/haptic thud on gait half-cycles!
             local step_half = math.floor(pm.step_phase / math.pi)
             if step_half ~= (pm.last_step_half or 0) and math.abs(pm.speed) > 1.0 then
@@ -4958,6 +5718,9 @@ function update(dt)
     elseif S.stage == "planet_eva" then
         walk_fp(dt, 5.2)
         local pm = S.squad[S.career.active_crew]
+        local pl = S.solar.planets[S.selected_planet]
+        A.update_planet_streaming(S.px, S.pz)
+        step_ai_units(dt, pl.biome.heat_mod)
         check_contract_completion()
         if eng.math.dist3(S.px, 0, S.pz, pm.x, 0, pm.z) < 6.5 then
             S.prompt = "[E] Climb Gantry Back Into " .. pm.callsign .. " Cockpit"
@@ -4970,9 +5733,10 @@ function update(dt)
         end
     end
 
-    -- Camera placement (Cockpit pocket OR Exterior 3rd-person OR 1st-person; WebXR/Reduced-Motion zeroes gait bob!)
+    -- Camera placement (Cockpit pocket OR Exterior 3rd-person OR 1st-person; WebXR/Reduced-Motion zeroes gait bob & blast shake!)
     local vr_on = eng.xr and eng.xr.is_active and eng.xr.is_active()
-    local bob_mul = (vr_on or (S.settings and S.settings.reduced_motion)) and 0.0 or ((S.settings and S.settings.head_bob) or 1.0)
+    local rm_cam = vr_on or (S.settings and S.settings.reduced_motion)
+    local bob_mul = rm_cam and 0.0 or ((S.settings and S.settings.head_bob) or 1.0)
     if S.stage == "mech_cockpit" and S.ext_cam then
         local pm = S.squad[S.career.active_crew]
         eng.scene.set_pos(S.cp_win_ext, 0.0, -80.0, 0.0)
@@ -4985,7 +5749,8 @@ function update(dt)
         local rig = (pm and pm.parts and pm.parts.rig) or CHASSIS_RIG.XRAY
         eng.scene.set_pos(S.cp_win_ext, 0.0, rig.cy or 2.50, rig.cz or -1.96)
         local sway_y = math.sin(pm.step_phase) * 0.05 * math.min(1.0, math.abs(pm.speed) / 5.0) * bob_mul
-        eng.camera.set(S.px, S.py + sway_y, S.pz, pm.arm_pitch * 0.45, 0.0, sway_y * 18.0, S.pk.cockpit)
+        local nshake = ((not rm_cam) and (S.nuke_shake_t or 0.0) > 0.0) and (math.sin(S.t * 52.0) * 0.14 * S.nuke_shake_t) or 0.0
+        eng.camera.set(S.px, S.py + sway_y + nshake, S.pz, pm.arm_pitch * 0.45, 0.0, (sway_y * 18.0) + (nshake * 22.0), S.pk.cockpit)
     else
         eng.scene.set_pos(S.cp_win_ext, 0.0, -80.0, 0.0)
         eng.camera.set(S.px, S.py, S.pz, S.pitch, S.yaw, 0.0, S.pocket)
@@ -5050,7 +5815,8 @@ function draw()
         local thr_pct = math.floor((THROTTLE_FRACS[pm.throttle_step] or 0) * 100)
         local cool_tag = pm.in_water and " [WATER 3x COOL]" or ""
         local ov_tag = pm.override and " [OVERRIDE!]" or (pm.shutdown_t > 0 and " [SHUTDOWN]" or "")
-        eng.ui.label(16, 60, "MECH: " .. pm.spec.chassis .. " [" .. string.upper(pm.fire_mode or "alpha") .. "] | THROTTLE: " .. thr_pct .. "% | LEGS: " .. math.floor(pm.leg_yaw) .. "deg | TORSO: " .. math.floor(pm.torso_yaw) .. "deg", 0.82 * sc, { 0.45, 1.0, 0.62, 1.0 })
+        local ord_tag = " [ORD:" .. string.upper(S.squad_order or "escort") .. "]"
+        eng.ui.label(16, 60, "MECH: " .. pm.spec.chassis .. " [" .. string.upper(pm.fire_mode or "alpha") .. "]" .. ord_tag .. " | THROTTLE: " .. thr_pct .. "% | LEGS: " .. math.floor(pm.leg_yaw) .. "deg | TORSO: " .. math.floor(pm.torso_yaw) .. "deg", 0.82 * sc, { 0.45, 1.0, 0.62, 1.0 })
         eng.ui.label(16, 82, "HEAT: " .. math.floor(pm.heat) .. "% | NUKES: " .. pm.nukes .. " | COLLATERAL: " .. A.format_num(S.collateral_cbills, cfg.lang) .. " C-B" .. cool_tag .. ov_tag, 0.80 * sc, { 1.0, 0.56, 0.28, 1.0 })
         eng.ui.label(16, 104, "SELF  [" .. zone_str(pm) .. "]", 0.74 * sc, { 0.78, 0.95, 0.84, 1.0 })
         local tgt = S.enemies[S.target_idx]

@@ -124,6 +124,7 @@ eng = {
         set_pipeline = function() end,
         set_retro = function() end,
         set_sky_fx = function() end,
+        set_parallax = function() end,
         set_water = function(opts) water_enabled = (opts ~= false); if type(opts) == "table" and opts.level then water_lvl = opts.level end end,
         water_height = function() return water_lvl, water_enabled end,
         add_light = function() light_count = (light_count or 0) + 1; return (light_count <= 16) and light_count or 0 end,
@@ -208,6 +209,7 @@ eng = {
     },
     gen = {
         seed_derive = function(p, _, i) return (p * 31 + (i or 1) * 17) % 100000 end,
+        seed_coord = function(p, _, x, y, z) return math.abs((p * 31 + (x or 0) * 7385 + (y or 0) * 1934 + (z or 0) * 8349) % 1000000) end,
         name = function(s) return "World-" .. tostring(s % 997) end,
         star_system = function(opts)
             local sd = (type(opts) == "table" and opts.seed) or 42
@@ -400,7 +402,7 @@ assert(A.fire_mech_primary(pm, S.enemies[1], "CT", S.pk.planet))
 pm.fire_cd = 0.0
 assert(A.fire_mech_primary(pm, nil, "CT", S.pk.planet))
 pm.fire_cd = 0.0
-S.enemies[1].x = 0.0
+S.enemies[1].x, S.enemies[1].z = 0.0, 10.0
 -- Active combat loop: primary fire (including arm sever + kill), Mini-Nuke on voxel tower, AI wingmen + FOENX heal + hostile telegraph, ext_cam, split_2, draw!
 S.enemies[1].zones.LA.a = 0; S.enemies[1].zones.LA.i = 5
 assert(A.fire_mech_primary(pm, S.enemies[1], "LA", S.pk.planet))
@@ -408,7 +410,7 @@ pm.fire_cd = 0.0
 S.enemies[1].zones.CT.a = 0; S.enemies[1].zones.CT.i = 5
 assert(A.fire_mech_primary(pm, S.enemies[1], "CT", S.pk.planet))
 pm.fire_cd = 0.0
-A.detonate_mini_nuke(-22.0, -10.0, S.pk.planet)
+A.detonate_mini_nuke(S.voxels[1].x, S.voxels[1].z, S.pk.planet)
 pm.zones.CT.a = 10
 pm.torso_yaw = 20.0
 S.split_count = 2
@@ -925,17 +927,17 @@ assert(S.stage == "dropship_walk" and S.dropship_landed and S.career.cbills == c
 -- 13b. Ground Synergy: destroy all 3 Corporate AA Flak Batteries (via primary cannon ray, melee cleave & Mini-Nuke) -> clear skyway on Hot-LZ Ascent!
 S.career.active_crew = 1; A.enter_stage("mech_cockpit")
 local xpm = S.squad[1]; xpm.alive = true; xpm.startup_stage = 3
--- Turret #1 (-32, 6): shoot directly with primary cannon when no mech target is passed
-xpm.x, xpm.z = -32.0, 24.0; xpm.leg_yaw = 0.0; xpm.torso_yaw = 0.0
-for _ = 1, 4 do xpm.fire_cd = 0.0; xpm.heat = 0.0; A.fire_mech_primary(xpm, nil, "CT", S.pk.planet) end
+-- Turret #1 (-34, -142): shoot directly with primary cannon when no mech target is passed
+xpm.x, xpm.z = -34.0, -118.0; xpm.leg_yaw = 0.0; xpm.torso_yaw = 0.0
+for _ = 1, 5 do xpm.fire_cd = 0.0; xpm.heat = 0.0; A.fire_mech_primary(xpm, nil, "CT", S.pk.planet) end
 assert(not S.aa_turrets[1].alive, "Corporate AA Turret #1 destroyed by forward primary cannon fire")
--- Turret #2 (32, 6): cleave with XRAY plasma claymore
-xpm.x, xpm.z = 32.0, 12.0; xpm.melee_cd = 0.0
+-- Turret #2 (34, -142): cleave with XRAY plasma claymore
+xpm.x, xpm.z = 34.0, -134.0; xpm.melee_cd = 0.0
 A.fire_mech_melee(xpm, nil, "CT", S.pk.planet)
 assert(not S.aa_turrets[2].alive, "Corporate AA Turret #2 slagged by Heavy Metal melee cleave")
--- Turret #3 (0, -52) + front skyscraper rooftop sign: nuke!
-A.detonate_mini_nuke(-20.0, -8.0, S.pk.planet)
-A.detonate_mini_nuke(0.0, -52.0, S.pk.planet)
+-- Turret #3 (0, -248) + front skyscraper rooftop sign: nuke!
+A.detonate_mini_nuke(S.voxels[1].x, S.voxels[1].z, S.pk.planet)
+A.detonate_mini_nuke(0.0, -248.0, S.pk.planet)
 assert(not S.aa_turrets[3].alive, "Corporate AA Turret #3 vaporized by J.E.N.S. Tactical Mini-Nuke")
 -- Launch Hot-LZ Extraction Ascent -> all 6 flak shells silenced!
 S.contract_phase = "EXTRACT"
@@ -945,6 +947,175 @@ reset_inputs(); down_map.jump = true; update(0.10) -- exercises update() dropshi
 S.ds_y = 53.7
 A.step_dropship_flight(0.05, 0.0, true, false, false)
 assert(S.stage == "dropship_walk" and not S.dropship_landed and S.contract_phase == "READY_PAYOUT", "Hot-LZ ascent docks at Jumpship & marks READY_PAYOUT")
+
+-- ---------------------------------------------------------------------------
+-- 14. Phase 10: Infinite Streaming Frontiers, Maneuvering Combat, Plasma/Mortar Salvoes, OVERLORD Boss & Living Crew
+-- ---------------------------------------------------------------------------
+-- 14a. Biome Landmark coverage (Water/Swamp oilrig, Horror/Glacial obelisk, Volcanic/Desert smelter, Scrapyard/Megacity crane)
+for _, b_test in ipairs({ "water", "horror_moon", "volcanic", "scrapyard" }) do
+    local fake_pl = {
+        seed = 9091, name = "Test-" .. b_test, biome_id = b_test, biome = S.data.biomes[b_test],
+        threat_tier = 4, contract = { kind = "fight", title = "Sweep", payout = 40000, done = false },
+    }
+    A.build_planet_surface(fake_pl)
+    A.update_planet_streaming(160.0, 160.0) -- odd sector sum spawns frontier biome landmark!
+end
+
+-- 14b. Unbounded Mech travel out to (1250m, -1800m) across 12+ streamed sectors + Frontier Salvage pickup + rim-clamped radar!
+S.selected_planet = 1
+S.dropship_landed = true
+A.build_planet_surface(S.solar.planets[1])
+A.enter_stage("mech_cockpit")
+-- Verify calm LZ: all 5 squad mechs start cold (startup_stage == 0) and 0 plasma bolts exist at spawn!
+for k = 1, 5 do assert(S.squad[k].startup_stage == 0, "CoreUnit squad starts cold on calm LZ") end
+assert(#(S.plasma_bolts or {}) == 0 and #(S.mortars or {}) == 0, "0 immediate combat projectiles on LZ")
+-- Complete 3-step startup -> wakes entire squad!
+for _ = 1, 3 do reset_inputs(); pressed_map.interact = true; update(0.016) end
+for k = 1, 5 do assert(S.squad[k].startup_stage == 3, "3-step startup brings all wingmen online") end
+
+local fpm = S.squad[S.career.active_crew]
+fpm.throttle_step = 3
+fpm.x, fpm.z = 78.0, -78.0
+for _ = 1, 10 do A.step_mech_sim(fpm, 0.25, { pocket = S.pk.planet }, 1.0, false) end
+assert(fpm.z < -85.0, "hard [-82, +82] tabletop boundary clamp is gone!")
+
+-- Stream across 10+ distant frontier sectors out to (1250, -1800) and claim a Frontier Salvage Pod!
+local sal_before = S.career.cbills
+local claimed_any = false
+for step_i = 1, 12 do
+    local wx, wz = step_i * 110.0, -step_i * 155.0
+    fpm.x, fpm.z = wx, wz
+    A.update_planet_streaming(wx, wz)
+    for _, sec in pairs(S.pl_sectors or {}) do
+        if sec.salvage and not claimed_any then
+            local rcsv = A.build_radar_csv(fpm)
+            assert(rcsv:find("S:"), "260m tactical radar emits 'S' blip for nearby Frontier Salvage Pod")
+            fpm.zones.CT.a = fpm.zones.CT.a - 25.0
+            A.update_planet_streaming(sec.salvage.x, sec.salvage.z)
+            claimed_any = true
+            break
+        end
+    end
+end
+assert(claimed_any and S.career.cbills >= sal_before + 1500, "Frontier Salvage Pod awards +1,500 C-Bills & armor patch")
+local far_radar = A.build_radar_csv(fpm)
+assert(far_radar:find("D:"), "Distant Dropship LZ stays rim-clamped on 260m radar at (1320, -1860)")
+
+-- 14c. Squad Orders (ESCORT -> FOCUS -> HOLD -> ESCORT) + Maneuvering Enemy AI (SAUCER orbit, 80% heat discipline, Plasma & Mortars)!
+A.build_planet_surface(S.solar.planets[1])
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+fpm = S.squad[S.career.active_crew]
+fpm.x, fpm.z = 0.0, -90.0; fpm.throttle_step = 3 -- Advance at full throttle into Forward Recon Picket range!
+reset_inputs(); pressed_map.ui_order = true; update(0.20)
+assert(S.squad_order == "focus", "ui_order switched squad order to FOCUS")
+assert(A.cycle_squad_order() == "hold", "cycle_squad_order switched to HOLD")
+reset_inputs(); update(0.20)
+assert(A.cycle_squad_order() == "escort", "cycle_squad_order wrapped back to ESCORT")
+reset_inputs(); update(1.20) -- Player Mech strides (emitting 'step' SFX) while wingmen fire suppression plasma bolts!
+
+-- Verify SAUCER circle-strafes, flips orbit after 4.5s, and NEVER self-freezes into thermal shutdown (80% heat cap)!
+local saucer = S.enemies[1]
+saucer.alive = true; saucer.archetype = "SAUCER"; saucer.x, saucer.z = -12.0, -125.0; saucer.heat = 79.0
+local dir0 = saucer.orbit_dir
+for _ = 1, 25 do
+    A.step_enemy_mech(saucer, fpm, 0.20, 1.0, S.pk.planet)
+end
+assert(saucer.orbit_dir == -dir0, "SAUCER Striker flipped circle-strafe orbit direction")
+saucer.heat = 88.0; saucer.fire_cd = 0.0
+local bolts_pre = #(S.plasma_bolts or {})
+A.step_enemy_mech(saucer, fpm, 0.40, 1.0, S.pk.planet)
+assert(#(S.plasma_bolts or {}) == bolts_pre and saucer.shutdown_t == 0.0, "Enemy thermal discipline holds primary fire >= 80% heat (0 self-shutdowns)")
+
+-- Verify Traveling Plasma Bolts (near-miss flyby + direct hit limb sever & kill)!
+for _, pb in ipairs(S.plasma_bolts or {}) do if pb.ent then eng.scene.despawn(pb.ent) end end
+S.plasma_bolts = {}
+saucer.heat = 10.0; saucer.fire_cd = 0.0; saucer.x, saucer.z = 0.0, -120.0
+fpm.x, fpm.z = 0.0, -90.0; fpm.speed = 0.0
+assert(A.spawn_plasma_bolt(saucer, fpm, "LA", S.pk.planet, 1.0), "spawned traveling 3D crimson plasma bolt")
+-- Sidestep player 5.0m laterally so bolt flies past at 5.0m (>2.9m hit radius, <=6.5m near-miss radius!)
+local nm_pre = S.fun.near_misses
+fpm.x = 5.0
+for _ = 1, 15 do A.step_projectiles(0.05) end
+assert(S.fun.near_misses > nm_pre, "dodging traveling plasma bolt records combat near-miss")
+
+-- Direct plasma bolt hit severing an arm & killing an enemy!
+for _, pb in ipairs(S.plasma_bolts or {}) do if pb.ent then eng.scene.despawn(pb.ent) end end
+S.plasma_bolts = {}
+fpm.fire_cd = 0.0; fpm.heat = 0.0; saucer.speed = 0.0; saucer.x, saucer.z = 0.0, -110.0; fpm.x, fpm.z = 0.0, -90.0
+saucer.zones.LA.a = 0; saucer.zones.LA.i = 2
+A.spawn_plasma_bolt(fpm, saucer, "LA", S.pk.planet, 2.0)
+for _ = 1, 12 do A.step_projectiles(0.04) end
+assert(saucer.zones.LA.lost, "ally plasma bolt severed weakened enemy arm")
+fpm.fire_cd = 0.0; saucer.zones.CT.a = 0; saucer.zones.CT.i = 2
+A.spawn_plasma_bolt(fpm, saucer, "CT", S.pk.planet, 2.0)
+for _ = 1, 12 do A.step_projectiles(0.04) end
+assert(not saucer.alive, "plasma bolt CT kill resolved cleanly")
+
+-- Verify Arcing Corporate Siege Mortar (2.0s ground danger ring splash hit + evasion near-miss)!
+local dread = S.enemies[#S.enemies]
+dread.alive = true; dread.archetype = "DREAD"; dread.mortar_cd = 0.0; dread.x, dread.z = 0.0, -195.0
+fpm.x, fpm.z = 0.0, -140.0
+local hp_pre = fpm.zones.CT.a
+assert(A.launch_enemy_mortar(dread, fpm.x, fpm.z, S.pk.planet), "DREAD launched arcing siege mortar with ground danger ring")
+for _ = 1, 22 do A.step_projectiles(0.10) end
+assert(fpm.zones.CT.a < hp_pre, "standing inside 8m mortar danger ring takes splash damage")
+-- Launch a second mortar and step outside 8.0m (to 10.5m) -> 0 damage + near-miss!
+dread.mortar_cd = 0.0
+local nm_m0 = S.fun.near_misses
+assert(A.launch_enemy_mortar(dread, fpm.x, fpm.z, S.pk.planet))
+fpm.x = fpm.x + 10.5
+local hp_evade = fpm.zones.CT.a
+for _ = 1, 22 do A.step_projectiles(0.10) end
+assert(fpm.zones.CT.a == hp_evade and S.fun.near_misses > nm_m0, "throttling out of 8m mortar danger ring avoids splash & records near-miss")
+
+-- 14d. Assassinate Contract + 1.28x Corporate OVERLORD Boss (+5,000 C-B) + 3D Mushroom Cloud Nuke lifecycle!
+local boss_pl = {
+    seed = 7777, name = "iron-throne", biome_id = "volcanic", biome = S.data.biomes.volcanic,
+    threat_tier = 5, contract = { kind = "assassinate", title = "Assassinate Overlord", payout = 52000, done = false },
+}
+S.solar.planets[2] = boss_pl
+S.selected_planet = 2
+A.build_planet_surface(boss_pl)
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+local boss = nil
+for i = 1, #S.enemies do if S.enemies[i].is_boss then boss = S.enemies[i] end end
+assert(boss and boss.archetype == "OVERLORD", "Assassinate contract spawned 1.28x Corporate OVERLORD Boss")
+local okey = A.get_current_objective()
+assert(okey == "obj_assassinate", "Assassinate contract objective points to OVERLORD Boss")
+assert(A.build_radar_csv(S.squad[S.career.active_crew]):find("X:"), "Radar emits 'X' diamond blip for live OVERLORD Boss")
+
+-- Detonate 5 Mini-Nukes to exercise crater ring-buffer cap (<=4) + 3.2s 3D mushroom stem/cap/shockwave lifecycle & Boss kill bounty!
+S.settings.reduced_motion = false
+local cb_boss0 = S.career.cbills
+for nk = 1, 4 do A.detonate_mini_nuke(nk * 12.0, -160.0, S.pk.planet) end
+boss.zones.CT.a = 0; boss.zones.CT.i = 10.0
+A.detonate_mini_nuke(boss.x, boss.z, S.pk.planet)
+assert(not boss.alive and S.career.cbills >= cb_boss0 + 5000, "Slaying OVERLORD Boss awards +5,000 C-Bill bounty")
+assert(#(S.nuke_craters or {}) <= 4 and #(S.nuke_clouds or {}) <= 2, "Craters capped at 4 entities and 3D mushroom clouds capped at 2")
+for _ = 1, 36 do A.step_projectiles(0.10) end
+assert(#(S.nuke_clouds or {}) == 0, "3D nuclear mushroom clouds rise and despawn cleanly after 3.2s")
+reset_inputs(); update(0.05)
+assert(S.contract_phase == "EXTRACT", "Eliminating OVERLORD Boss completes Assassinate contract -> EXTRACT")
+
+-- 14e. Living Off-Duty Jumpship Crewmates & Leisure Lounge Jukebox Track Cycling!
+S.career.active_crew = 1
+A.enter_stage("jumpship")
+local juke0 = S.juke_track or 0
+S.px, S.pz = 31.0, 14.2
+reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.juke_track == (juke0 % 3) + 1, "Jumpship Heavy Metal Jukebox cycled track")
+-- Walk to off-duty C6P in Jumpship Cantina (-21.2, -24.2) -> talk!
+S.px, S.pz = -23.2, -22.0
+reset_inputs(); update(0.05)
+assert(S.act_pri:find("TALK"), "Approaching off-duty Jumpship crewmate prompts TALK")
+reset_inputs(); pressed_map.interact = true; update(0.05)
+-- Walk to Cantina ('hab' cluster) and Pilot Cabins to verify off-duty crew refresh on pilot switch!
+S.px, S.pz = -27.5, 6.0
+reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.career.active_crew == 1 and #(S.js_npcs or {}) >= 1, "Jumpship off-duty crewmates synced cleanly")
+
 assert(_G._u_peak_vis <= 460, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
 local seen_sfx = {}
 for i = 1, #sfx_logs do
@@ -956,6 +1127,7 @@ for _, req_k in ipairs({ "stage_station", "stage_mech_cockpit", "cleave", "jukeb
     assert(seen_sfx[req_k], "emitted expected audio event: " .. req_k)
 end
 assert(type(seen_sfx.stage_mech_cockpit) == "string", "stage_mech_cockpit carries active planet biome_id for soundtrack routing")
+
 
 
 

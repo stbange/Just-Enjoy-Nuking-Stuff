@@ -163,5 +163,16 @@
   "quips_drop_deduct": "Bitchin' Jensy: 'Hitzeschild verbrutzelt! -500 C-Bills Chiropraktiker-Gebühr!'",
   "quips_drop_clean": "DRDOOM: 'Butterweiche Heißlandung! +1.000 C-Bills Landungs-Bonus!'",
   "quips_drop_clear": "XRAY: 'Alle Konzern-Flakstellungen ausgeschaltet — freie Bahn in den Orbit!'",
-  "quips_aa_kill": "C6P: 'Konzern-Flakstellung eingeschmolzen! +600 C-Bills & freier Rückflug!'"
+  "quips_aa_kill": "C6P: 'Konzern-Flakstellung eingeschmolzen! +600 C-Bills & freier Rückflug!'",
+  "obj_assassinate": "Rücke zur Festung vor & zerstöre den Konzern-OVERLORD-Boss",
+  "quips_scout_spot": "XRAY: 'Konzern-Spähtrupp voraus! Achtet auf ihr Flanken-Plasmafeuer!'",
+  "quips_boss_spot": "Bitchin' Jensy: 'WARNUNG — Konzern-OVERLORD erfasst! Weicht den Mörserringen aus!'",
+  "quips_boss_kill": "C6P: 'KONZERN-OVERLORD ZERLEGT! +5.000 C-Bills Vorstands-Abfindung!'",
+  "quips_mortar_warn": "Bitchin' Jensy: 'Belagerungsmörser im Anflug! Raus aus dem roten Zielkreis!'",
+  "quips_salvage": "FOENX: 'Grenzland-Bergungskapsel gesichert! +1.500 C-Bills & +20 Panzerung geflickt!'",
+  "quips_ord_escort": "XRAY: 'Truppbefehl — ESKORTE! Flanken sichern, Sperrfeuer!'",
+  "quips_ord_focus": "XRAY: 'Truppbefehl — ZIEL KONZENTRIEREN! Alle Rohre auf mein Ziel!'",
+  "quips_ord_hold": "XRAY: 'Truppbefehl — POSITION HALTEN! Sektor sichern & Rücken decken!'",
+  "quips_js_crew": "Crew: 'Drinks sind kalt, Panzerung geschweißt — wähl den nächsten Einsatz auf der Brücke!'",
+  "btn_order": "BEFEHL"
 }

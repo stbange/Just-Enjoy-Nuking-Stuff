@@ -8,7 +8,7 @@ local function clear_in()
     for _, act in ipairs({
         "up", "down", "left", "right", "jump", "fire", "interact", "switch_crew", "toggle_cam",
         "toggle_split", "split_1", "split_2", "split_4",
-        "ui_th_2", "ui_th_0", "ui_align", "ui_z_LA", "ui_override", "ui_eva",
+        "ui_th_2", "ui_th_0", "ui_order", "ui_align", "ui_z_LA", "ui_override", "ui_eva",
     }) do
         eng.input.inject(act, false)
     end
@@ -113,6 +113,7 @@ function playtest_frame(f)
                 eng.input.inject("ui_z_LA", true) -- direct mobile paper-doll limb lock!
                 st.sub = 2
             elseif st.sub == 2 then
+                eng.input.inject("ui_order", true) -- cycle Squad Order (ESCORT -> FOCUS)!
                 eng.input.inject("ui_align", true) -- mobile ALIGN TORSO button!
                 eng.input.inject("ui_override", true) -- independent mobile OVERRIDE toggle!
                 st.sub = 3
@@ -120,12 +121,12 @@ function playtest_frame(f)
                 eng.input.inject("ui_override", true)
                 eng.input.inject("fire", true)
                 -- Also explicitly test limb severing on enemy 1 LA
-                local lost_la = A.apply_zone_damage(S.enemies[1], "LA", 90.0)
+                local lost_la = A.apply_zone_damage(S.enemies[1], "LA", 220.0)
                 if lost_la then st.saw.limb_severed = true end
                 st.sub = 4
             elseif st.sub == 4 then
-                -- Launch ballistic J.E.N.S. Tactical Mini-Nuke warhead right into voxel skyscraper + enemy!
-                A.fire_mech_nuke(pm, -22.0, -10.0, S.pk.planet)
+                -- Launch ballistic J.E.N.S. Tactical Mini-Nuke warhead right into Stronghold voxel skyscraper #1!
+                A.fire_mech_nuke(pm, S.voxels[1].x, S.voxels[1].z, S.pk.planet)
                 st.saw.nuked = true
                 st.sub = 5
             elseif st.sub == 5 then
@@ -143,7 +144,7 @@ function playtest_frame(f)
                 -- Finish remaining enemy mechs to trigger EXTRACT!
                 for i = 1, #S.enemies do
                     if S.enemies[i].alive then
-                        A.apply_zone_damage(S.enemies[i], "CT", 400.0)
+                        A.apply_zone_damage(S.enemies[i], "CT", 800.0)
                     end
                 end
                 st.saw.combat_tested = true

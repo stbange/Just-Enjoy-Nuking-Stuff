@@ -323,6 +323,7 @@ PLAYER_HTML = """<!DOCTYPE html>
       color:#042016; border-color:#9effdf;
     }
     .rudder-col { display:flex; flex-direction:column; gap:5px; }
+    #btn-order { color:var(--amber); padding:5px 8px; font-size:10px; }
     #btn-align { color:var(--phos); padding:6px 8px; font-size:10px; }
     .rudder-pair { padding:4px; border-radius:10px; display:grid; grid-template-columns:1fr 1fr; gap:4px; }
     .rudder-pair .deck-btn { padding:9px 7px; font-size:10px; }
@@ -442,7 +443,7 @@ PLAYER_HTML = """<!DOCTYPE html>
       #throttle-rail { width:50px; padding:4px; }
       .th-btn { padding:5px 1px; font-size:9px; }
       .rudder-pair .deck-btn { padding:8px 5px; font-size:9px; }
-      #btn-align { padding:6px 5px; font-size:9px; }
+      #btn-order, #btn-align { padding:5px 5px; font-size:9px; }
       #btn-nuke, #btn-fire { width:84px; }
       #btn-fire { height:42px; font-size:12px; }
       #paper-doll { width:92px; padding:4px; }
@@ -599,6 +600,7 @@ PLAYER_HTML = """<!DOCTYPE html>
             <button class="deck-btn th-btn" data-th="-1">REV</button>
           </div>
           <div class="rudder-col">
+            <button id="btn-order" class="deck-btn steel-panel" title="Cycle Squad Order (Q)">ORD: ESC</button>
             <button id="btn-align" class="deck-btn steel-panel">ALIGN TORSO</button>
             <div class="rudder-pair steel-panel">
               <button id="btn-leg-l" class="deck-btn" data-hold="left">&ltrif; LEGS</button>
@@ -1129,14 +1131,15 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         else if (ev === 'boom') { playSfx('boom', 1.05, 0.10, 95, 0.42); vib([60, 25, 80]); }
         else if (ev === 'startup') { playSfx('startup', 0.92, 0.04, 520, 0.18); vib(22); }
         else if (ev === 'alarm' || ev === 'heat' || ev === 'fail') { playSfx('alarm', 0.92, 0.03, 680, 0.22); duck(2000); vib([40, 25, 40]); }
-        else if (ev === 'jukebox') {
-          jukeIdx = (jukeIdx + 1) % JUKE_ORDER.length;
+        else if (ev === 'jukebox' || ev.startsWith('juke_')) {
+          const req = parseInt(arg || ev.slice(5), 10);
+          jukeIdx = (req >= 1 && req <= JUKE_ORDER.length) ? (req - 1) : ((jukeIdx + 1) % JUKE_ORDER.length);
           playBgm(JUKE_ORDER[jukeIdx]);
           playSfx('chime', 0.85, 0.04, 640, 0.12);
           vib(18);
         }
         else if (ev === 'chime' || ev === 'payout' || ev === 'ui') { playSfx('chime', 0.82, 0.06, 640, 0.11); vib(15); }
-        else if (ev === 'voice') {
+        else if (ev === 'voice' || ev === 'radio_crew') {
           duck(2400); playSfx('radio', 0.65, 0.04, 880, 0.06, 'voice');
           if (unlocked && !webPrefs.muted && webPrefs.volVoice > 0 && window.speechSynthesis && arg) {
             try {
@@ -1336,7 +1339,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       }));
     }
 
-    // Draw 360-degree Phosphor Tactical Radar
+    // Draw 360-degree Phosphor Tactical Radar (260m scale + rim clamping + Boss 'X' & Salvage 'S')
     function drawRadar(csv) {
       const cv = document.getElementById('radar-cv');
       if (!cv) return;
@@ -1360,8 +1363,14 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         const [bx, bz] = coords.split(',').map(Number);
         if (Number.isNaN(bx) || Number.isNaN(bz)) continue;
         const px = cx + bx * r, py = cy + bz * r;
-        g.fillStyle = kind === 'E' ? colDan : (kind === 'A' ? colPhos : (kind === 'D' ? '#8fd3ff' : colAmb));
-        g.beginPath(); g.arc(px, py, kind === 'D' ? 3.5 : 2.8, 0, Math.PI * 2); g.fill();
+        if (kind === 'X') {
+          g.fillStyle = colAmb; g.strokeStyle = colDan; g.lineWidth = 1.4;
+          g.beginPath(); g.moveTo(px, py - 4.4); g.lineTo(px + 4.4, py); g.lineTo(px, py + 4.4); g.lineTo(px - 4.4, py); g.closePath();
+          g.fill(); g.stroke();
+        } else {
+          g.fillStyle = kind === 'E' ? colDan : (kind === 'A' ? colPhos : (kind === 'D' ? '#8fd3ff' : (kind === 'S' ? '#58f6ff' : colAmb)));
+          g.beginPath(); g.arc(px, py, kind === 'D' ? 3.5 : 2.8, 0, Math.PI * 2); g.fill();
+        }
       }
     }
 
@@ -1468,8 +1477,9 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       crewBtn.style.display = (stage === 'station') ? 'block' : 'none';
       crewBtn.textContent = 'PILOT: ' + callsign + ' \u21bb';
       const subBtn = document.getElementById('btn-foot-sub');
-      subBtn.style.display = actSub ? 'block' : 'none';
-      if (actSub) subBtn.textContent = actSub;
+      const footSub = (modeId === 'deck-foot') ? actSub : '';
+      subBtn.style.display = footSub ? 'block' : 'none';
+      if (footSub) subBtn.textContent = footSub;
 
       if (modeId === 'deck-flight') {
         if (actPri) document.getElementById('btn-dock').textContent = actPri;
@@ -1491,6 +1501,14 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       const thrMap = { '100': '3', '66': '2', '33': '1', '0': '0', '-33': '-1' };
       const curStep = thrMap[thrPct] || '0';
       document.querySelectorAll('.th-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-th') === curStep));
+
+      const ordBtn = document.getElementById('btn-order');
+      if (ordBtn && actSub && actSub.startsWith('ORD:')) {
+        const oTag = actSub.slice(4);
+        ordBtn.textContent = 'ORD: ' + oTag.slice(0, 3);
+        ordBtn.classList.toggle('warn-btn', oTag === 'FOCUS');
+        ordBtn.classList.toggle('primary', oTag === 'HOLD');
+      }
 
       const ovBtn = document.getElementById('btn-ov');
       ovBtn.textContent = (ovStr === '1') ? 'OVR: ON!' : 'OVR: OFF';
@@ -1943,7 +1961,8 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       const endRail = (e) => { if (e.pointerId === railPid) { railPid = null; lastThAct = ''; } };
       rail.addEventListener('pointerup', endRail); rail.addEventListener('pointercancel', endRail);
 
-      // 6. Mech Align, Melee Cleave, Alpha/Chain Toggle, Override, EVA, Fire (with aim-drag + Hold/Toggle!), 2-Tap Nuke & Paper-Doll
+      // 6. Mech Squad Order, Align, Melee Cleave, Alpha/Chain Toggle, Override, EVA, Fire (with aim-drag + Hold/Toggle!), 2-Tap Nuke & Paper-Doll
+      tap(document.getElementById('btn-order'), () => pulseAction('ui_order'));
       tap(document.getElementById('btn-align'), () => pulseAction('ui_align'));
       tap(document.getElementById('btn-cleave'), () => sendWebCmd(28));
       tap(document.getElementById('btn-fmode'), () => sendWebCmd(6));
@@ -1951,6 +1970,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       tap(document.getElementById('btn-eva'), () => pulseAction('ui_eva'));
       window.addEventListener('keydown', (e) => {
         if (e.code === 'KeyF' && !e.repeat && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') sendWebCmd(28);
+        if (e.code === 'KeyQ' && !e.repeat && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') pulseAction('ui_order');
       });
       document.getElementById('canvas').addEventListener('mousedown', (e) => {
         if (e.button === 2 && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') sendWebCmd(28);
