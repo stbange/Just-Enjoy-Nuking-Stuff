@@ -157,5 +157,11 @@
   "quips_pool": "DRDOOM: 'Arschbombe bei 0,8G! Vorsicht an der Messingleiter!'",
   "quips_obs": "XRAY: 'Panzerfenster klar — Ringplanet direkt an Backbord voraus!'",
   "quips_kf_engine": "BLOODMAKER: 'K-F Hyperantrieb brummt bei 4,2 Gigawatt. Nicht an den Messingringen lecken!'",
-  "quips_ds_engine": "BLOODMAKER: 'Dropship-Fusionskern bereit! Triebwerke rösten gleich die Landezone!'"
+  "quips_ds_engine": "BLOODMAKER: 'Dropship-Fusionskern bereit! Triebwerke rösten gleich die Landezone!'",
+  "quips_drop_flak": "C6P: 'Konzern-Flak zerfetzt! +350 C-Bills Gefahrenzulage!'",
+  "quips_drop_hit": "Bitchin' Jensy: 'Flak-Splitter am Bug! Ablativer Hitzeschild hält!'",
+  "quips_drop_deduct": "Bitchin' Jensy: 'Hitzeschild verbrutzelt! -500 C-Bills Chiropraktiker-Gebühr!'",
+  "quips_drop_clean": "DRDOOM: 'Butterweiche Heißlandung! +1.000 C-Bills Landungs-Bonus!'",
+  "quips_drop_clear": "XRAY: 'Alle Konzern-Flakstellungen ausgeschaltet — freie Bahn in den Orbit!'",
+  "quips_aa_kill": "C6P: 'Konzern-Flakstellung eingeschmolzen! +600 C-Bills & freier Rückflug!'"
 }

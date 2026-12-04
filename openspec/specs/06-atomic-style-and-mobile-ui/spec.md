@@ -45,7 +45,7 @@ Indoor pockets (Space Station Bar, Jumpship, Dropship, Shuttle, and Mech Cockpit
 - **THEN** the station pocket uses a pitch-black indoor sky, dark smoky bar fog, colorful behind-the-bar neon lights, and downward tabletop spotlights with visible pendant fixtures rather than a bright global ceiling floodlight
 
 ### Requirement: Context-Adaptive "J.E.N.S. Pocket Deck" Mobile UI and Turning
-The Web/Mobile player SHALL render a bakelite-and-phosphor touch deck across On-Foot, Flight, Startup, and Combat modes with WASM-safe turning (viewport swipe plus visible `LOOK` / `AIM` controls), 5-notch throttle rail, leg rudder, `ALIGN TORSO`, `1P/3P CAM`, 2-tap `NUKE`, `OVR`, `EVA`, fire-mode toggle, tactical radar, and tappable 8-zone own/enemy paper-dolls.
+The Web/Mobile player SHALL render a bakelite-and-phosphor touch deck across On-Foot, Flight/Drop (`FIRE CANNON` plus live shield/altitude telemetry), Startup, and Combat modes with localized Jumpship compartment names on the Top Visor, WASM-safe turning, 5-notch throttle rail, leg rudder, `ALIGN TORSO`, `1P/3P CAM`, 2-tap `NUKE`, `OVR`, `EVA`, fire-mode toggle, radar, and 8-zone paper-dolls.
 
 #### Scenario: Mobile touch inputs turn the camera, move on foot, and operate all mech combat controls
 - **WHEN** automated headless Chrome UI tests drag the open viewport, drag `LOOK`/`WALK` pads, and operate combat deck controls (`THRTL`, `LEGS`, `AIM`, `ALIGN`, `OVR`, `1P/3P CAM`, 2-tap `NUKE`, paper-doll zones, and `EVA`)

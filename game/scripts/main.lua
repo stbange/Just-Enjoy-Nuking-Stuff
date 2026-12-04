@@ -1740,14 +1740,48 @@ local function rebuild_holomap()
     end
 end
 
+function A.sync_drop_visuals(want)
+    if not want then
+        for i = #(S.drop_ents or {}), 1, -1 do eng.scene.despawn(S.drop_ents[i]) end
+        S.drop_ents, S.drop_clouds, S.drop_flak, S.drop_plasma = {}, {}, {}, nil
+        if S.dropship and S.dropship.entity then eng.scene.set_rot_deg(S.dropship.entity, 0.0, 0.0, 0.0) end
+        return
+    end
+    if #(S.drop_ents or {}) > 0 or not S.js_mats then return end
+    local pk, m = S.pk.planet, S.js_mats
+    local ents, clouds, flak = {}, {}, {}
+    local function add(e) ents[#ents + 1] = e; return e end
+    if S.meshes.drop_cloud then
+        local cmat = { color = { 0.58, 0.62, 0.70, 0.86 }, emissive = { 0.08, 0.09, 0.12 }, roughness = 0.92 }
+        clouds[1] = add(spawn_mesh(pk, nil, "drp_cld_1", { 0.0, 38.0, 92.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.drop_cloud, cmat, false))
+        clouds[2] = add(spawn_mesh(pk, nil, "drp_cld_2", { 0.0, 20.0, 72.0 }, { 0.88, 1.0, 0.88 }, { 0.0, 25.0, 0.0 }, S.meshes.drop_cloud, cmat, false))
+    end
+    if S.meshes.drop_plasma_g and S.dropship and S.dropship.entity then
+        S.drop_plasma = add(spawn_mesh(pk, S.dropship.entity, "drp_plasma", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.drop_plasma_g,
+            { color = { 1.0, 0.68, 0.24, 1.0 }, emissive = { 3.6, 1.45, 0.30 }, roughness = 0.10 }, false))
+    end
+    if S.meshes.drop_flak then
+        local fmat = { color = { 1.0, 0.32, 0.16, 1.0 }, emissive = { 3.2, 0.72, 0.22 }, roughness = 0.12 }
+        for i = 1, 6 do
+            local fr = add(eng.scene.spawn("drp_flk_r_" .. i))
+            eng.scene.set_pocket(fr, pk); eng.scene.set_pos(fr, 0.0, -180.0, 0.0)
+            add(spawn_mesh(pk, fr, "drp_flk_" .. i,  { 0.0, 0.0, 0.0 }, { 1.45, 1.45, 1.45 }, nil, S.meshes.drop_flak, m.ship, false))
+            add(spawn_mesh(pk, fr, "drp_flkg_" .. i, { 0.0, 0.0, 0.0 }, { 1.45, 1.45, 1.45 }, nil, S.meshes.drop_flak_g, fmat, false))
+            flak[i] = { ent = fr, x = 0.0, y = -180.0, z = 0.0, alive = false, lane = ((i - 1) % 3) + 1 }
+        end
+    end
+    S.drop_ents, S.drop_clouds, S.drop_flak = ents, clouds, flak
+end
+
 local function clear_planet_visuals()
+    A.sync_drop_visuals(false)
     for i = 1, #(S.planet_ents or {}) do eng.scene.despawn(S.planet_ents[i]) end
     for i = 1, #(S.beams or {}) do eng.scene.despawn(S.beams[i].ent) end
     for i = 1, #(S.warheads or {}) do if S.warheads[i].ent then eng.scene.despawn(S.warheads[i].ent) end end
     for i = 1, #(S.squad or {}) do despawn_mech_visual(S.squad[i]) end
     for i = 1, #(S.enemies or {}) do despawn_mech_visual(S.enemies[i]) end
     if S.chunk_streamer then S.chunk_streamer:clear() end
-    S.planet_ents, S.beams, S.warheads = {}, {}, {}
+    S.planet_ents, S.beams, S.warheads, S.aa_turrets, S.lz_pad_glow = {}, {}, {}, {}, nil
 end
 
 local function sync_planet_squad_visuals(want)
@@ -2210,11 +2244,45 @@ function A.build_planet_surface(pl)
         { tex = gtex, color = b.ground, roughness = 0.84 }, true)
     if b.water then
         -- Raised dry island causeways + dropship landing apron above water level
-        S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "pl_lz_pad", { 0.0, -0.25, 44.0 }, { 34.0, 0.5, 34.0 }, S.meshes.box, { tex = S.texs.rivets, color = { 0.44, 0.48, 0.52, 1.0 }, roughness = 0.7 }, true)
+        S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "pl_lz_isl", { 0.0, -0.25, 52.0 }, { 40.0, 0.5, 42.0 }, S.meshes.box, { tex = S.texs.rivets, color = { 0.44, 0.48, 0.52, 1.0 }, roughness = 0.7 }, true)
         S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "pl_isle_c", { 0.0, -0.25, -18.0 }, { 32.0, 0.5, 28.0 }, S.meshes.box, { tex = gtex, color = b.ground, roughness = 0.8 }, true)
     end
 
-    -- 3. Six Destructible ASCII Voxel City Towers & Bunkers (fracturable by Autocannons & J.E.N.S. Mini-Nukes!)
+    local pm = S.js_mats or {}
+    local mat_pl_ship = pm.ship or { tex = S.texs.ship_trim, normal_tex = S.texs.ship_trim_n, color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.48, roughness = 0.42 }
+    local mat_pl_m    = pm.ship_m or { tex = S.texs.ship_trim, normal_tex = S.texs.ship_trim_n, color = { 0.92, 0.94, 0.98, 1.0 }, metallic = 0.86, roughness = 0.20 }
+    local mat_pl_amb  = pm.amb or { color = { 1.0, 0.65, 0.18, 1.0 }, emissive = { 2.0, 1.1, 0.25 }, roughness = 0.12 }
+    local mat_pl_em   = pm.em  or { color = { 0.22, 1.0, 0.62, 1.0 }, emissive = { 0.35, 2.2, 1.15 }, roughness = 0.12 }
+    local mat_pl_red  = pm.red or { color = { 1.0, 0.20, 0.14, 1.0 }, emissive = { 2.4, 0.30, 0.18 }, roughness = 0.12 }
+    local mat_pl_cy   = pm.cyan or { color = { 0.24, 0.95, 1.0, 1.0 }, emissive = { 0.40, 2.1, 2.6 }, roughness = 0.10 }
+    local function add_pe(e) S.planet_ents[#S.planet_ents + 1] = e; return e end
+
+    -- 2b. Octagonal Hot-LZ Blast Pad under Union Dropship (0, 0, 56) + Perimeter Barricades & AA Flak Batteries!
+    if S.meshes.pl_lz_pad then
+        add_pe(spawn_mesh(pid, nil, "pl_lz_p",  { 0.0, 0.01, 56.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_lz_pad, mat_pl_ship, false))
+        add_pe(spawn_mesh(pid, nil, "pl_lz_pm", { 0.0, 0.01, 56.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_lz_pad_m, mat_pl_m, false))
+        S.lz_pad_glow = add_pe(spawn_mesh(pid, nil, "pl_lz_pg", { 0.0, 0.01, 56.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_lz_pad_g,
+            S.dropship_landed and mat_pl_em or mat_pl_amb, false))
+    end
+    if S.meshes.pl_barricade then
+        for bi, bp in ipairs({ { -18.0, 19.0, 14.0 }, { 18.0, 19.0, -14.0 }, { -28.0, -4.0, 22.0 }, { 28.0, -4.0, -22.0 } }) do
+            add_pe(spawn_mesh(pid, nil, "pl_bar_" .. bi,  { bp[1], 0.0, bp[2] }, { 1.0, 1.0, 1.0 }, { 0.0, bp[3], 0.0 }, S.meshes.pl_barricade, mat_pl_ship, false))
+            add_pe(spawn_mesh(pid, nil, "pl_barm_" .. bi, { bp[1], 0.0, bp[2] }, { 1.0, 1.0, 1.0 }, { 0.0, bp[3], 0.0 }, S.meshes.pl_barricade_m, mat_pl_m, false))
+        end
+    end
+    S.aa_turrets = {}
+    if S.meshes.pl_aa_turret then
+        for ai, ap in ipairs({ { -32.0, 6.0, 165.0 }, { 32.0, 6.0, -165.0 }, { 0.0, -52.0, 180.0 } }) do
+            local ar = add_pe(eng.scene.spawn("pl_aa_r_" .. ai))
+            eng.scene.set_pocket(ar, pid); eng.scene.set_pos(ar, ap[1], 0.0, ap[2]); eng.scene.set_rot_deg(ar, 0.0, ap[3], 0.0)
+            add_pe(spawn_mesh(pid, ar, "pl_aa_" .. ai,  { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_aa_turret, mat_pl_ship, false))
+            local abm = add_pe(spawn_mesh(pid, ar, "pl_aam_" .. ai, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_aa_turret_m, mat_pl_m, false))
+            local ag  = add_pe(spawn_mesh(pid, ar, "pl_aag_" .. ai, { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_aa_turret_g, mat_pl_red, false))
+            S.aa_turrets[ai] = { root = ar, barrels = abm, glow = ag, x = ap[1], z = ap[2], hp = 80.0, alive = true }
+        end
+    end
+
+    -- 3. Six Destructible ASCII Voxel City Towers & Bunkers + Rooftop "CORP ASSET - DO NOT NUKE!" Neon Billboards!
     local bldg_coords = {
         { -22, -10, true }, { 22, -10, true }, { -26, -38, true },
         {  26, -38, true }, { -12,  14, false }, { 14,  14, false },
@@ -2230,8 +2298,14 @@ function A.build_planet_surface(pl)
         eng.scene.set_pos(ve, bc[1], 0.0, bc[2])
         eng.scene.set_mesh(ve, mid, { color = b.vox_col, metallic = 0.25, roughness = 0.70, cast_shadow = true })
         eng.physics.add_body(ve, { shape = "voxel", motion = "static", pocket = pid, voxel_id = vid })
-        S.planet_ents[#S.planet_ents + 1] = ve
-        S.voxels[i] = { ent = ve, vid = vid, x = bc[1], z = bc[2], sx = sx, sy = sy, sz = sz, vs = vs, hits = 0 }
+        add_pe(ve)
+        local sign_e = nil
+        if (i == 1 or i == 2) and S.texs.sign_corpnuke then
+            sign_e = add_pe(spawn_mesh(pid, nil, "vox_sign_" .. i,
+                { bc[1] + sx * vs * 0.5, sy * vs + 1.45, bc[2] + sz * vs * 0.5 }, { 7.6, 2.5, 0.24 }, nil, S.meshes.box,
+                { tex = S.texs.sign_corpnuke, color = { 1.50, 1.50, 1.50, 1.0 }, roughness = 0.20 }, false))
+        end
+        S.voxels[i] = { ent = ve, vid = vid, x = bc[1], z = bc[2], sx = sx, sy = sy, sz = sz, vs = vs, hits = 0, sign_ent = sign_e }
     end
 
     -- 4. Procedural Flora via eng.gen.spawn_flora + Volcanic/Horror accent lights
@@ -2244,13 +2318,13 @@ function A.build_planet_surface(pl)
             fantasy = (pl.biome_id == "horror_moon" or pl.biome_id == "glacial") and 0.85 or 0.15,
             pos = { fx, 0.0, fz }, pocket = "planet",
         })
-        S.planet_ents[#S.planet_ents + 1] = fl.entity
+        add_pe(fl.entity)
     end
     if pl.biome_id == "volcanic" then
-        S.planet_ents[#S.planet_ents + 1] = spawn_box(pid, nil, "volc_magma", { 0.0, 0.03, -24.0 }, { 14.0, 0.06, 10.0 }, S.meshes.box, eng.fx.material("lava"), false)
+        add_pe(spawn_box(pid, nil, "volc_magma", { 0.0, 0.03, -24.0 }, { 14.0, 0.06, 10.0 }, S.meshes.box, eng.fx.material("lava"), false))
     end
 
-    -- 5. Systemic Chemistry Fuel Depot (eng.sim) ignitable by Mini-Nukes & weapons!
+    -- 5. Systemic Chemistry Fuel Depot (eng.sim) + Hard-Surface Refinery Containment Rig!
     eng.sim.init({ gx = 8, gy = 4, gz = 8, cell_size = 0.75, origin = { -3.0, 0.0, -28.0 }, pocket = pid })
     eng.sim.fill_box(0, 0, 0, 7, 0, 7, "stone", pid)
     eng.sim.fill_box(2, 1, 2, 5, 1, 5, "oil", pid)
@@ -2259,7 +2333,11 @@ function A.build_planet_surface(pl)
     eng.scene.set_pocket(S.sim_ent, pid)
     eng.scene.set_pos(S.sim_ent, -3.0, 0.0, -28.0)
     eng.scene.set_mesh(S.sim_ent, eng.sim.build_mesh(true, pid), { color = { 1, 1, 1, 1 }, roughness = 0.78 })
-    S.planet_ents[#S.planet_ents + 1] = S.sim_ent
+    add_pe(S.sim_ent)
+    if S.meshes.pl_fuel_rig then
+        add_pe(spawn_mesh(pid, nil, "pl_frig",  { 0.0, 0.0, -25.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_fuel_rig, mat_pl_ship, false))
+        add_pe(spawn_mesh(pid, nil, "pl_frigm", { 0.0, 0.0, -25.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_fuel_rig_m, mat_pl_m, false))
+    end
 
     -- 6. Spawn CoreUnit Squad (all 5 sculpted mechs with visible callsigns!)
     S.squad = {}
@@ -2273,7 +2351,7 @@ function A.build_planet_surface(pl)
         S.squad[i] = m
     end
 
-    -- 7. Spawn Enemy Mechs + Contract-Specific Objectives (Fight / Patrol / Rescue)
+    -- 7. Spawn Upgraded Corporate Enemy Mechs + Sculpted Heavy Metal Contract Props (Patrol Towers / VIP Escape Pod!)
     S.enemies = {}
     local tier = pl.threat_tier or 1
     local base_foes = (pl.contract.kind == "fight") and 3 or 2
@@ -2290,16 +2368,29 @@ function A.build_planet_surface(pl)
     if pl.contract.kind == "patrol" then
         local pts = { { -20.0, 6.0 }, { 20.0, -18.0 }, { 0.0, -44.0 } }
         for i = 1, #pts do
-            local be = spawn_box(pid, nil, "patrol_bcn_" .. i, { pts[i][1], 2.2, pts[i][2] }, { 1.4, 4.4, 1.4 }, S.meshes.cyl,
-                { color = { 0.18, 0.92, 1.0, 1.0 }, emissive = { 0.3, 1.2, 1.4 } }, false)
-            S.planet_ents[#S.planet_ents + 1] = be
-            S.beacons[i] = { ent = be, x = pts[i][1], z = pts[i][2], scanned = false }
+            local bx, bz = pts[i][1], pts[i][2]
+            local be
+            if S.meshes.pl_beacon then
+                add_pe(spawn_mesh(pid, nil, "patrol_b_" .. i,  { bx, 0.0, bz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_beacon, mat_pl_ship, false))
+                add_pe(spawn_mesh(pid, nil, "patrol_bm_" .. i, { bx, 0.0, bz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_beacon_m, mat_pl_m, false))
+                be = add_pe(spawn_mesh(pid, nil, "patrol_bg_" .. i, { bx, 0.0, bz }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_beacon_g, mat_pl_cy, false))
+            else
+                be = add_pe(spawn_box(pid, nil, "patrol_bcn_" .. i, { bx, 2.2, bz }, { 1.4, 4.4, 1.4 }, S.meshes.cyl, mat_pl_cy, false))
+            end
+            S.beacons[i] = { ent = be, x = bx, z = bz, scanned = false }
         end
     elseif pl.contract.kind == "rescue" then
-        local vp = spawn_box(pid, nil, "vip_pod", { 0.0, 1.5, -42.0 }, { 3.4, 3.0, 3.4 }, S.meshes.box,
-            { color = { 0.22, 0.94, 0.48, 1.0 }, emissive = { 0.25, 1.1, 0.45 } }, false)
-        S.planet_ents[#S.planet_ents + 1] = vp
-        S.vip = { ent = vp, x = 0.0, z = -42.0, rescued = false, hp = 60.0 }
+        if S.meshes.pl_vip_pod then
+            local vpr = add_pe(eng.scene.spawn("vip_pod_root"))
+            eng.scene.set_pocket(vpr, pid); eng.scene.set_pos(vpr, 0.0, 0.0, -42.0)
+            add_pe(spawn_mesh(pid, vpr, "vip_pod_a", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_vip_pod, mat_pl_ship, false))
+            add_pe(spawn_mesh(pid, vpr, "vip_pod_m", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_vip_pod_m, mat_pl_m, false))
+            add_pe(spawn_mesh(pid, vpr, "vip_pod_g", { 0.0, 0.0, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_vip_pod_g, mat_pl_em, false))
+            S.vip = { ent = vpr, x = 0.0, z = -42.0, rescued = false, hp = 60.0 }
+        else
+            local vp = add_pe(spawn_box(pid, nil, "vip_pod", { 0.0, 1.5, -42.0 }, { 3.4, 3.0, 3.4 }, S.meshes.box, mat_pl_em, false))
+            S.vip = { ent = vp, x = 0.0, z = -42.0, rescued = false, hp = 60.0 }
+        end
     end
 
     S.mission_stats = { kills = 0, limbs = 0, nukes = 0, start_t = S.t or 0.0 }
@@ -2313,6 +2404,22 @@ end
 -- ---------------------------------------------------------------------------
 -- 8. Combat Firing, 3D Weapon Beams, Arcing Voxel Mini-Nukes & AI Wingmen
 -- ---------------------------------------------------------------------------
+function A.damage_aa_turret(tur, dmg)
+    if not tur or not tur.alive then return false end
+    tur.hp = tur.hp - dmg
+    if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, tur.x, 3.4, tur.z, S.pk.planet); eng.particles.burst(S.fx_sparks, 14) end
+    if tur.hp > 0.0 then return false end
+    tur.alive = false
+    if tur.barrels then eng.scene.set_pos(tur.barrels, 0.0, -90.0, 0.0) end
+    if tur.glow then eng.scene.set_pos(tur.glow, 0.0, -90.0, 0.0) end
+    emit_sfx("boom", S.sfx and S.sfx.boom, tur.x, 3.5, tur.z, S.pk.planet)
+    if S.fx_fire then eng.particles.set_pos(S.fx_fire, tur.x, 3.2, tur.z, S.pk.planet); eng.particles.burst(S.fx_fire, 28) end
+    if S.fx_smoke then eng.particles.set_pos(S.fx_smoke, tur.x, 4.0, tur.z, S.pk.planet); eng.particles.burst(S.fx_smoke, 22) end
+    if S.career then S.career.cbills = S.career.cbills + 600 end
+    say(eng.i18n.t("quips_aa_kill"), 3.8)
+    return true
+end
+
 function A.detonate_mini_nuke(x, z, pocket)
     local nw = S.data.weapons.mini_nuke
     local rad = nw.blast_radius
@@ -2326,7 +2433,7 @@ function A.detonate_mini_nuke(x, z, pocket)
         S.flashes[#S.flashes + 1] = { x = x, y = 4.5, z = z, pocket = pocket, t = 1.4, max_t = 1.4, size = 14.0, tex = S.texs.sp_expl }
     end
 
-    -- Fracture every destructible voxel building inside blast radius (carves craters + topples 6-DOF chunks!)
+    -- Fracture every destructible voxel building inside blast radius (carves craters + topples 6-DOF chunks & rooftop neon signs!)
     local buildings_hit = 0
     for i = 1, #(S.voxels or {}) do
         local vb = S.voxels[i]
@@ -2336,15 +2443,22 @@ function A.detonate_mini_nuke(x, z, pocket)
             local lz = eng.math.clamp(z - vb.z, 0.5, vb.sz * vb.vs - 0.5)
             eng.physics.fracture_voxel(vb.ent, vb.vid, lx, 2.4, lz, nw.vox_radius)
             vb.hits = vb.hits + 1
+            if vb.sign_ent then eng.scene.set_pos(vb.sign_ent, 0.0, -90.0, 0.0) end
             buildings_hit = buildings_hit + 1
             S.collateral_cbills = S.collateral_cbills + nw.collateral
         end
     end
 
-    -- Ignite systemic chemistry fuel depot if near blast!
+    -- Ignite systemic chemistry fuel depot & slag nearby Corporate AA Flak Batteries!
     if eng.math.dist3(x, 0, z, 0.0, 0.0, -25.0) <= rad + 12.0 then
         eng.sim.set_temp(3, 1, 3, 820.0, pocket)
         eng.sim.ignite(3, 1, 3, pocket)
+    end
+    for i = 1, #(S.aa_turrets or {}) do
+        local at = S.aa_turrets[i]
+        if at.alive and eng.math.dist3(x, 0, z, at.x, 0, at.z) <= rad * 1.35 then
+            A.damage_aa_turret(at, nw.damage)
+        end
     end
 
     -- Splash damage across enemies (and unprotected VIP if nuked directly!)
@@ -2402,7 +2516,19 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket)
     local bem  = shooter.is_enemy and { 1.8, 0.30, 0.22 } or { 0.50, 1.55, 1.80 }
 
     if not target or not target.alive then
-        spawn_beam(pocket, mx, 7.4, mz, mx - math.sin(rad) * 38.0, 7.2, mz - math.cos(rad) * 38.0, bcol, bem, 0.24, 0.14)
+        local fx, fz = -math.sin(rad), -math.cos(rad)
+        for i = 1, #(S.aa_turrets or {}) do
+            local at = S.aa_turrets[i]
+            local vx, vz = at.x - shooter.x, at.z - shooter.z
+            local fwd_d = vx * fx + vz * fz
+            local lat_d = math.abs(vx * (-fz) + vz * fx)
+            if at.alive and fwd_d > 2.0 and fwd_d <= pw.range and lat_d <= 6.5 then
+                spawn_beam(pocket, mx, 7.4, mz, at.x, 3.2, at.z, bcol, bem, 0.24, 0.15)
+                A.damage_aa_turret(at, pw.damage)
+                return true
+            end
+        end
+        spawn_beam(pocket, mx, 7.4, mz, mx + fx * 38.0, 7.2, mz + fz * 38.0, bcol, bem, 0.24, 0.14)
         return true
     end
     local d = eng.math.dist3(shooter.x, 0, shooter.z, target.x, 0, target.z)
@@ -2477,6 +2603,12 @@ function A.fire_mech_melee(shooter, target, target_zone, pocket)
     spawn_beam(pocket, ax0, 7.2, az0, ax1, 8.1, az1, rig.gc, rig.ge, 0.56, 0.26)
     sync_mech_visual(shooter)
 
+    for i = 1, #(S.aa_turrets or {}) do
+        local at = S.aa_turrets[i]
+        if at.alive and eng.math.dist3(shooter.x, 0, shooter.z, at.x, 0, at.z) <= 18.0 then
+            A.damage_aa_turret(at, 85.0)
+        end
+    end
     if target and target.alive and eng.math.dist3(shooter.x, 0, shooter.z, target.x, 0, target.z) <= 20.0 then
         local zn = target_zone or "CT"
         local zy = (zn == "HD" and 9.8) or ((zn == "LL" or zn == "RL") and 3.2) or 7.4
@@ -3046,6 +3178,211 @@ function A.step_orbital_gauntlet(dt, fwd, turn, boost, fire_held, use)
     end
 end
 
+local function burst_drop_boom(x, y, z)
+    local rm = S.settings and S.settings.reduced_motion
+    if S.fx_fire then eng.particles.set_pos(S.fx_fire, x, y, z, S.pk.planet); eng.particles.burst(S.fx_fire, rm and 8 or 24) end
+    if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, x, y, z, S.pk.planet); eng.particles.burst(S.fx_sparks, rm and 6 or 18) end
+    if (not rm) and S.texs and S.texs.sp_expl then
+        S.flashes[#S.flashes + 1] = { x = x, y = y, z = z, pocket = S.pk.planet, t = 0.42, max_t = 0.42, size = 6.2, tex = S.texs.sp_expl }
+    end
+    S.ds_boom_t = 0.30
+    S.ds_boom_pos = { x, y, z }
+end
+
+function A.reset_dropship_flight()
+    local descending = not S.dropship_landed
+    S.ds_x = 0.0
+    S.ds_y = descending and 54.0 or 0.0
+    S.ds_z = descending and 118.0 or 56.0
+    S.ds_roll, S.ds_fire_cd, S.ds_hit_t, S.ds_boom_t = 0.0, 0.0, 0.0, 0.0
+    S.ds_shield = 100
+    S.ds_flak_killed = 0
+    local live_aa = 0
+    for i = 1, #(S.aa_turrets or {}) do
+        if S.aa_turrets[i].alive then live_aa = live_aa + 1 end
+    end
+    local xs = { -8.5, 8.0, -2.5, 9.5, -6.5, 2.0 }
+    local bys = { 44.0, 37.0, 30.0, 23.0, 16.0, 10.0 }
+    for i = 1, #(S.drop_flak or {}) do
+        local fk = S.drop_flak[i]
+        local lane_ok = true
+        if (not descending) and S.aa_turrets and S.aa_turrets[fk.lane] then
+            lane_ok = S.aa_turrets[fk.lane].alive
+        end
+        fk.x = xs[i] or 0.0
+        fk.y = (bys[i] or 20.0) + 15.0
+        fk.z = 56.0 + ((bys[i] or 20.0) / 54.0) * 62.0 - 20.0
+        fk.alive = lane_ok
+        eng.scene.set_pos(fk.ent, fk.x, lane_ok and fk.y or -180.0, fk.z)
+    end
+    if S.dropship and S.dropship.entity then
+        eng.scene.set_pos(S.dropship.entity, S.ds_x, S.ds_y, S.ds_z)
+        eng.scene.set_rot_deg(S.dropship.entity, descending and -13.0 or 12.0, 0.0, 0.0)
+        eng.portal.sync_kinematics(0.016)
+    end
+    if (not descending) and live_aa == 0 and #(S.aa_turrets or {}) > 0 then
+        say(eng.i18n.t("quips_drop_clear"), 3.8)
+    end
+end
+
+function A.fire_dropship_cannon()
+    if (S.ds_fire_cd or 0.0) > 0.0 then return false, nil end
+    S.ds_fire_cd = 0.22
+    emit_sfx("laser", S.sfx and S.sfx.laser, 0, 5.2, -14.8, S.pk.dropship)
+    local rad = (S.yaw or 0.0) * (math.pi / 180.0)
+    local fx, fz = -math.sin(rad), -math.cos(rad)
+    local rx, rz = math.cos(rad), -math.sin(rad)
+    local px, py, pz = S.ds_x or 0.0, (S.ds_y or 24.0) + 15.2, (S.ds_z or 80.0) - 14.8
+    local hit_fk, best_d = nil, 76.0
+    for i = 1, #(S.drop_flak or {}) do
+        local fk = S.drop_flak[i]
+        if fk.alive then
+            local vx, vy, vz = fk.x - px, fk.y - py, fk.z - pz
+            local fwd_d = vx * fx + vz * fz
+            local lat_d = math.abs(vx * rx + vz * rz)
+            if fwd_d > 2.0 and fwd_d < best_d and lat_d <= 6.8 and math.abs(vy) <= 18.0 then
+                hit_fk, best_d = fk, fwd_d
+            end
+        end
+    end
+    local tx, ty, tz = px + fx * 54.0, py - 12.0, pz + fz * 54.0
+    if hit_fk then tx, ty, tz = hit_fk.x, hit_fk.y, hit_fk.z end
+    local bcol, bem = { 1.0, 0.72, 0.24, 1.0 }, { 2.4, 1.35, 0.30 }
+    spawn_beam(S.pk.planet, px - rx * 3.0, py - 0.8, pz - rz * 3.0, tx, ty, tz, bcol, bem, 0.24, 0.16)
+    spawn_beam(S.pk.planet, px + rx * 3.0, py - 0.8, pz + rz * 3.0, tx, ty, tz, bcol, bem, 0.24, 0.16)
+    if hit_fk then
+        hit_fk.alive = false
+        eng.scene.set_pos(hit_fk.ent, hit_fk.x, -180.0, hit_fk.z)
+        burst_drop_boom(hit_fk.x, hit_fk.y, hit_fk.z)
+        emit_sfx("boom", S.sfx and S.sfx.boom, 0, 5.0, -15.0, S.pk.dropship)
+        S.ds_flak_killed = (S.ds_flak_killed or 0) + 1
+        S.career.cbills = S.career.cbills + 350
+        say(eng.i18n.t("quips_drop_flak"), 2.8)
+        return true, "flak"
+    end
+    return true, nil
+end
+
+function A.step_dropship_flight(dt, turn, burn, fire_held, use)
+    local rm = S.settings and S.settings.reduced_motion
+    local descending = not S.dropship_landed
+    S.ds_fire_cd = math.max(0.0, (S.ds_fire_cd or 0.0) - dt)
+    S.ds_hit_t   = math.max(0.0, (S.ds_hit_t   or 0.0) - dt)
+    S.ds_boom_t  = math.max(0.0, (S.ds_boom_t  or 0.0) - dt)
+    if fire_held then A.fire_dropship_cannon() end
+
+    local vy
+    if descending then
+        vy = ((S.ds_y or 54.0) < 15.0 and burn) and -2.6 or (burn and -8.6 or -4.5)
+        S.ds_y = math.max(0.0, (S.ds_y or 54.0) + vy * dt)
+    else
+        vy = burn and 9.4 or 5.4
+        S.ds_y = math.min(54.0, (S.ds_y or 0.0) + vy * dt)
+    end
+    S.ds_z = 56.0 + (S.ds_y / 54.0) * 62.0
+    S.ds_x = eng.math.clamp((S.ds_x or 0.0) + (turn or 0.0) * 18.0 * dt, -18.0, 18.0)
+    if descending and S.ds_y < 9.0 then
+        S.ds_x = S.ds_x * math.max(0.0, 1.0 - dt * 4.5)
+    end
+
+    local tgt_roll = rm and 0.0 or (-(turn or 0.0) * 10.0)
+    S.ds_roll = (S.ds_roll or 0.0) + (tgt_roll - (S.ds_roll or 0.0)) * math.min(1.0, dt * 7.5)
+    local dpitch = descending and (-13.0 * math.min(1.0, S.ds_y / 14.0)) or 12.0
+    local jolt = ((not rm) and S.ds_hit_t > 0.0) and (math.sin(S.t * 46.0) * 0.24 * (S.ds_hit_t / 0.35)) or 0.0
+    eng.scene.set_pos(S.dropship.entity, S.ds_x + jolt, S.ds_y, S.ds_z)
+    eng.scene.set_rot_deg(S.dropship.entity, dpitch, (turn or 0.0) * -8.0, S.ds_roll)
+    eng.portal.sync_kinematics(dt)
+
+    if S.ds_lever then eng.scene.set_rot_deg(S.ds_lever, (descending and 1 or -1) * (burn and 30.0 or 16.0), 0.0, 0.0) end
+    if S.drop_plasma then
+        local show_pl = descending and S.ds_y > 6.0 and (not rm)
+        eng.scene.set_pos(S.drop_plasma, 0.0, show_pl and 0.0 or -180.0, 0.0)
+    end
+    if descending and S.ds_y > 4.0 and S.fx_entry then
+        for _, fxo in ipairs({ -3.8, 3.8 }) do
+            eng.particles.set_pos(S.fx_entry, S.ds_x + fxo, S.ds_y + 15.8, S.ds_z - 16.0, S.pk.planet)
+            eng.particles.burst(S.fx_entry, rm and 1 or 3)
+        end
+    end
+
+    -- Spin flak airbursts & resolve Dropship prow heat-shield impacts (zero soft-lock!)
+    local prow_y, prow_z = S.ds_y + 15.0, S.ds_z - 20.0
+    for i = 1, #(S.drop_flak or {}) do
+        local fk = S.drop_flak[i]
+        if fk.alive then
+            eng.scene.set_rot_deg(fk.ent, S.t * 36.0 + i * 25.0, S.t * 48.0, 0.0)
+            local dx, dy, dz = S.ds_x - fk.x, prow_y - fk.y, prow_z - fk.z
+            if (dx * dx + dy * dy + dz * dz) <= 27.0 then
+                fk.alive = false
+                eng.scene.set_pos(fk.ent, fk.x, -180.0, fk.z)
+                burst_drop_boom(fk.x, fk.y, fk.z)
+                S.ds_hit_t = 0.35
+                S.ds_shield = (S.ds_shield or 100) - 25
+                emit_sfx("boom", S.sfx and S.sfx.boom, 0, 5.0, -14.0, S.pk.dropship)
+                if S.ds_shield <= 0 then
+                    S.ds_shield = 50
+                    S.collateral_cbills = (S.collateral_cbills or 0) + 500
+                    S.career.cbills = math.max(0, S.career.cbills - 500)
+                    say(eng.i18n.t("quips_drop_deduct"), 3.2)
+                else
+                    say(eng.i18n.t("quips_drop_hit"), 2.6)
+                end
+            end
+        end
+    end
+
+    -- Dynamic Dropship cabin & exterior re-entry/flak lighting reusing S.stage_pts[1, 5, 6] (stays strictly 15/16 lights!)
+    if S.stage_pts and #S.stage_pts >= 6 then
+        local br = (S.settings and S.settings.brightness) or 1.0
+        if not rm then
+            local p = (S.ds_hit_t > 0.0) and 1.45 or (0.65 + 0.55 * math.sin((S.t or 0.0) * 7.5))
+            eng.render.set_light(S.stage_pts[1], { color = { 2.8 * p * br, 0.45 * p * br, 0.14 * p * br } })
+        end
+        if descending and S.ds_y > 6.0 and (not rm) then
+            eng.render.set_light(S.stage_pts[5], { pocket = S.pk.planet, pos = { S.ds_x, S.ds_y + 16.5, S.ds_z - 17.5 }, color = { 4.4 * br, 1.85 * br, 0.42 * br }, range = 26.0 })
+        else
+            eng.render.set_light(S.stage_pts[5], { pocket = S.pk.station, pos = { 0, -100, 0 }, color = { 0, 0, 0 }, range = 0.1 })
+        end
+        if S.ds_boom_t > 0.0 and S.ds_boom_pos then
+            local k = S.ds_boom_t / 0.30
+            eng.render.set_light(S.stage_pts[6], { pocket = S.pk.planet, pos = S.ds_boom_pos, color = { 4.2 * k * br, 1.5 * k * br, 0.32 * k * br }, range = 28.0 })
+        else
+            eng.render.set_light(S.stage_pts[6], { pocket = S.pk.planet, pos = { 0.0, 3.0, 56.0 }, color = { 0.35 * br, 2.6 * br, 1.4 * br }, range = 28.0 })
+        end
+    end
+
+    local alt_m = math.floor(S.ds_y * 25.0)
+    S.act_sub = string.format("ALT %dm SHLD %d%% FLK %d/6%s", alt_m, S.ds_shield or 100, S.ds_flak_killed or 0, burn and " BRN" or "")
+    S.prompt = "[Click] Flak PD [A/D] Jink [Space] " .. (descending and (S.ds_y < 15.0 and "Retro-Cushion" or "Fast Dive") or "Afterburner") .. " [E] " .. (descending and "Touchdown" or "Dock") .. " (" .. tostring(alt_m) .. "m)"
+    S.act_pri = descending and "TOUCHDOWN" or "DOCK JUMPSHIP"
+
+    local arrived = (descending and S.ds_y <= 0.1) or ((not descending) and S.ds_y >= 53.8) or (S.stage_t >= (S.transit_dur or 20.0))
+    if arrived or (use and S.stage_t > 0.6) then
+        local clean_lz = descending and arrived and (S.ds_shield or 0) >= 75
+        S.dropship_landed = descending
+        S.ds_x, S.ds_y, S.ds_z, S.ds_roll = 0.0, descending and 0.0 or 32.0, 56.0, 0.0
+        eng.scene.set_pos(S.dropship.entity, 0.0, S.ds_y, 56.0)
+        eng.scene.set_rot_deg(S.dropship.entity, 0.0, 0.0, 0.0)
+        eng.portal.sync_kinematics(0.016)
+        A.sync_drop_visuals(false)
+        if S.lz_pad_glow and S.meshes.pl_lz_pad_g and S.js_mats then
+            eng.scene.set_mesh(S.lz_pad_glow, S.meshes.pl_lz_pad_g, descending and S.js_mats.em or S.js_mats.amb)
+        end
+        if descending and S.fx_smoke then
+            eng.particles.set_pos(S.fx_smoke, 0.0, 1.2, 56.0, S.pk.planet); eng.particles.burst(S.fx_smoke, rm and 8 or 28)
+        end
+        emit_sfx("boom", S.sfx and S.sfx.boom, 0, 2.0, 56.0, S.pk.planet)
+        if not descending and S.contract_phase == "EXTRACT" then S.contract_phase = "READY_PAYOUT" end
+        A.enter_stage("dropship_walk")
+        if clean_lz then
+            S.career.cbills = S.career.cbills + 1000
+            say(eng.i18n.t("quips_drop_clean"), 4.2)
+        else
+            say(descending and "Touchdown! Ramp lowered — climb into your Mech gantry!" or "Docked in Jumpship! Walk aft to Jumpship Bridge!", 4.5)
+        end
+    end
+end
+
 function A.enter_stage(stage)
     local prev_stage = S.stage
     S.stage = stage
@@ -3056,6 +3393,7 @@ function A.enter_stage(stage)
         A.sync_orbital_visuals(false)
         A.sync_jumpship_visuals(nil)
         A.sync_dropship_visuals(false)
+        A.sync_drop_visuals(false)
         sync_station_crew()
     elseif stage == "shuttle_walk" then
         S.pocket = S.pk.shuttle
@@ -3086,6 +3424,7 @@ function A.enter_stage(stage)
         S.pocket = S.pk.dropship
         A.sync_orbital_visuals(false)
         A.sync_jumpship_visuals(nil)
+        A.sync_drop_visuals(false)
         if S.planet_needs_build or #(S.planet_ents or {}) == 0 then
             A.build_planet_surface(S.solar.planets[S.selected_planet])
         end
@@ -3101,14 +3440,17 @@ function A.enter_stage(stage)
         end
         sync_planet_squad_visuals(false)
         A.sync_dropship_visuals(true)
+        A.sync_drop_visuals(true)
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 5.35, -14.2, 0.0, -6.0
         S.transit_dur = (S.career.active_crew == 3) and 15.0 or 20.0
+        A.reset_dropship_flight()
         say(eng.i18n.t("quips_drop"), 4.2)
     elseif stage == "mech_cockpit" then
         S.pocket = S.pk.cockpit
         A.sync_orbital_visuals(false)
         A.sync_jumpship_visuals(nil)
         A.sync_dropship_visuals(false)
+        A.sync_drop_visuals(false)
         if S.planet_needs_build or #(S.planet_ents or {}) == 0 then
             A.build_planet_surface(S.solar.planets[S.selected_planet])
         end
@@ -3128,6 +3470,7 @@ function A.enter_stage(stage)
         A.sync_orbital_visuals(false)
         A.sync_jumpship_visuals(nil)
         A.sync_dropship_visuals(false)
+        A.sync_drop_visuals(false)
         sync_planet_squad_visuals(true)
         local pm = S.squad[S.career.active_crew]
         S.px, S.py, S.pz = pm.x, 1.65, pm.z - 4.2
@@ -3191,7 +3534,8 @@ local function check_contract_completion()
             local b = S.beacons[i]
             if not b.scanned and eng.math.dist3(pm.x, 0, pm.z, b.x, 0, b.z) < 10.0 then
                 b.scanned = true
-                eng.scene.set_mesh(b.ent, S.meshes.cyl, { color = { 0.25, 1.0, 0.40, 1.0 }, emissive = { 0.3, 1.3, 0.4 } })
+                eng.scene.set_mesh(b.ent, S.meshes.pl_beacon_g or S.meshes.cyl,
+                    { color = { 0.25, 1.0, 0.50, 1.0 }, emissive = { 0.35, 2.2, 0.85 }, roughness = 0.10 })
                 emit_sfx("chime", S.sfx and S.sfx.chime, b.x, 2.0, b.z, S.pk.planet)
             end
             if not b.scanned then done = false end
@@ -3431,6 +3775,8 @@ function init()
             DRDOOM     = eng.asset.load_mesh("assets/meshes/torso_drdoom_m.obj"),
             BLOODMAKER = eng.asset.load_mesh("assets/meshes/torso_bloodmaker_m.obj"),
             FOENX      = eng.asset.load_mesh("assets/meshes/torso_foenx_m.obj"),
+            SAUCER     = eng.asset.load_mesh("assets/meshes/torso_enemy_saucer_m.obj"),
+            DREAD      = eng.asset.load_mesh("assets/meshes/torso_enemy_dread_m.obj"),
         },
         torsos_g = {
             XRAY       = eng.asset.load_mesh("assets/meshes/torso_xray_g.obj"),
@@ -3618,6 +3964,26 @@ function init()
         ds_fusion_eng_m    = eng.asset.load_mesh("assets/meshes/ds_fusion_eng_m.obj"),
         ds_fusion_eng_g    = eng.asset.load_mesh("assets/meshes/ds_fusion_eng_g.obj"),
         ds_bridge_ramp     = eng.asset.load_mesh("assets/meshes/ds_bridge_ramp.obj"),
+        pl_lz_pad          = eng.asset.load_mesh("assets/meshes/pl_lz_pad.obj"),
+        pl_lz_pad_m        = eng.asset.load_mesh("assets/meshes/pl_lz_pad_m.obj"),
+        pl_lz_pad_g        = eng.asset.load_mesh("assets/meshes/pl_lz_pad_g.obj"),
+        pl_aa_turret       = eng.asset.load_mesh("assets/meshes/pl_aa_turret.obj"),
+        pl_aa_turret_m     = eng.asset.load_mesh("assets/meshes/pl_aa_turret_m.obj"),
+        pl_aa_turret_g     = eng.asset.load_mesh("assets/meshes/pl_aa_turret_g.obj"),
+        pl_barricade       = eng.asset.load_mesh("assets/meshes/pl_barricade.obj"),
+        pl_barricade_m     = eng.asset.load_mesh("assets/meshes/pl_barricade_m.obj"),
+        pl_fuel_rig        = eng.asset.load_mesh("assets/meshes/pl_fuel_rig.obj"),
+        pl_fuel_rig_m      = eng.asset.load_mesh("assets/meshes/pl_fuel_rig_m.obj"),
+        pl_beacon          = eng.asset.load_mesh("assets/meshes/pl_beacon.obj"),
+        pl_beacon_m        = eng.asset.load_mesh("assets/meshes/pl_beacon_m.obj"),
+        pl_beacon_g        = eng.asset.load_mesh("assets/meshes/pl_beacon_g.obj"),
+        pl_vip_pod         = eng.asset.load_mesh("assets/meshes/pl_vip_pod.obj"),
+        pl_vip_pod_m       = eng.asset.load_mesh("assets/meshes/pl_vip_pod_m.obj"),
+        pl_vip_pod_g       = eng.asset.load_mesh("assets/meshes/pl_vip_pod_g.obj"),
+        drop_cloud         = eng.asset.load_mesh("assets/meshes/drop_cloud_ring.obj"),
+        drop_plasma_g      = eng.asset.load_mesh("assets/meshes/drop_plasma_g.obj"),
+        drop_flak          = eng.asset.load_mesh("assets/meshes/drop_flak.obj"),
+        drop_flak_g        = eng.asset.load_mesh("assets/meshes/drop_flak_g.obj"),
         orrery             = eng.asset.load_mesh("assets/meshes/orrery_rings.obj"),
     }
     S.texs = {
@@ -3677,6 +4043,7 @@ function init()
         sign_quarters  = eng.asset.load_texture("assets/textures/sign_quarters.png", false),
         sign_mercmunch = eng.asset.load_texture("assets/textures/sign_mercmunch.png", false),
         sign_hydropool = eng.asset.load_texture("assets/textures/sign_hydropool.png", false),
+        sign_corpnuke  = eng.asset.load_texture("assets/textures/sign_corpnuke.png", false),
         sp_nuke        = eng.asset.load_texture("assets/textures/sprite_nuke.png", true),
         sp_target      = eng.asset.load_texture("assets/textures/sprite_target.png", true),
         sp_vip         = eng.asset.load_texture("assets/textures/sprite_vip.png", true),
@@ -4394,35 +4761,14 @@ function update(dt)
         end
 
     elseif S.stage == "dropship_fly" then
-        local descending = not S.dropship_landed
-        local target_y = descending and 0.0 or 32.0
-        local cur_x, cur_y, cur_z = eng.scene.get_pos(S.dropship.entity)
-        local burn = eng.input.down("jump")
-        local step_y = (descending and -2.4 or 2.8) * (burn and 1.8 or 1.0) * dt
-        local ny = descending and math.max(target_y, cur_y + step_y) or math.min(target_y, cur_y + step_y)
-        eng.scene.set_pos(S.dropship.entity, cur_x, ny, cur_z)
-        eng.portal.sync_kinematics(dt)
-        if S.ds_lever then eng.scene.set_rot_deg(S.ds_lever, (descending and 1 or -1) * (burn and 30.0 or 16.0), 0.0, 0.0) end
-        if S.stage_pts and S.stage_pts[1] and not (S.settings and S.settings.reduced_motion) then
-            local p = 0.65 + 0.55 * math.sin((S.t or 0.0) * 7.5)
-            eng.render.set_light(S.stage_pts[1], { color = { 2.8 * p, 0.45 * p, 0.14 * p } })
-        end
-        if descending and ny > 2.0 then
-            for _, fxo in ipairs({ -2.2, 0.0, 2.2 }) do
-                eng.particles.set_pos(S.fx_entry, cur_x + fxo, ny + 9.0, cur_z - 9.4, S.pk.planet)
-                eng.particles.burst(S.fx_entry, 4)
-            end
-        end
-        S.prompt = (descending and "ATMOSPHERIC DROP: " or "ORBITAL ASCENT: ") .. tostring(math.floor(ny * 10)) .. "m | [Space] Burn [E] Touchdown/Dock"
-        S.act_pri = descending and "TOUCHDOWN" or "DOCK JUMPSHIP"
-        if (descending and ny <= 0.1) or ((not descending) and ny >= 31.8) or (use and S.stage_t > 0.6) then
-            S.dropship_landed = descending
-            eng.scene.set_pos(S.dropship.entity, 0.0, descending and 0.0 or 32.0, 56.0)
-            emit_sfx("boom", S.sfx and S.sfx.boom, 0, 2.0, 56.0, S.pk.planet)
-            if not descending and S.contract_phase == "EXTRACT" then S.contract_phase = "READY_PAYOUT" end
-            A.enter_stage("dropship_walk")
-            say(descending and "Touchdown! Ramp lowered — climb into your Mech gantry!" or "Docked in Jumpship! Walk aft to Jumpship Bridge!", 4.5)
-        end
+        local mdx, mdy = eng.input.mouse_delta()
+        local gmx, _, glx, gly = read_gamepad_axes()
+        local inv = (S.settings and S.settings.invert_y) and -1.0 or 1.0
+        local myaw, mpitch = mobile_look_delta(dt)
+        S.yaw = eng.math.clamp(S.yaw - mdx * 0.14 - myaw * 0.65 - glx * 45.0 * dt, -28.0, 28.0)
+        S.pitch = eng.math.clamp(S.pitch - mdy * 0.14 * inv - mpitch * 0.65 - gly * 35.0 * inv * dt, -22.0, 14.0)
+        local turn = eng.math.clamp((eng.input.down("right") and 1.0 or 0.0) - (eng.input.down("left") and 1.0 or 0.0) + gmx, -1.0, 1.0)
+        A.step_dropship_flight(dt, turn, eng.input.down("jump") or eng.input.down("up"), fire or eng.input.down("fire"), use)
 
     elseif S.stage == "mech_cockpit" then
         local pm = S.squad[S.career.active_crew]
@@ -4715,9 +5061,10 @@ function draw()
             loc_str = loc_str .. " - " .. eng.i18n.t(zmap[S.js_zone])
         end
         eng.ui.label(16, 60, "LOC: " .. loc_str .. " | ACTIVE JOB: " .. (S.active_contract and S.active_contract.title or eng.i18n.t("obj_accept")), 0.80 * sc, { 0.65, 1.0, 0.78, 1.0 })
-        if S.stage == "shuttle_fly" and S.act_sub ~= "" then
-            local scol = ((S.shuttle_shield or 100) <= 50) and { 1.0, 0.42, 0.34, 1.0 } or { 0.42, 0.96, 1.0, 1.0 }
-            eng.ui.label(16, 84, "SHUTTLE: " .. S.act_sub, 0.82 * sc, scol)
+        if (S.stage == "shuttle_fly" or S.stage == "dropship_fly") and S.act_sub ~= "" then
+            local shld = (S.stage == "shuttle_fly") and (S.shuttle_shield or 100) or (S.ds_shield or 100)
+            local scol = (shld <= 50) and { 1.0, 0.42, 0.34, 1.0 } or { 0.42, 0.96, 1.0, 1.0 }
+            eng.ui.label(16, 84, ((S.stage == "shuttle_fly") and "SHUTTLE: " or "DROPSHIP: ") .. S.act_sub, 0.82 * sc, scol)
         end
     end
 
@@ -4738,3 +5085,4 @@ function draw()
         eng.ui.label(40, 240, eng.i18n.t("cred_body"), 0.74 * sc, { 0.82, 0.94, 1.0, 1.0 })
     end
 end
+

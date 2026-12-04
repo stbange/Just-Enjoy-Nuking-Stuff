@@ -19,12 +19,12 @@ Every planetary drop zone SHALL render through `stbange/engine`'s `lowres_realis
 - **WHEN** CoreUnit drops onto a Water Planet versus a Horror Moon
 - **THEN** the Water Planet enables Gerstner wave water and buoyancy cooling while the Horror Moon configures low-visibility eerie fog, dark skybox stars, and derelict flickering lights
 
-### Requirement: Fight, Patrol, and Rescue Contracts with Failure and Retry Flow
-Every planet SHALL offer deterministic Fight (eliminate enemy lance), Patrol (scan sequential waypoints), or Rescue (extract besieged VIP) contracts transitioning to `EXTRACT` on completion. Destroying the active player mech (or all human mechs in co-op) or letting the Rescue VIP die SHALL trigger Contract Failure, offering Retry Contract or Abort to Station with a salvage fee.
+### Requirement: Fight, Patrol, and Rescue Contracts with Hard-Surface Props and Retry Flow
+Every planet SHALL spawn an Octagonal Hot-LZ Blast Pad, destructible Corporate AA Flak Turrets, steel barricades, and Fight (eliminate enemy lance), Patrol (scan sculpted Patrol Uplink Towers), or Rescue (extract Armored VIP Escape Pod) objectives transitioning to `EXTRACT` on completion. Losing the player mech or Rescue VIP SHALL trigger Contract Failure with Retry or Abort to Station.
 
 #### Scenario: Completing Fight, Patrol, or Rescue objectives unlocks Dropship extraction
-- **WHEN** all enemy mechs are neutralized in Fight, all patrol beacons are scanned in Patrol, or the rescued VIP is extracted in Rescue
-- **THEN** the contract status transitions to `EXTRACT`, guiding CoreUnit back up the Dropship ramp for liftoff and payout
+- **WHEN** all enemy mechs are neutralized in Fight, all Patrol Uplink Towers are scanned in Patrol, or the Armored VIP Escape Pod is extracted in Rescue
+- **THEN** the contract status transitions to `EXTRACT` with emerald Hot-LZ beacons guiding CoreUnit back up the Dropship ramp for liftoff and payout
 
 #### Scenario: Player mech destruction or VIP loss triggers Contract Failure and Retry flow
 - **WHEN** the player's mech loses `CT`/`HD`/both legs or enemy fire kills the Rescue VIP

@@ -157,5 +157,11 @@
   "quips_pool": "DRDOOM: 'Cannonball in 0.8G! Watch the brass pool ladders!'",
   "quips_obs": "XRAY: 'Armored viewport clear — ringed gas giant dead ahead off port bow!'",
   "quips_kf_engine": "BLOODMAKER: 'K-F Hyper-Drive core humming at 4.2 gigawatts. Do not lick the brass rings!'",
-  "quips_ds_engine": "BLOODMAKER: 'Dropship Fusion Core primed! Ventral thrusters ready to roast a landing pad!'"
+  "quips_ds_engine": "BLOODMAKER: 'Dropship Fusion Core primed! Ventral thrusters ready to roast a landing pad!'",
+  "quips_drop_flak": "C6P: 'Corporate Flak airburst vaporized! +350 C-Bills Combat-Drop Pay!'",
+  "quips_drop_hit": "Bitchin' Jensy: 'Flak shrapnel on the bow! Ablative heat-shield holding!'",
+  "quips_drop_deduct": "Bitchin' Jensy: 'Heat-shield scorched! -500 C-Bills spine-alignment fee billed!'",
+  "quips_drop_clean": "DRDOOM: 'Feather-touch Hot-LZ landing! +1,000 C-Bills Drop Bonus!'",
+  "quips_drop_clear": "XRAY: 'All Corporate AA batteries silenced — clear skyway to orbit!'",
+  "quips_aa_kill": "C6P: 'Corporate AA Flak Battery slagged! +600 C-Bills & clear extraction skies!'"
 }

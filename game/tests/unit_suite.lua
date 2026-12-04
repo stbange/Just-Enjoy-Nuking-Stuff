@@ -879,6 +879,69 @@ A.sync_jumpship_visuals("ops")
 A.sync_jumpship_visuals("bow")
 assert(_G._u_vis_n == vis_bow_1, "zero visual leaks across bow->hab->ops->bow cluster swaps (" .. _G._u_vis_n .. " vs " .. vis_bow_1 .. ")")
 A.sync_jumpship_visuals(nil)
+
+-- 13. Phase 9: Atmospheric Combat Hell-Drop (dropship_fly), Corporate AA Flak Batteries & Heavy Metal Planetary Battlefields
+assert(S.meshes.torsos_m.SAUCER and S.meshes.torsos_m.DREAD and S.meshes.pl_lz_pad and S.meshes.pl_aa_turret
+    and S.meshes.pl_barricade and S.meshes.pl_fuel_rig and S.meshes.pl_beacon and S.meshes.pl_vip_pod
+    and S.meshes.drop_cloud and S.meshes.drop_plasma_g and S.meshes.drop_flak and S.texs.sign_corpnuke,
+    "all Phase 9 enemy _m, planetary fortification, contract & Hell-Drop meshes/textures loaded")
+
+-- 13a. Atmospheric Combat Hell-Drop: nose point-defense flak intercept (+350 C-B), prow flak hit, 0% shield reboot & Feather-Touch Hot-LZ (+1,000 C-B)!
+S.selected_planet = 1; S.dropship_landed = false; S.settings.reduced_motion = false
+A.build_planet_surface(S.solar.planets[1])
+assert(#(S.aa_turrets or {}) == 3 and S.lz_pad_glow ~= nil, "3 Corporate AA Flak Turrets & Octagonal Hot-LZ Pad spawned")
+A.enter_stage("dropship_fly")
+assert(S.ds_y == 54.0 and S.ds_shield == 100 and #(S.drop_flak or {}) == 6 and S.drop_plasma ~= nil, "Hell-Drop initialized at high altitude")
+-- Miss shot first (aimed away from flak), cooldown check, then direct flak intercept!
+S.yaw = -60.0; S.ds_x = 18.0
+local df_ok, df_kind = A.fire_dropship_cannon()
+assert(df_ok and df_kind == nil, "Dropship point-defense cannon fires forward tracers when off-target")
+assert(not A.fire_dropship_cannon(), "Dropship cannon respects 0.22s cooldown")
+local cb_d0 = S.career.cbills
+S.ds_fire_cd = 0.0; S.yaw = 0.0; S.ds_x = S.drop_flak[1].x; S.ds_y = 54.0; S.ds_z = 118.0
+df_ok, df_kind = A.fire_dropship_cannon()
+assert(df_ok and df_kind == "flak" and S.ds_flak_killed == 1 and S.career.cbills == cb_d0 + 350, "blasting rising flak airburst awards +350 C-Bills")
+draw() -- exercises cyan DROPSHIP telemetry HUD
+-- Clip flak #2 at healthy shield (80 -> 55), then clip flak #3 at low shield (20 -> 50 reboot + 500 deductible!)
+S.ds_shield = 80; S.ds_x = S.drop_flak[2].x; S.ds_y = 37.0; S.ds_z = 56.0 + (37.0 / 54.0) * 62.0
+A.step_dropship_flight(0.02, 0.2, false, false, false)
+assert(S.ds_shield == 55 and S.ds_hit_t > 0.0, "flak impact reduces heat-shield by 25% and pulses cabin warning")
+local col_d0 = S.collateral_cbills
+S.ds_shield = 20; S.ds_x = S.drop_flak[3].x; S.ds_y = 30.0; S.ds_z = 56.0 + (30.0 / 54.0) * 62.0
+A.step_dropship_flight(0.02, -0.2, true, false, false)
+assert(S.ds_shield == 50 and S.collateral_cbills == col_d0 + 500, "0% heat-shield bills 500 C-B deductible & reboots to 50%")
+draw() -- exercises red DROPSHIP telemetry HUD
+-- Feather-Touch Hot-LZ landing (shield >= 75% -> +1,000 C-Bills & despawns drop visuals!)
+local cb_lz = S.career.cbills
+S.ds_shield = 90; S.ds_x = 0.0; S.ds_y = 0.05
+A.step_dropship_flight(0.05, 0.0, true, false, false)
+assert(S.stage == "dropship_walk" and S.dropship_landed and S.career.cbills == cb_lz + 1000 and #(S.drop_ents or {}) == 0,
+    "clean Hot-LZ touchdown awards +1,000 C-Bills and despawns drop FX")
+
+-- 13b. Ground Synergy: destroy all 3 Corporate AA Flak Batteries (via primary cannon ray, melee cleave & Mini-Nuke) -> clear skyway on Hot-LZ Ascent!
+S.career.active_crew = 1; A.enter_stage("mech_cockpit")
+local xpm = S.squad[1]; xpm.alive = true; xpm.startup_stage = 3
+-- Turret #1 (-32, 6): shoot directly with primary cannon when no mech target is passed
+xpm.x, xpm.z = -32.0, 24.0; xpm.leg_yaw = 0.0; xpm.torso_yaw = 0.0
+for _ = 1, 4 do xpm.fire_cd = 0.0; xpm.heat = 0.0; A.fire_mech_primary(xpm, nil, "CT", S.pk.planet) end
+assert(not S.aa_turrets[1].alive, "Corporate AA Turret #1 destroyed by forward primary cannon fire")
+-- Turret #2 (32, 6): cleave with XRAY plasma claymore
+xpm.x, xpm.z = 32.0, 12.0; xpm.melee_cd = 0.0
+A.fire_mech_melee(xpm, nil, "CT", S.pk.planet)
+assert(not S.aa_turrets[2].alive, "Corporate AA Turret #2 slagged by Heavy Metal melee cleave")
+-- Turret #3 (0, -52) + front skyscraper rooftop sign: nuke!
+A.detonate_mini_nuke(-20.0, -8.0, S.pk.planet)
+A.detonate_mini_nuke(0.0, -52.0, S.pk.planet)
+assert(not S.aa_turrets[3].alive, "Corporate AA Turret #3 vaporized by J.E.N.S. Tactical Mini-Nuke")
+-- Launch Hot-LZ Extraction Ascent -> all 6 flak shells silenced!
+S.contract_phase = "EXTRACT"
+A.enter_stage("dropship_fly")
+for i = 1, #S.drop_flak do assert(not S.drop_flak[i].alive, "silenced AA batteries clear extraction skyway") end
+reset_inputs(); down_map.jump = true; update(0.10) -- exercises update() dropship_fly handler
+S.ds_y = 53.7
+A.step_dropship_flight(0.05, 0.0, true, false, false)
+assert(S.stage == "dropship_walk" and not S.dropship_landed and S.contract_phase == "READY_PAYOUT", "Hot-LZ ascent docks at Jumpship & marks READY_PAYOUT")
 assert(_G._u_peak_vis <= 460, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
+
 
 

@@ -1074,21 +1074,42 @@ def build_five_heavy_metal_torsos_and_arms():
     fg.save(MESH_DIR / "torso_foenx_g.obj")
 
     # =========================================================================
-    # 6. Hard-Surface Corporate Enemy Mechs (Riot-Enforcer + Stealth Drone!)
+    # 6. Hard-Surface Corporate Enemy Mechs (Dreadnought Enforcer + Saucer Strike-Walker!)
     # =========================================================================
-    ea, eg = ObjBuilder(), ObjBuilder()
-    ea.add_slab((0.0, 0.55, 0.0), (2.45, 1.75, 2.05), band=2, top_scale=(0.86, 0.86), bevel=0.18, front_band=3)
-    for sx in (-1.85, 1.85):
-        ea.add_slab((sx, 2.25, 0.15), (0.85, 0.82, 1.35), band=1, bevel=0.10)
-    eg.add_slab((0.0, 1.25, -2.02), (1.35, 0.28, 0.14), band=1)
+    ea, em, eg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    ea.add_slab((0.0, 0.58, 0.0), (2.48, 1.78, 2.08), band=2, top_scale=(0.88, 0.88), bevel=0.18, front_band=3)
+    ea.add_slab((0.0, -1.35, 0.05), (1.58, 0.88, 1.48), band=0, top_scale=(1.15, 1.12), bot_scale=(0.82, 0.82), bevel=0.12)  # Full armored waist column!
+    ea.add_slab((0.0, 1.98, -0.82), (1.15, 0.68, 1.05), band=0, top_scale=(0.82, 0.82), bevel=0.12)  # Recessed Cyclops head cowl
+    for sx in (-1.0, 1.0):
+        # Sloped yellow-black hazard shoulder pauldrons + twin bare-chrome dorsal diesel/fusion exhaust stacks!
+        ea.add_slab((sx * 2.18, 2.15, 0.10), (0.98, 0.86, 1.48), band=1, rot=(0, 0, sx * -14), bevel=0.12)
+        em.add_slab((sx * 2.18, 2.68, 0.10), (0.82, 0.14, 1.28), band=0, rot=(0, 0, sx * -14))
+        em.add_faceted_cyl((sx * 0.92, 1.95, 1.35), 0.30, 0.26, 2.05, sides=6, band=0)
+        em.add_faceted_cyl((sx * 0.92, 3.72, 1.35), 0.36, 0.36, 0.32, sides=6, band=2)
+        em.add_strut((sx * 1.15, 1.25, -1.55), (sx * 1.65, 2.05, -0.95), w=0.22, h=0.22, band=0)
+        eg.add_slab((sx * 1.05, 0.72, -2.02), (0.42, 0.22, 0.12), band=1)  # Crimson chest furnace slits
+    eg.add_faceted_cyl((0.0, 1.95, -1.92), 0.38, 0.38, 0.22, sides=8, band=1, rot=(-90, 0, 0))  # Glowing red Cyclops eye!
     ea.save(MESH_DIR / "torso_enemy_dread.obj")
+    em.save(MESH_DIR / "torso_enemy_dread_m.obj")
     eg.save(MESH_DIR / "torso_enemy_dread_g.obj")
 
-    sa, sg = ObjBuilder(), ObjBuilder()
-    sa.add_slab((0.0, 0.65, 0.0), (2.35, 1.05, 2.35), band=2, top_scale=(0.55, 0.55), bot_scale=(0.75, 0.75), bevel=0.14)
-    sa.add_slab((0.0, 0.65, 1.75), (1.45, 0.68, 0.72), band=0, bevel=0.08)
-    sg.add_slab((0.0, 0.72, -2.05), (0.85, 0.24, 0.16), band=1)
+    sa, sm, sg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    sa.add_slab((0.0, -0.82, 0.0), (1.28, 1.38, 1.28), band=0, top_scale=(1.22, 1.22), bot_scale=(0.80, 0.80), bevel=0.12)  # Armored waist turret column!
+    sa.add_faceted_cyl((0.0, -0.35, 0.0), 1.52, 1.52, 0.28, sides=8, band=1)    # Hazard turret ring
+    sa.add_faceted_cyl((0.0, 0.45, 0.0), 2.05, 2.85, 0.82, sides=8, band=0)     # Lower armored saucer hull
+    sa.add_faceted_cyl((0.0, 1.27, 0.0), 2.85, 1.45, 0.88, sides=8, band=2)     # Upper sloped saucer carapace
+    sa.add_slab((0.0, 0.95, 1.95), (1.55, 0.72, 0.95), band=0, bevel=0.10)      # Rear thruster pack
+    for sx in (-1.0, 1.0):
+        sa.add_slab((sx * 2.25, 1.18, 0.15), (0.68, 0.28, 1.25), band=1, rot=(0, 0, sx * -10), bevel=0.06)  # Hazard wing roots
+        sm.add_slab((sx * 0.95, 2.22, 0.65), (0.12, 0.78, 0.85), band=0, rot=(-24, 0, sx * -12))            # Swept chrome dorsal fins
+        sm.add_faceted_cyl((sx * 0.82, 0.92, 2.75), 0.34, 0.44, 0.55, sides=6, band=0, rot=(90, 0, 0))      # Chrome vector nozzles
+        sg.add_faceted_cyl((sx * 0.82, 0.92, 2.98), 0.24, 0.24, 0.16, sides=6, band=1, rot=(90, 0, 0))
+    sm.add_faceted_cyl((0.0, 0.22, -1.35), 0.48, 0.36, 0.42, sides=6, band=0)  # Under-chin sensor turret
+    sg.add_slab((0.0, 1.32, -2.38), (1.05, 0.20, 0.16), band=1)                # Wrap-around crimson Cylon visor!
+    sg.add_slab((-1.18, 1.30, -2.02), (0.48, 0.18, 0.16), band=1, rot=(0, 28, 0))
+    sg.add_slab(( 1.18, 1.30, -2.02), (0.48, 0.18, 0.16), band=1, rot=(0, -28, 0))
     sa.save(MESH_DIR / "torso_enemy_saucer.obj")
+    sm.save(MESH_DIR / "torso_enemy_saucer_m.obj")
     sg.save(MESH_DIR / "torso_enemy_saucer_g.obj")
 
     # =========================================================================
@@ -2435,6 +2456,119 @@ def build_jumpship_carrier_meshes():
     br.save(MESH_DIR / "ds_bridge_ramp.obj")
 
 
+def build_planet_and_drop_meshes():
+    """Phase 9 Heavy Metal Planetary Battlefield Setpieces, Contract Props & Atmospheric Hell-Drop FX."""
+    # 1. OCTAGONAL HOT-LZ BLAST PAD (30m armored landing apron + 8 hazard blast deflectors + 8 emerald landing beacons!)
+    lzp, lzpm, lzpg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    lzp.add_faceted_cyl((0.0, 0.0, 0.0), 14.8, 13.8, 0.34, sides=8, band=0)
+    lzp.add_faceted_cyl((0.0, 0.34, 0.0), 13.8, 13.5, 0.08, sides=8, band=3)  # Yellow-black octagonal hazard rim!
+    # Central touchdown "H" markings flush on top of deck
+    for sx in (-3.2, 3.2):
+        lzp.add_slab((sx, 0.43, 0.0), (0.65, 0.03, 5.2), band=3)
+    lzp.add_slab((0.0, 0.43, 0.0), (3.2, 0.03, 0.65), band=3)
+    for k in range(8):
+        ang = k * math.pi / 4.0 + math.pi / 8.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        yaw = math.degrees(math.atan2(ca, sa))
+        # Angled steel exhaust blast deflectors & glowing perimeter landing strobes!
+        lzp.add_slab((ca * 15.0, 0.72, sa * 15.0), (2.45, 0.24, 1.15), band=3, rot=(28.0, yaw, 0.0), bevel=0.05)
+        lzpm.add_slab((ca * 13.2, 0.58, sa * 13.2), (0.45, 0.32, 0.45), band=2)
+        lzpg.add_faceted_cyl((ca * 13.2, 0.88, sa * 13.2), 0.36, 0.28, 0.42, sides=6, band=1)
+    lzp.save(MESH_DIR / "pl_lz_pad.obj")
+    lzpm.save(MESH_DIR / "pl_lz_pad_m.obj")
+    lzpg.save(MESH_DIR / "pl_lz_pad_g.obj")
+
+    # 2. TWIN-BARREL CORPORATE ANTI-AIR FLAK TURRET (Octagonal ferrocrete bunker + pitched twin autocannons + ruby optic!)
+    aa, aam, aag = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    aa.add_faceted_cyl((0.0, 0.0, 0.0), 3.35, 2.65, 2.15, sides=8, band=0)     # Armored ferrocrete bunker base
+    aa.add_faceted_cyl((0.0, 2.15, 0.0), 2.72, 2.72, 0.28, sides=8, band=3)    # Hazard turret ring
+    aa.add_slab((0.0, 3.15, 0.15), (1.55, 0.88, 1.75), band=0, top_scale=(0.84, 0.86), bevel=0.14)  # Gun-house
+    for sx in (-1.0, 1.0):
+        aa.add_slab((sx * 1.82, 3.05, 0.25), (0.46, 0.66, 0.92), band=3, bevel=0.08)  # Twin rotary ammo drums
+        aam.add_strut((sx * 0.78, 3.25, -0.55), (sx * 0.78, 5.45, -3.15), w=0.34, h=0.34, band=2)  # Pitched AA barrels!
+        aam.add_strut((sx * 0.78, 5.12, -2.76), (sx * 0.78, 5.62, -3.35), w=0.50, h=0.50, band=1)  # Colinear muzzle brakes!
+    aag.add_faceted_cyl((0.0, 3.25, -1.62), 0.36, 0.36, 0.24, sides=8, band=1, rot=(-90, 0, 0))  # Ruby AA radar eye!
+    aa.save(MESH_DIR / "pl_aa_turret.obj")
+    aam.save(MESH_DIR / "pl_aa_turret_m.obj")
+    aag.save(MESH_DIR / "pl_aa_turret_g.obj")
+
+    # 3. CZECH-HEDGEHOG RIVETED STEEL BARRICADES & REFINERY FUEL PIT RIG
+    bar, barm = ObjBuilder(), ObjBuilder()
+    for ox in (-1.85, 1.85):
+        bar.add_slab((ox, 1.05, 0.0), (0.22, 1.45, 0.22), band=0, rot=(38, 18, 22))
+        bar.add_slab((ox, 1.05, 0.0), (0.22, 1.45, 0.22), band=0, rot=(-38, -22, 34))
+        bar.add_slab((ox, 1.05, 0.0), (0.22, 1.45, 0.22), band=3, rot=(14, 48, -42))
+        barm.add_slab((ox, 1.05, 0.0), (0.42, 0.42, 0.42), band=2, bevel=0.05)  # Riveted center gusset plate
+    bar.save(MESH_DIR / "pl_barricade.obj")
+    barm.save(MESH_DIR / "pl_barricade_m.obj")
+
+    fr, frm = ObjBuilder(), ObjBuilder()
+    for sx in (-3.35, 3.35):
+        fr.add_slab((sx, 0.42, 0.0), (0.28, 0.42, 3.65), band=3)
+        fr.add_slab((0.0, 0.42, sx), (3.65, 0.42, 0.28), band=3)
+    frm.add_faceted_cyl((-3.85, 0.0, -2.2), 0.85, 0.85, 3.6, sides=8, band=2)  # Chrome refinery cracking drum
+    frm.add_faceted_cyl((-3.85, 0.0,  1.8), 0.72, 0.72, 2.9, sides=8, band=2)
+    frm.add_tube([(-3.85, 3.2, -2.2), (-1.5, 3.2, -2.2), (-1.5, 1.2, -1.2)], 0.22, sides=6, band=1)
+    fr.save(MESH_DIR / "pl_fuel_rig.obj")
+    frm.save(MESH_DIR / "pl_fuel_rig_m.obj")
+
+    # 4. PATROL UPLINK RELAY TOWER (Tripod legs + armored telemetry cabinet + tilted dish + glowing cyan plasma spire!)
+    pb, pbm, pbg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    for k in range(3):
+        ang = k * (2.0 * math.pi / 3.0)
+        pb.add_strut((math.cos(ang) * 2.15, 0.0, math.sin(ang) * 2.15), (0.0, 2.65, 0.0), w=0.28, h=0.28, band=0)
+    pb.add_slab((0.0, 3.05, 0.0), (0.88, 0.78, 0.88), band=0, bevel=0.08)      # Telemetry cabinet
+    pb.add_slab((0.0, 2.42, 0.0), (0.96, 0.16, 0.96), band=3)                  # Hazard collar
+    pbm.add_faceted_cyl((0.0, 3.80, 0.0), 0.24, 0.16, 1.85, sides=6, band=2)   # Upper chrome mast
+    pbm.add_faceted_cyl((0.0, 4.55, -0.55), 0.22, 1.35, 0.48, sides=8, band=2, rot=(-38, 0, 0))  # Parabolic radar dish!
+    pbg.add_faceted_cyl((0.0, 5.55, 0.0), 0.34, 0.06, 2.35, sides=6, band=1)   # Glowing cyan/emerald plasma spire!
+    pbg.add_slab((0.0, 3.05, -0.90), (0.52, 0.34, 0.06), band=1)               # Telemetry CRT screen
+    pb.save(MESH_DIR / "pl_beacon.obj")
+    pbm.save(MESH_DIR / "pl_beacon_m.obj")
+    pbg.save(MESH_DIR / "pl_beacon_g.obj")
+
+    # 5. ARMORED CORPORATE VIP ESCAPE POD (Octagonal lifeboat + 4 hydraulic landing struts + gold porthole + emerald beacon!)
+    vp, vpm, vpg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    vp.add_faceted_cyl((0.0, 0.65, 0.0), 1.65, 2.35, 1.15, sides=8, band=0)    # Scorched lower heatshield cone
+    vp.add_faceted_cyl((0.0, 1.80, 0.0), 2.38, 2.38, 0.36, sides=8, band=3)    # Yellow-black hazard equator band!
+    vp.add_faceted_cyl((0.0, 2.16, 0.0), 2.35, 1.35, 1.75, sides=8, band=0)    # Upper octagonal armored hull
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        vpm.add_strut((ca * 1.75, 1.25, sa * 1.75), (ca * 2.65, 0.08, sa * 2.65), w=0.24, h=0.24, band=2)
+        vpm.add_slab((ca * 2.68, 0.08, sa * 2.68), (0.42, 0.08, 0.42), band=0)
+    vpm.add_faceted_cyl((0.0, 2.65, -2.02), 0.56, 0.56, 0.22, sides=8, band=2, rot=(-72, 0, 0))  # Brass porthole bezel
+    vpg.add_faceted_cyl((0.0, 2.65, -2.10), 0.40, 0.40, 0.18, sides=8, band=1, rot=(-72, 0, 0))  # Warm gold porthole!
+    vpg.add_faceted_cyl((0.0, 3.92, 0.0), 0.48, 0.32, 0.65, sides=8, band=1)                     # Pulsing rescue beacon!
+    vp.save(MESH_DIR / "pl_vip_pod.obj")
+    vpm.save(MESH_DIR / "pl_vip_pod_m.obj")
+    vpg.save(MESH_DIR / "pl_vip_pod_g.obj")
+
+    # 6. ATMOSPHERIC HELL-DROP SETPIECES (Storm Cloud-Break Ring + Windshield Plasma Ribbons + Spiked Flak Airbursts!)
+    dcr = ObjBuilder()
+    for k in range(12):
+        ang = k * (2.0 * math.pi / 12.0)
+        rad = 28.0 + (k % 3) * 5.5
+        cx, cz = math.cos(ang) * rad, math.sin(ang) * rad
+        dcr.add_slab((cx, (k % 2) * 1.8, cz), (7.8, 2.2, 5.4), band=1, rot=(0, k * 30.0, 0), bevel=0.65)
+    dcr.save(MESH_DIR / "drop_cloud_ring.obj")
+
+    dpg = ObjBuilder()
+    # Blazing plasma bow-shock ribbons framing the left/right/lower edges of the 3-pane Upper Bridge windshield!
+    for sx in (-1.0, 1.0):
+        dpg.add_blade((sx * 4.4, 15.6, -15.8), length=5.6, width=0.85, thick=0.18, band=1, rot=(18, sx * -28, sx * 24))
+        dpg.add_blade((sx * 5.2, 17.4, -15.6), length=4.8, width=0.68, thick=0.16, band=1, rot=(-14, sx * -32, sx * -18))
+    dpg.add_slab((0.0, 13.8, -16.8), (3.8, 0.22, 0.45), band=1, bevel=0.08)
+    dpg.save(MESH_DIR / "drop_plasma_g.obj")
+
+    dfk, dfkg = ObjBuilder(), ObjBuilder()
+    dfkg.add_faceted_cyl((0.0, -0.75, 0.0), 0.85, 0.85, 1.50, sides=6, band=1)  # Incandescent flak airburst core
+    for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (0.7, 0.7, 0.7), (-0.7, -0.7, 0.7)):
+        dfk.add_spike((dx * 0.45, dy * 0.45, dz * 0.45), (dx * 1.95, dy * 1.95, dz * 1.95), radius=0.22, band=0)
+    dfk.save(MESH_DIR / "drop_flak.obj")
+    dfkg.save(MESH_DIR / "drop_flak_g.obj")
+
+
 def main():
     MESH_DIR.mkdir(parents=True, exist_ok=True)
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -2460,8 +2594,9 @@ def main():
     paint_neon_sign(TEX_DIR / "sign_quarters.png",   "CREW DECK",  "PILOT CABINS",       ( 48, 238, 255), (255, 186,  48), ( 48, 238, 255))
     paint_neon_sign(TEX_DIR / "sign_mercmunch.png",  "MERC-MUNCH", "SHIP CANTINA",       (255,  76,  64), ( 48, 238, 255), ( 48, 238, 255))
     paint_neon_sign(TEX_DIR / "sign_hydropool.png",  "HYDRO-POOL", "LEISURE DECK",       ( 48, 245, 225), (255,  92, 198), ( 48, 245, 225))
+    paint_neon_sign(TEX_DIR / "sign_corpnuke.png",   "CORP ASSET", "DO NOT NUKE!",       (255,  64,  52), ( 48, 238, 255), (255,  72,  52))
 
-    # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Cockpits, Rusty Reactor Bar, 7 Characters & Spacecraft!
+    # 2. Build all Heavy Metal Hard-Surface Multi-Material Mechs, Cockpits, Rusty Reactor Bar, 7 Characters, Spacecraft & Battlefields!
     build_hard_surface_leg_meshes()
     build_five_heavy_metal_torsos_and_arms()
     build_five_heavy_metal_cockpits()
@@ -2470,6 +2605,7 @@ def main():
     build_heavy_metal_bar_characters()
     build_orbital_gauntlet_meshes()
     build_jumpship_carrier_meshes()
+    build_planet_and_drop_meshes()
 
     objs = sorted(MESH_DIR.glob("*.obj"))
     pngs = sorted(TEX_DIR.glob("*.png"))

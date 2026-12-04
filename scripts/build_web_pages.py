@@ -1321,13 +1321,17 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       document.getElementById('hud-pilot').textContent = callsign;
       document.getElementById('hud-cbills').textContent = fmtNum(cbills || 0) + ' C-B';
 
+      const jx = parseFloat(pxStr || '0'), jz = parseFloat(pzStr || '0');
+      const jsZone = (jz >= 24) ? 'shuttle_bay' : (jz <= -74) ? 'engine_room' : (jz <= -28) ? 'dropship_bay'
+        : (jz <= 2) ? (jx < -15.2 ? (jz <= -16 ? 'cantina' : 'quarters') : 'mech_bay')
+        : (jx < -11) ? (jz >= 10.8 ? 'observation' : 'quarters') : (jx > 11 ? 'leisure_pool' : 'bridge');
       const locMap = {
         station: t('phase_station', 'RUSTY REACTOR BAR'),
         shuttle_walk: t('phase_shuttle', 'SHUTTLE CABIN'),
         shuttle_fly: 'ORBITAL TRANSIT',
-        jumpship: t('phase_jumpship', 'COREUNIT JUMPSHIP'),
+        jumpship: t('phase_jumpship', 'COREUNIT JUMPSHIP') + ' \u2014 ' + t('zone_js_' + jsZone, jsZone.toUpperCase()),
         dropship_walk: t('phase_dropship', 'UNION DROPSHIP'),
-        dropship_fly: 'PLANET DROP',
+        dropship_fly: 'COMBAT HELL-DROP',
         mech_cockpit: planet,
         planet_eva: 'EVA: ' + planet
       };
@@ -1368,11 +1372,10 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
 
       if (modeId === 'deck-flight') {
         if (actPri) document.getElementById('btn-dock').textContent = actPri;
-        const isShuttle = (stage === 'shuttle_fly');
-        document.getElementById('btn-flight-fire').style.display = isShuttle ? 'block' : 'none';
+        document.getElementById('btn-flight-fire').style.display = 'block';
         const fTel = document.getElementById('flight-tel');
-        fTel.style.display = (isShuttle && actSub) ? 'block' : 'none';
-        if (isShuttle && actSub) fTel.textContent = actSub;
+        fTel.style.display = actSub ? 'block' : 'none';
+        if (actSub) fTel.textContent = actSub;
       }
 
       if (modeId === 'deck-startup') {
