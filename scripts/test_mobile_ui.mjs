@@ -279,7 +279,27 @@ async function runPortraitBarTests(cdp, baseUrl) {
   await cdp.evalJS(`document.getElementById('pm-resume').click()`);
   await cdp.waitFor(`window._jensState.uiMode === 'playing'`, 6000, 'Lua resumed');
 
-  console.log(`[UI PASS] Mobile Portrait Bar (390x844): drag-turn (${s0.yaw}->${s1.yaw}deg), LOOK-pad (${s1.yaw}->${s2.yaw}deg), WALK (${moved.toFixed(1)}m), PILOT (${s3.callsign}->${s4.callsign}), Pause/Settings/DE/LeftHand/Colorblind/Credits`);
+  // 8. CoreUnit Arena Setup Modal (6-bit ui_cmd_hi bus) -> Select Map 3 + Lance 3 + Bot Watch -> Deploy -> Verify Wave Telemetry -> Exit Arena!
+  await cdp.hitTap(drwBtn.cx, drwBtn.cy, 0, true);
+  const arBtn = await cdp.getRect('#btn-arena');
+  await cdp.hitTap(arBtn.cx, arBtn.cy, 0, true);
+  assert(await cdp.evalJS(`document.getElementById('modal-arena').classList.contains('open')`), 'Arena setup modal opened');
+  await cdp.evalJS(`document.querySelector('.ar-map[data-ar-map="3"]').click()`);
+  await cdp.evalJS(`document.querySelector('.ar-size[data-ar-size="3"]').click()`);
+  await cdp.evalJS(`document.getElementById('ar-watch').click()`);
+  await cdp.evalJS(`document.getElementById('ar-launch').click()`);
+  await cdp.waitFor(`window._jensState.arena && window._jensState.arena.active && window._jensState.stage === 'mech_cockpit'`, 12000, 'Arena Mode launched via 6-bit cmd 32');
+  const arState = await cdp.evalJS('window._jensState.arena');
+  assert(arState.mapIdx === 3 && arState.squadSize === 3 && arState.botWatch === true && arState.wave === 1 && arState.foes >= 4,
+    'Arena state matches selected Map 3 / Lance 3 / Bot Watch / Wave 1: ' + JSON.stringify(arState));
+  const arTopR = await cdp.getRect('#topbar');
+  assert(arTopR.h <= 46, `Arena portrait topbar single-row (${arTopR.h}px)`);
+  const arPillTxt = await cdp.evalJS(`document.getElementById('arena-pill').textContent`);
+  assert(arPillTxt.includes('W1/5'), 'Arena pill shows W1/5: ' + arPillTxt);
+  await cdp.evalJS(`window._jensSendCmd(37)`);
+  await cdp.waitFor(`window._jensState.stage === 'station' && (!window._jensState.arena || !window._jensState.arena.active)`, 10000, 'Exit Arena returned cleanly to station');
+
+  console.log(`[UI PASS] Mobile Portrait Bar + CoreUnit Arena (390x844): drag-turn (${s0.yaw}->${s1.yaw}deg), LOOK-pad (${s1.yaw}->${s2.yaw}deg), WALK (${moved.toFixed(1)}m), PILOT (${s3.callsign}->${s4.callsign}), Pause/Settings/DE/LeftHand/Colorblind/Credits, Arena(Map3/Lance3/BotWatch/W1->Exit)`);
 }
 
 async function runLandscapeCombatTests(cdp, baseUrl) {

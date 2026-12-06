@@ -116,6 +116,13 @@ PLAYER_HTML = """<!DOCTYPE html>
     #heat-pill { padding:2px 6px; border-radius:4px; display:flex; align-items:center; gap:4px; font-size:11px; color:var(--amber); }
     .heat-track { width:48px; height:8px; background:#141b19; border:1px solid #355047; border-radius:3px; overflow:hidden; }
     #heat-fill { height:100%; width:0%; background:var(--amber); transition:width 0.1s linear; }
+    #arena-pill { display:none; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800; color:var(--amber); white-space:nowrap; }
+    #arena-pill.show { display:inline-flex; align-items:center; gap:4px; }
+    .ar-sec { font-size:10px; font-weight:800; color:var(--muted); letter-spacing:0.5px; margin-top:2px; }
+    .ar-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:5px; }
+    .ar-grid-5 { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; }
+    .ar-grid-3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; }
+    .deck-btn.sel { border-color:var(--phos); color:var(--phos); background:linear-gradient(180deg, #1b4d3e 0%, #102e25 100%); box-shadow:0 0 8px rgba(56,242,184,0.28); }
 
     .visor-right { display:flex; align-items:center; gap:4px; flex-shrink:0; }
     #btn-cam { color:#9be8ff; }
@@ -491,6 +498,7 @@ PLAYER_HTML = """<!DOCTYPE html>
     </div>
 
     <div id="visor-mech">
+      <div id="arena-pill" class="phos-box">W1/5 &middot; 0 FOES</div>
       <div id="compass-pill" class="phos-box">TRSO <span id="lbl-torso">+0&deg;</span> | LEG <span id="lbl-leg">0&deg;</span></div>
       <div id="heat-pill" class="phos-box">
         <span id="lbl-heat-tag">HEAT</span>
@@ -509,6 +517,7 @@ PLAYER_HTML = """<!DOCTYPE html>
 
   <div id="util-drawer" class="steel-panel">
     <button id="btn-open-menu" class="deck-btn" data-i18n="menu_main">Main Menu</button>
+    <button id="btn-arena" class="deck-btn warn-btn" data-i18n="menu_arena">CoreUnit Arena</button>
     <button id="btn-open-set" class="deck-btn" data-i18n="menu_settings">Settings</button>
     <button id="btn-coop" class="deck-btn" data-i18n="menu_coop">Co-op</button>
     <button id="btn-xr" class="deck-btn" disabled>VR...</button>
@@ -693,7 +702,8 @@ PLAYER_HTML = """<!DOCTYPE html>
       <div class="modal-sub" data-i18n="menu_tagline">CoreUnit Mercenary Command &middot; Seamless 1st-Person Mech Action</div>
       <div class="modal-actions">
         <button id="mm-continue" class="deck-btn primary" data-i18n="menu_continue">Continue Career</button>
-        <button id="mm-new" class="deck-btn warn-btn" data-i18n="menu_new_career">New Career</button>
+        <button id="mm-arena" class="deck-btn warn-btn" data-i18n="menu_arena">CoreUnit Arena</button>
+        <button id="mm-new" class="deck-btn" data-i18n="menu_new_career">New Career</button>
         <button id="mm-slot" class="deck-btn">Slot <span id="mm-slot-num">1</span> / 3 &orarr;</button>
         <button id="mm-coop" class="deck-btn" data-i18n="menu_coop">Co-op Lobby</button>
         <button id="mm-settings" class="deck-btn" data-i18n="menu_settings">Settings</button>
@@ -712,6 +722,8 @@ PLAYER_HTML = """<!DOCTYPE html>
       </div>
       <div class="modal-actions">
         <button id="pm-resume" class="deck-btn primary" data-i18n="menu_resume">Resume</button>
+        <button id="pm-arena" class="deck-btn warn-btn" data-i18n="menu_arena">CoreUnit Arena</button>
+        <button id="pm-arena-exit" class="deck-btn danger-btn" style="display:none;">Exit Arena</button>
         <button id="pm-settings" class="deck-btn" data-i18n="menu_settings">Settings</button>
         <button id="pm-controls" class="deck-btn" data-i18n="menu_controls">Controls &amp; Help</button>
         <button id="pm-comms" class="deck-btn" data-i18n="menu_comms">Comms Log</button>
@@ -720,6 +732,59 @@ PLAYER_HTML = """<!DOCTYPE html>
         <button id="pm-main" class="deck-btn" data-i18n="menu_main">Main Menu</button>
       </div>
       <div class="ver-foot">J.E.N.S. v0.3.0 &middot; stbange/engine 0.2.0</div>
+    </div>
+  </div>
+
+  <div id="modal-arena" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ttl-arena">
+    <div class="modal-card steel-panel">
+      <div class="modal-hdr">
+        <span id="ttl-arena" class="modal-title" data-i18n="arena_title">COREUNIT COMBAT ARENA</span>
+        <button class="deck-btn modal-close" data-close="modal-arena">&times;</button>
+      </div>
+      <div id="arena-sub" class="modal-sub">5 escalating waves balanced across 840+ Bot-vs-Bot simulations. Career save is untouched.</div>
+      <div class="ar-sec">ARENA MAP</div>
+      <div class="ar-grid">
+        <button class="deck-btn ar-map sel" data-ar-map="1">1. Cauldron (Volcanic)</button>
+        <button class="deck-btn ar-map" data-ar-map="2">2. Cryo Bowl (Glacial)</button>
+        <button class="deck-btn ar-map" data-ar-map="3">3. Neon Grid (City)</button>
+        <button class="deck-btn ar-map" data-ar-map="4">4. Low-G Pit (0.52G)</button>
+      </div>
+      <div class="ar-sec">LEAD COREUNIT MECH</div>
+      <div class="ar-grid-5">
+        <button class="deck-btn ar-crew sel" data-ar-crew="1">XRAY</button>
+        <button class="deck-btn ar-crew" data-ar-crew="2">C6P</button>
+        <button class="deck-btn ar-crew" data-ar-crew="3">DRDOOM</button>
+        <button class="deck-btn ar-crew" data-ar-crew="4">BLOOD</button>
+        <button class="deck-btn ar-crew" data-ar-crew="5">FOENX</button>
+      </div>
+      <div class="ar-sec">SQUAD FORMAT &amp; PILOT MODE</div>
+      <div class="ar-grid-3">
+        <button class="deck-btn ar-size" data-ar-size="1">Solo (1)</button>
+        <button class="deck-btn ar-size" data-ar-size="3">Lance (3)</button>
+        <button class="deck-btn ar-size sel" data-ar-size="5">Full (5)</button>
+      </div>
+      <div class="ar-grid">
+        <button id="ar-watch" class="deck-btn">PILOT: PLAYER</button>
+        <button id="ar-skill" class="deck-btn">BOT AI: HUMAN</button>
+      </div>
+      <div class="modal-actions">
+        <button id="ar-launch" class="deck-btn primary">DEPLOY ARENA</button>
+        <button id="ar-exit" class="deck-btn danger-btn" style="display:none;">Exit Arena</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-arena-end" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ttl-arena-end">
+    <div class="modal-card bakelite-panel">
+      <div class="modal-hdr">
+        <span id="ttl-arena-end" class="modal-title">ARENA COMPLETE</span>
+      </div>
+      <div id="arena-end-grid" class="stat-grid phos-box"></div>
+      <div class="modal-actions">
+        <button id="ar-end-rematch" class="deck-btn primary">Rematch</button>
+        <button id="ar-end-setup" class="deck-btn warn-btn">Arena Setup</button>
+        <button id="ar-end-exit" class="deck-btn danger-btn">Return to Bar</button>
+      </div>
     </div>
   </div>
 
@@ -1198,11 +1263,11 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
     let lastDebriefKey = '';
     const lookHintEl = document.getElementById('look-hint');
 
-    // 5-bit Web->Lua command queue over existing p3_up/down/left/right/act slots (0 new engine actions!)
+    // 6-bit Web->Lua command queue over p3_up/down/left/right/act + ui_cmd_hi (1..63)
     const cmdQueue = [];
     let cmdBusy = false;
     function sendWebCmd(n) {
-      if (!injectFn || n < 1 || n > 31) return;
+      if (!injectFn || n < 1 || n > 63) return;
       cmdQueue.push(n);
       if (!cmdBusy) pumpWebCmd();
     }
@@ -1210,13 +1275,14 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       if (!injectFn || cmdQueue.length === 0) { cmdBusy = false; return; }
       cmdBusy = true;
       const n = cmdQueue.shift();
-      injectFn('p3_up',    (n & 1)  ? 1 : 0);
-      injectFn('p3_down',  (n & 2)  ? 1 : 0);
-      injectFn('p3_left',  (n & 4)  ? 1 : 0);
-      injectFn('p3_right', (n & 8)  ? 1 : 0);
-      injectFn('p3_act',   (n & 16) ? 1 : 0);
+      injectFn('p3_up',     (n & 1)  ? 1 : 0);
+      injectFn('p3_down',   (n & 2)  ? 1 : 0);
+      injectFn('p3_left',   (n & 4)  ? 1 : 0);
+      injectFn('p3_right',  (n & 8)  ? 1 : 0);
+      injectFn('p3_act',    (n & 16) ? 1 : 0);
+      injectFn('ui_cmd_hi', (n & 32) ? 1 : 0);
       setTimeout(() => requestAnimationFrame(() => {
-        injectFn('p3_up', 0); injectFn('p3_down', 0); injectFn('p3_left', 0); injectFn('p3_right', 0); injectFn('p3_act', 0);
+        injectFn('p3_up', 0); injectFn('p3_down', 0); injectFn('p3_left', 0); injectFn('p3_right', 0); injectFn('p3_act', 0); injectFn('ui_cmd_hi', 0);
         setTimeout(() => requestAnimationFrame(() => pumpWebCmd()), 50);
       }), 75);
     }
@@ -1633,6 +1699,22 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         document.getElementById('modal-failed').classList.remove('open');
       }
 
+      if (uiMode === 'arena_win' || uiMode === 'arena_fail') {
+        const ar = (window._jensState && window._jensState.arena) || {};
+        const won = (uiMode === 'arena_win');
+        document.getElementById('ttl-arena-end').textContent = won
+          ? t('arena_win_title', 'ARENA CHAMPION — ALL 5 WAVES CLEARED!')
+          : t('arena_fail_title', 'ARENA ELIMINATED');
+        const eg = document.getElementById('arena-end-grid');
+        eg.innerHTML =
+          `<span>Wave Reached</span><b>${ar.wave || 1} / ${ar.maxWaves || 5}</b>` +
+          `<span>Arena Score</span><b style="color:var(--amber)">${fmtNum(ar.score || 0)}</b>` +
+          `<span>Prize Purse</span><b style="color:var(--phos)">+${fmtNum(ar.prize || 0)} C-B</b>`;
+        if (!document.getElementById('modal-arena-end').classList.contains('open')) openModal('modal-arena-end');
+      } else if (document.getElementById('modal-arena-end').classList.contains('open')) {
+        document.getElementById('modal-arena-end').classList.remove('open');
+      }
+
       if (debCsv && debCsv !== lastDebriefKey) {
         lastDebriefKey = debCsv;
         const [gross, fine, net, kills, limbs, nukes, sysClr] = debCsv.split(',');
@@ -1649,17 +1731,62 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       }
     }
 
+    function syncArenaUi() {
+      const ar = (window._jensState && window._jensState.arena) || {};
+      const pill = document.getElementById('arena-pill');
+      if (pill) {
+        pill.classList.toggle('show', !!ar.active);
+        if (ar.active) {
+          const tag = ar.botWatch ? 'BOT ' : '';
+          pill.textContent = `${tag}W${ar.wave}/${ar.maxWaves} \u00b7 ${ar.foes} FOES`;
+        }
+      }
+      document.querySelectorAll('.ar-map').forEach((b) => b.classList.toggle('sel', parseInt(b.getAttribute('data-ar-map'), 10) === (ar.mapIdx || 1)));
+      document.querySelectorAll('.ar-crew').forEach((b) => b.classList.toggle('sel', parseInt(b.getAttribute('data-ar-crew'), 10) === (ar.crewIdx || 1)));
+      document.querySelectorAll('.ar-size').forEach((b) => b.classList.toggle('sel', parseInt(b.getAttribute('data-ar-size'), 10) === (ar.squadSize || 5)));
+      const wBtn = document.getElementById('ar-watch');
+      if (wBtn) {
+        wBtn.textContent = ar.botWatch ? 'PILOT: BOT WATCH' : 'PILOT: PLAYER';
+        wBtn.classList.toggle('sel', !!ar.botWatch);
+      }
+      const sBtn = document.getElementById('ar-skill');
+      if (sBtn) sBtn.textContent = 'BOT AI: ' + String(ar.botSkill || 'human').toUpperCase();
+      const exBtn = document.getElementById('ar-exit');
+      if (exBtn) exBtn.style.display = ar.active ? 'inline-block' : 'none';
+      const pmEx = document.getElementById('pm-arena-exit');
+      if (pmEx) pmEx.style.display = ar.active ? 'inline-block' : 'none';
+    }
+
     function applyJensTelemetry3(raw) {
       const f = raw.split('|');
       if (f.length < 6) return;
-      const [jetStr, coolStr, nukeType, hitAngStr, ecmStr, pylStr, windStr] = f;
+      const [jetStr, coolStr, nukeType, hitAngStr, ecmStr, pylStr, windStr, arenaCsv] = f;
       const jetFuel = parseInt(jetStr || '100', 10);
       const coolant = parseInt(coolStr || '0', 10);
       const ecmJammed = (ecmStr === '1');
       const livePylons = parseInt(pylStr || '0', 10);
       const windX = parseFloat(windStr || '0');
+      let arena = (window._jensState && window._jensState.arena) || { active: false, mapIdx: 1, wave: 0, maxWaves: 5, foes: 0, squadSize: 5, botWatch: false, botSkill: 'human', score: 0, prize: 0, crewIdx: 1 };
+      if (arenaCsv) {
+        const a = arenaCsv.split(',');
+        if (a.length >= 10) {
+          arena = {
+            active: a[0] === '1',
+            mapIdx: parseInt(a[1] || '1', 10),
+            wave: parseInt(a[2] || '0', 10),
+            maxWaves: parseInt(a[3] || '5', 10),
+            foes: parseInt(a[4] || '0', 10),
+            squadSize: parseInt(a[5] || '5', 10),
+            botWatch: a[6] === '1',
+            botSkill: a[7] || 'human',
+            score: parseInt(a[8] || '0', 10),
+            prize: parseInt(a[9] || '0', 10),
+            crewIdx: parseInt(a[10] || '1', 10),
+          };
+        }
+      }
       window._jensState = Object.assign(window._jensState || {}, {
-        jetFuel, coolant, nukeType: nukeType || 'fission', hitAng: hitAngStr, ecmJammed, livePylons, windX,
+        jetFuel, coolant, nukeType: nukeType || 'fission', hitAng: hitAngStr, ecmJammed, livePylons, windX, arena,
       });
       const jetBtn = document.getElementById('btn-jet');
       if (jetBtn) jetBtn.textContent = 'JET ' + jetFuel + '%';
@@ -1681,6 +1808,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         if (showArc) arc.style.transform = `translate(-50%, -50%) rotate(${parseInt(hitAngStr, 10) || 0}deg)`;
       }
       syncPaperDollHeader();
+      syncArenaUi();
     }
 
     function applyJensMsg(raw) {
@@ -1732,6 +1860,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
 
     // Drawer & Modal button bindings
     document.getElementById('btn-open-menu').onclick = () => openModal('modal-menu');
+    document.getElementById('btn-arena').onclick = () => { syncArenaUi(); openModal('modal-arena'); };
     document.getElementById('btn-open-set').onclick = () => openModal('modal-settings');
     document.getElementById('btn-comms').onclick = () => openModal('modal-comms');
     document.getElementById('btn-credits').onclick = () => openModal('modal-credits');
@@ -1746,6 +1875,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
 
     // Main Menu & Pause Menu actions
     document.getElementById('mm-continue').onclick = () => closeAllModals();
+    document.getElementById('mm-arena').onclick = () => { syncArenaUi(); openModal('modal-arena'); };
     document.getElementById('mm-new').onclick = () => openModal('modal-confirm');
     document.getElementById('conf-cancel').onclick = () => openModal('modal-menu');
     document.getElementById('conf-ok').onclick = () => { sendWebCmd(4); closeAllModals(); };
@@ -1756,12 +1886,47 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
     document.getElementById('mm-credits').onclick = () => openModal('modal-credits');
 
     document.getElementById('pm-resume').onclick = () => closeAllModals();
+    document.getElementById('pm-arena').onclick = () => { syncArenaUi(); openModal('modal-arena'); };
+    document.getElementById('pm-arena-exit').onclick = () => { sendWebCmd(37); closeAllModals(); };
     document.getElementById('pm-settings').onclick = () => openModal('modal-settings');
     document.getElementById('pm-controls').onclick = () => openModal('modal-help');
     document.getElementById('pm-comms').onclick = () => openModal('modal-comms');
     document.getElementById('pm-retry').onclick = () => { sendWebCmd(2); closeAllModals(); };
     document.getElementById('pm-abort').onclick = () => { sendWebCmd(3); closeAllModals(); };
     document.getElementById('pm-main').onclick = () => openModal('modal-menu');
+
+    // CoreUnit Arena Setup & Result Modal actions (6-bit commands 32..50)
+    document.querySelectorAll('.ar-map').forEach((b) => {
+      b.onclick = () => sendWebCmd(37 + parseInt(b.getAttribute('data-ar-map'), 10));
+    });
+    document.querySelectorAll('.ar-crew').forEach((b) => {
+      b.onclick = () => sendWebCmd(41 + parseInt(b.getAttribute('data-ar-crew'), 10));
+    });
+    document.querySelectorAll('.ar-size').forEach((b) => {
+      b.onclick = () => {
+        const sz = parseInt(b.getAttribute('data-ar-size'), 10);
+        sendWebCmd(sz === 1 ? 47 : (sz === 3 ? 48 : 49));
+      };
+    });
+    document.getElementById('ar-watch').onclick = () => sendWebCmd(36);
+    document.getElementById('ar-skill').onclick = () => sendWebCmd(50);
+    document.getElementById('ar-launch').onclick = () => {
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+      sendWebCmd(32);
+    };
+    document.getElementById('ar-exit').onclick = () => {
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+      sendWebCmd(37);
+    };
+    document.getElementById('ar-end-rematch').onclick = () => {
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+      sendWebCmd(32);
+    };
+    document.getElementById('ar-end-setup').onclick = () => { syncArenaUi(); openModal('modal-arena'); };
+    document.getElementById('ar-end-exit').onclick = () => {
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+      sendWebCmd(37);
+    };
 
     document.getElementById('fail-retry').onclick = () => { sendWebCmd(2); closeAllModals(); };
     document.getElementById('fail-abort').onclick = () => { sendWebCmd(3); closeAllModals(); };

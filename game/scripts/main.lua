@@ -264,6 +264,122 @@ function A.default_data()
                 "..#...\n......\n......\n......\n......\n......",
             } },
         },
+        arena_maps = {
+            {
+                id = "cauldron", name = "Solaris Foundry Cauldron", biome_id = "volcanic",
+                radius = 76.0, heat_mod = 0.90, gravity_g = 1.05, wind_x = 0.0, landmark = "smelter",
+                cover = {
+                    { x = -28.0, z = -26.0, kind = "voxel", bp = "fort_bunker" },
+                    { x =  20.0, z = -26.0, kind = "voxel", bp = "fort_bunker" },
+                    { x = -28.0, z =  18.0, kind = "voxel", bp = "fort_bunker" },
+                    { x =  20.0, z =  18.0, kind = "voxel", bp = "fort_bunker" },
+                    { x =   0.0, z =   0.0, kind = "mesa",  w = 13.0, h = 9.5, yaw = 18.0 },
+                },
+                silos = {
+                    { x = -34.0, z =  0.0, kind = "cryo" }, { x =  34.0, z =  0.0, kind = "cryo" },
+                    { x =   0.0, z = -30.0, kind = "fuel" }, { x =   0.0, z =  30.0, kind = "fuel" },
+                },
+            },
+            {
+                id = "cryo_bowl", name = "Glacial Reactor Colosseum", biome_id = "glacial",
+                radius = 80.0, heat_mod = 1.08, gravity_g = 0.90, wind_x = 0.0, landmark = "obelisk",
+                cover = {
+                    { x = -32.0, z = -6.0, kind = "voxel", bp = "arch_gate" },
+                    { x =  22.0, z = -6.0, kind = "voxel", bp = "arch_gate" },
+                    { x =   0.0, z = -28.0, kind = "mesa", w = 13.0, h = 8.0, yaw = 0.0 },
+                    { x =   0.0, z =  26.0, kind = "mesa", w = 13.0, h = 8.0, yaw = 0.0 },
+                },
+                silos = {
+                    { x = -22.0, z = -34.0, kind = "fuel" }, { x =  22.0, z = -34.0, kind = "cryo" },
+                    { x =   0.0, z =   0.0, kind = "cryo" }, { x = -36.0, z =  22.0, kind = "fuel" },
+                },
+            },
+            {
+                id = "neon_grid", name = "Megacity Kill-Box", biome_id = "megacity",
+                radius = 80.0, heat_mod = 0.96, gravity_g = 1.00, wind_x = 0.0, landmark = "gantry",
+                cover = {
+                    { x = -28.0, z = -26.0, kind = "voxel", bp = "hq_stepped" },
+                    { x =  18.0, z = -26.0, kind = "voxel", bp = "twin_silo" },
+                    { x = -28.0, z =  16.0, kind = "voxel", bp = "courtyard" },
+                    { x =  18.0, z =  16.0, kind = "voxel", bp = "comm_spire" },
+                },
+                silos = {
+                    { x =   0.0, z = -18.0, kind = "fuel" }, { x =   0.0, z =  18.0, kind = "cryo" },
+                    { x = -36.0, z =   0.0, kind = "cryo" }, { x =  36.0, z =   0.0, kind = "fuel" },
+                },
+            },
+            {
+                id = "lowg_crater", name = "Scrapyard Moon Pit", biome_id = "scrapyard",
+                radius = 82.0, heat_mod = 1.04, gravity_g = 0.52, wind_x = 2.8, landmark = "gantry",
+                cover = {
+                    { x = -30.0, z = -22.0, kind = "mesa",  w = 16.0, h = 9.0, yaw = 32.0 },
+                    { x =  30.0, z = -22.0, kind = "mesa",  w = 16.0, h = 9.0, yaw = -28.0 },
+                    { x = -24.0, z =  20.0, kind = "voxel", bp = "fort_bunker" },
+                    { x =  18.0, z =  20.0, kind = "voxel", bp = "fort_bunker" },
+                },
+                silos = {
+                    { x =   0.0, z = -26.0, kind = "fuel" }, { x = -34.0, z =   2.0, kind = "cryo" },
+                    { x =  34.0, z =   2.0, kind = "fuel" }, { x =   0.0, z =  28.0, kind = "cryo" },
+                },
+            },
+        },
+        arena_size_scale = {
+            [1] = { hp = 0.90, dmg = 0.89, pylons = 2, pylon_hp = 68.0, heal_mul = 1.28, nuke_cap = 3 },
+            [3] = { hp = 1.02, dmg = 0.98, pylons = 2, pylon_hp = 74.0, heal_mul = 1.14, nuke_cap = 1 },
+            [5] = { hp = 1.24, dmg = 1.16, pylons = 3, pylon_hp = 88.0, heal_mul = 1.02, nuke_cap = 1 },
+        },
+        arena_waves = {
+            {
+                label = "Wave 1: Recon Picket",
+                solo  = { "SAUCER", "LOCUST" },
+                lance = { "SAUCER", "SAUCER", "LOCUST", "LOCUST" },
+                squad = { "SAUCER", "SAUCER", "LOCUST", "LOCUST", "SHADOW" },
+                reinforce_lance = { "SAUCER" },
+                reinforce_squad = { "LOCUST", "SAUCER" },
+                hp_scale = 0.86, dmg_scale = 0.86, pylons = 0,
+                resupply = { heal = 26.0, coolant = 1, nukes = 0, silos = false },
+            },
+            {
+                label = "Wave 2: Flank & ECM Ambush",
+                solo  = { "LOCUST", "SHADOW" },
+                lance = { "LOCUST", "LOCUST", "SHADOW", "DREAD" },
+                squad = { "LOCUST", "LOCUST", "SHADOW", "SHADOW", "DREAD" },
+                reinforce_lance = { "SAUCER", "LOCUST" },
+                reinforce_squad = { "SAUCER", "LOCUST", "DREAD" },
+                hp_scale = 0.93, dmg_scale = 0.94, pylons = 0,
+                resupply = { heal = 30.0, coolant = 1, nukes = 1, silos = false },
+            },
+            {
+                label = "Wave 3: Combined-Arms Hammer",
+                solo  = { "LOCUST", "DREAD" },
+                lance = { "SAUCER", "SHADOW", "DREAD", "DREAD" },
+                squad = { "LOCUST", "SHADOW", "DREAD", "DREAD", "DREAD" },
+                reinforce_lance = { "LOCUST", "SHADOW" },
+                reinforce_squad = { "LOCUST", "SHADOW", "DREAD" },
+                hp_scale = 1.00, dmg_scale = 1.00, pylons = 0,
+                resupply = { heal = 36.0, coolant = 1, nukes = 1, silos = true },
+            },
+            {
+                label = "Wave 4: Heavy Corporate Siege",
+                solo  = { "LOCUST", "SHADOW", "DREAD" },
+                lance = { "LOCUST", "SHADOW", "SHADOW", "DREAD", "DREAD" },
+                squad = { "LOCUST", "SHADOW", "DREAD", "DREAD", "DREAD" },
+                reinforce_lance = { "LOCUST", "DREAD" },
+                reinforce_squad = { "LOCUST", "SHADOW", "DREAD", "DREAD" },
+                hp_scale = 1.04, dmg_scale = 1.04, pylons = 0,
+                resupply = { heal = 44.0, coolant = 2, nukes = 1, silos = true },
+            },
+            {
+                label = "Wave 5: Overlord Executive Finale",
+                solo  = { "LOCUST", "OVERLORD" },
+                lance = { "LOCUST", "SHADOW", "DREAD", "OVERLORD" },
+                squad = { "LOCUST", "SHADOW", "DREAD", "DREAD", "OVERLORD" },
+                reinforce_lance = { "LOCUST", "SHADOW" },
+                reinforce_squad = { "LOCUST", "SHADOW", "DREAD" },
+                hp_scale = 1.00, dmg_scale = 1.04, pylons = 2,
+                resupply = { heal = 0.0, coolant = 0, nukes = 0, silos = false },
+            },
+        },
     }
 end
 
@@ -717,8 +833,10 @@ function A.step_mech_sim(m, dt, cmd, biome_heat_mod, water_submerged)
     end
 
     -- Heat dissipation (3x cooling in Gerstner water, +20% in Glacial/Swamp rain!)
+    local ar_on = S.arena and S.arena.active
     local pl = S.solar and S.solar.planets and S.solar.planets[S.selected_planet or 1]
-    local rain_bonus = (pl and (pl.biome_id == "glacial" or pl.biome_id == "swamp")) and 1.20 or 1.0
+    local bid = ar_on and S.arena.biome_id or (pl and pl.biome_id)
+    local rain_bonus = (bid == "glacial" or bid == "swamp") and 1.20 or 1.0
     local cool_rate = m.heatsinks * (biome_heat_mod or 1.0) * rain_bonus * (m.in_water and 3.0 or 1.0)
     if not in_slag then
         m.heat = math.max(0.0, m.heat - cool_rate * dt)
@@ -736,7 +854,7 @@ function A.step_mech_sim(m, dt, cmd, biome_heat_mod, water_submerged)
         end
     end
 
-    local g_mult = (pl and pl.gravity_g) or 1.0
+    local g_mult = ar_on and (S.arena.gravity_g or 1.0) or ((pl and pl.gravity_g) or 1.0)
     if m.shutdown_t > 0.0 then
         m.shutdown_t = math.max(0.0, m.shutdown_t - dt)
         m.speed = m.speed * math.max(0.0, 1.0 - 4.0 * dt)
@@ -820,6 +938,14 @@ function A.step_mech_sim(m, dt, cmd, biome_heat_mod, water_submerged)
     else
         m.x = m.x + dx
         m.z = m.z + dz
+    end
+    if ar_on then
+        local mr = (S.arena.radius or 78.0) - 3.5
+        local r2 = m.x * m.x + m.z * m.z
+        if r2 > mr * mr then
+            local inv_r = mr / math.sqrt(r2)
+            m.x, m.z = m.x * inv_r, m.z * inv_r
+        end
     end
 
     local move_frac = math.min(1.0, (math.abs(m.speed) + math.abs(turn_in) * 2.0) / math.max(1.0, m.spec.speed))
@@ -1093,6 +1219,7 @@ local function despawn_mech_visual(m)
 end
 
 local function spawn_severed_limb(pocket, x, y, z, col)
+    if S.arena and S.arena.skip_vis then return end
     local deb = eng.scene.spawn("severed_limb")
     eng.scene.set_pocket(deb, pocket)
     eng.scene.set_pos(deb, x, y, z)
@@ -1107,7 +1234,7 @@ local function spawn_severed_limb(pocket, x, y, z, col)
 end
 
 local function spawn_beam(pocket, x0, y0, z0, x1, y1, z1, col, em, width, dur)
-    if not S.meshes or not S.meshes.box then return end
+    if (S.arena and S.arena.skip_vis) or not S.meshes or not S.meshes.box then return end
     local dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
     local len = math.sqrt(dx * dx + dy * dy + dz * dz)
     if len < 0.2 then return end
@@ -1142,7 +1269,7 @@ function A.spawn_precision_salvage(x, z, pocket)
     if #S.salvage_crates >= 4 then return nil end
     local mesh = (S.meshes and S.meshes.pl_salvage_crate_g) or (S.meshes and S.meshes.box)
     local ce = nil
-    if mesh then
+    if mesh and not (S.arena and S.arena.skip_vis) then
         ce = spawn_mesh(pocket, nil, "prec_salvage", { x, 0.0, z }, { 1.0, 1.0, 1.0 }, nil, mesh,
             { color = { 1.0, 0.86, 0.22, 1.0 }, emissive = { 2.8, 1.95, 0.30 }, roughness = 0.12 }, false)
         S.planet_ents[#S.planet_ents + 1] = ce
@@ -1204,8 +1331,8 @@ function A.resolve_directional_hit(shooter_x, shooter_z, shooter_enemy, target, 
     local lost, killed, cascade_arm = A.apply_zone_damage(target, hit_zn, dmg)
     local zy = (hit_zn == "HD" and 9.8) or ((hit_zn == "LL" or hit_zn == "RL") and 3.2) or 7.4 + (target.y or 0.0)
     local zx = target.x + ((hit_zn == "LA" or hit_zn == "LL") and -2.1 or ((hit_zn == "RA" or hit_zn == "RL") and 2.1 or 0.0))
-    if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, zx, zy, target.z, pocket); eng.particles.burst(S.fx_sparks, is_backstab and 24 or 12) end
-    if not (cfg and cfg.reduced_motion) then
+    if S.fx_sparks and not (S.arena and S.arena.skip_vis) then eng.particles.set_pos(S.fx_sparks, zx, zy, target.z, pocket); eng.particles.burst(S.fx_sparks, is_backstab and 24 or 12) end
+    if not (cfg and cfg.reduced_motion) and not (S.arena and S.arena.skip_vis) then
         S.flashes[#S.flashes + 1] = { x = zx, y = zy, z = target.z, pocket = pocket, t = 0.26, max_t = 0.26, size = is_backstab and 4.4 or 3.0, tex = S.texs and S.texs.sp_expl }
     end
     if is_backstab and (not shooter_enemy) and (S.backstab_cd or 0.0) <= 0.0 then
@@ -1229,16 +1356,25 @@ function A.resolve_directional_hit(shooter_x, shooter_z, shooter_enemy, target, 
     end
     if killed then
         emit_sfx("boom", S.sfx and S.sfx.boom, target.x, 6.0, target.z, pocket)
-        if S.fx_fire then eng.particles.set_pos(S.fx_fire, target.x, 6.5, target.z, pocket); eng.particles.burst(S.fx_fire, 34) end
+        if S.fx_fire and not (S.arena and S.arena.skip_vis) then eng.particles.set_pos(S.fx_fire, target.x, 6.5, target.z, pocket); eng.particles.burst(S.fx_fire, 34) end
         eng.physics.blast(pocket, target.x, 4.0, target.z, 10.0, 18.0)
         sync_mech_visual(target)
         if target.is_enemy and (target.zones.HD.lost or (target.zones.LL.lost and target.zones.RL.lost)) and not target.zones.CT.lost then
             A.spawn_precision_salvage(target.x, target.z, pocket)
         end
+        if S.arena and S.arena.active then
+            if target.is_enemy then
+                local pts = target.is_boss and 1200 or ((target.archetype == "DREAD" or target.archetype == "SHADOW") and 450 or 300)
+                S.arena.score = (S.arena.score or 0) + pts
+                S.arena.kills = (S.arena.kills or 0) + 1
+            else
+                S.arena.ally_losses = (S.arena.ally_losses or 0) + 1
+            end
+        end
         if not shooter_enemy then
             if S.career then
                 S.career.kills = (S.career.kills or 0) + 1
-                if target.is_boss then
+                if target.is_boss and not (S.arena and S.arena.active) then
                     S.career.cbills = S.career.cbills + 5000
                     say(eng.i18n.t("quips_boss_kill"), 4.5)
                 end
@@ -2327,9 +2463,10 @@ local function clear_planet_visuals()
 end
 
 local function sync_planet_squad_visuals(want)
+    local ar_on = S.arena and S.arena.active
     for i = 1, #(S.squad or {}) do
         local m = S.squad[i]
-        if want then
+        if want and ((not ar_on) or m.alive) then
             if not m.parts then
                 spawn_mech_visual(m, S.pk.planet, S.meshes, S.texs, "cu_" .. m.callsign)
                 sync_mech_visual(m)
@@ -2792,6 +2929,7 @@ local function spawn_biome_landmark(pid, b_id, x, z, yaw, mat_ship, mat_m, mat_g
 end
 
 function A.update_planet_streaming(wx, wz)
+    if S.arena and S.arena.active then return end
     local pl = S.solar and S.solar.planets[S.selected_planet or 1]
     if not pl or not S.pl_ground_tiles or #S.pl_ground_tiles < 9 then return end
     local pid = S.pk.planet
@@ -3402,13 +3540,16 @@ function A.step_planet_hazards_and_contracts(dt)
     end
 
     -- 2. Active Biome Weather: Glacial/Swamp storm rain, Desert wind gusts & Volcanic telegraphed magma vents!
-    if pl then
-        if (pl.biome_id == "glacial" or pl.biome_id == "swamp") and eng.sim.rain then
+    local ar_on = S.arena and S.arena.active
+    local skip_vis = S.arena and S.arena.skip_vis
+    local bid = ar_on and S.arena.biome_id or (pl and pl.biome_id)
+    if bid then
+        if (bid == "glacial" or bid == "swamp") and eng.sim.rain and not skip_vis then
             eng.sim.rain(0.65, dt, pid)
-        elseif pl.biome_id == "desert" then
-            S.wind_x = math.sin((S.t or 0.0) * 0.35 + (pl.seed % 7)) * 4.5
+        elseif bid == "desert" then
+            S.wind_x = math.sin((S.t or 0.0) * 0.35 + ((pl and pl.seed or 7) % 7)) * 4.5
             if eng.physics.set_wind then eng.physics.set_wind(pid, S.wind_x, 0.0, 0.0) end
-        elseif pl.biome_id == "volcanic" and active_run then
+        elseif bid == "volcanic" and active_run then
             if S.magma_vent then
                 local mv = S.magma_vent
                 mv.t = mv.t + dt
@@ -3419,7 +3560,7 @@ function A.step_planet_hazards_and_contracts(dt)
                 if mv.t >= 1.8 then
                     if mv.ring_ent then eng.scene.despawn(mv.ring_ent) end
                     emit_sfx("boom", S.sfx and S.sfx.boom, mv.x, 1.0, mv.z, pid)
-                    if S.fx_fire then eng.particles.set_pos(S.fx_fire, mv.x, 1.2, mv.z, pid); eng.particles.burst(S.fx_fire, 32) end
+                    if S.fx_fire and not skip_vis then eng.particles.set_pos(S.fx_fire, mv.x, 1.2, mv.z, pid); eng.particles.burst(S.fx_fire, 32) end
                     for k = 1, #(S.squad or {}) do
                         local m = S.squad[k]
                         if m.alive and (m.y or 0.0) <= 2.5 and eng.math.dist3(mv.x, 0, mv.z, m.x, 0, m.z) <= 7.2 then
@@ -3438,10 +3579,15 @@ function A.step_planet_hazards_and_contracts(dt)
             else
                 S.vent_cd = (S.vent_cd or 7.5) - dt
                 if S.vent_cd <= 0.0 then
-                    S.vent_cd = 8.5
+                    S.vent_cd = ar_on and 10.5 or 8.5
                     local vx = pmech.x + eng.math.range(-18.0, 18.0)
                     local vz = pmech.z - eng.math.range(12.0, 32.0)
-                    local rmesh = (S.meshes and S.meshes.fx_danger_ring_g) or (S.meshes and S.meshes.cyl)
+                    if ar_on then
+                        local mr = (S.arena.radius or 76.0) - 14.0
+                        local rr = math.sqrt(vx * vx + vz * vz)
+                        if rr > mr then vx, vz = vx * (mr / rr), vz * (mr / rr) end
+                    end
+                    local rmesh = (not skip_vis) and ((S.meshes and S.meshes.fx_danger_ring_g) or (S.meshes and S.meshes.cyl)) or nil
                     local re = rmesh and spawn_mesh(pid, nil, "magma_ring", { vx, 0.07, vz }, { 7.2, 1.0, 7.2 }, nil, rmesh,
                         { color = { 1.0, 0.58, 0.12, 1.0 }, emissive = { 3.2, 1.25, 0.18 }, roughness = 0.10 }, false) or nil
                     S.magma_vent = { x = vx, z = vz, t = 0.0, ring_ent = re }
@@ -3459,7 +3605,8 @@ function A.step_planet_hazards_and_contracts(dt)
             if (not sc.claimed) and eng.math.dist3(rx, 0, rz, sc.x, 0, sc.z) <= 10.5 then
                 sc.claimed = true
                 if sc.ent then eng.scene.set_scale(sc.ent, 0.01, 0.01, 0.01) end
-                if S.career then S.career.cbills = S.career.cbills + 2500 end
+                if ar_on then S.arena.score = (S.arena.score or 0) + 500
+                elseif S.career then S.career.cbills = S.career.cbills + 2500 end
                 if pmech and pmech.alive then
                     A.heal_weakest_zone(pmech, 25.0)
                     pmech.nukes = (pmech.nukes or 0) + 1
@@ -3471,7 +3618,7 @@ function A.step_planet_hazards_and_contracts(dt)
     end
 
     -- 4. Kinetic Frontier Contracts: Armored Convoy Crawlers & Seismic Thumper Defense Waves!
-    if active_run and S.contract_phase == "ACTIVE" then
+    if active_run and (not ar_on) and S.contract_phase == "ACTIVE" then
         for i = 1, #(S.convoy or {}) do
             local cr = S.convoy[i]
             if cr.alive then
@@ -3500,35 +3647,41 @@ function A.detonate_mini_nuke(x, z, pocket, warhead_kind)
     local rad = nw.blast_radius
     local is_emp = (warhead_kind == "emp")
     local rm = S.settings and S.settings.reduced_motion
+    local ar_on = S.arena and S.arena.active
+    local skip_vis = S.arena and S.arena.skip_vis
     emit_sfx("nuke", S.sfx and S.sfx.nuke, x, 2.0, z, pocket)
     eng.physics.blast(pocket, x, 2.0, z, rad * 1.4, is_emp and 18.0 or 36.0)
-    if not is_emp then
-        eng.particles.set_pos(S.fx_fire, x, 2.0, z, pocket); eng.particles.burst(S.fx_fire, rm and 16 or 64)
-        eng.particles.set_pos(S.fx_smoke, x, 4.5, z, pocket); eng.particles.burst(S.fx_smoke, rm and 18 or 48)
-    end
-    eng.particles.set_pos(S.fx_sparks, x, 2.5, z, pocket); eng.particles.burst(S.fx_sparks, rm and 14 or 48)
-    if not rm then
-        S.flashes[#S.flashes + 1] = { x = x, y = 4.5, z = z, pocket = pocket, t = 1.4, max_t = 1.4, size = 14.0, tex = S.texs.sp_expl }
-        S.nuke_shake_t = is_emp and 0.45 or 0.85
+    if not skip_vis then
+        if not is_emp then
+            eng.particles.set_pos(S.fx_fire, x, 2.0, z, pocket); eng.particles.burst(S.fx_fire, rm and 16 or 64)
+            eng.particles.set_pos(S.fx_smoke, x, 4.5, z, pocket); eng.particles.burst(S.fx_smoke, rm and 18 or 48)
+        end
+        eng.particles.set_pos(S.fx_sparks, x, 2.5, z, pocket); eng.particles.burst(S.fx_sparks, rm and 14 or 48)
+        if not rm then
+            S.flashes[#S.flashes + 1] = { x = x, y = 4.5, z = z, pocket = pocket, t = 1.4, max_t = 1.4, size = 14.0, tex = S.texs.sp_expl }
+            S.nuke_shake_t = is_emp and 0.45 or 0.85
+        end
     end
 
     -- Spawn persistent scorched slag crater (+ 12s Molten Hazard Zone for Fission!) & 3D Mushroom Cloud!
-    if (not is_emp) and S.meshes and S.meshes.nuke_crater then
-        S.nuke_craters = S.nuke_craters or {}
-        while #S.nuke_craters > 2 do
-            eng.scene.despawn(S.nuke_craters[1])
-            table.remove(S.nuke_craters, 1)
-        end
-        local pm = S.js_mats or {}
-        S.nuke_craters[#S.nuke_craters + 1] = spawn_mesh(pocket, nil, "nk_crat", { x, 0.02, z }, { 1.0, 1.0, 1.0 }, nil,
-            S.meshes.nuke_crater, pm.dark or { color = { 0.12, 0.10, 0.10, 1.0 }, roughness = 0.92 }, false)
-        S.nuke_craters[#S.nuke_craters + 1] = spawn_mesh(pocket, nil, "nk_cratg", { x, 0.03, z }, { 1.0, 1.0, 1.0 }, nil,
-            S.meshes.nuke_crater_g, { color = { 1.0, 0.42, 0.12, 1.0 }, emissive = { 2.6, 0.85, 0.18 }, roughness = 0.18 }, false)
+    if not is_emp then
         S.molten_zones = S.molten_zones or {}
         if #S.molten_zones >= 4 then table.remove(S.molten_zones, 1) end
         S.molten_zones[#S.molten_zones + 1] = { x = x, z = z, rad = 11.5, heat_rate = 26.0, t = 12.0 }
+        if (not skip_vis) and S.meshes and S.meshes.nuke_crater then
+            S.nuke_craters = S.nuke_craters or {}
+            while #S.nuke_craters > 2 do
+                eng.scene.despawn(S.nuke_craters[1])
+                table.remove(S.nuke_craters, 1)
+            end
+            local pm = S.js_mats or {}
+            S.nuke_craters[#S.nuke_craters + 1] = spawn_mesh(pocket, nil, "nk_crat", { x, 0.02, z }, { 1.0, 1.0, 1.0 }, nil,
+                S.meshes.nuke_crater, pm.dark or { color = { 0.12, 0.10, 0.10, 1.0 }, roughness = 0.92 }, false)
+            S.nuke_craters[#S.nuke_craters + 1] = spawn_mesh(pocket, nil, "nk_cratg", { x, 0.03, z }, { 1.0, 1.0, 1.0 }, nil,
+                S.meshes.nuke_crater_g, { color = { 1.0, 0.42, 0.12, 1.0 }, emissive = { 2.6, 0.85, 0.18 }, roughness = 0.18 }, false)
+        end
     end
-    if (not rm) and S.meshes and S.meshes.nuke_stem_g then
+    if (not rm) and (not skip_vis) and S.meshes and S.meshes.nuke_stem_g then
         S.nuke_clouds = S.nuke_clouds or {}
         while #S.nuke_clouds >= 2 do
             local old = table.remove(S.nuke_clouds, 1)
@@ -3548,7 +3701,7 @@ function A.detonate_mini_nuke(x, z, pocket, warhead_kind)
         S.nuke_clouds[#S.nuke_clouds + 1] = { x = x, z = z, stem = stem, cap = cap, wave = wave, t = 0.0, dur = 3.2 }
     end
 
-    -- Fracture destructible voxel buildings ONLY on Fission warheads (Mk-II EMP incurs $0 collateral fine!)
+    -- Fracture destructible voxel buildings ONLY on Fission warheads (Mk-II EMP & Arena incur $0 collateral fine!)
     local buildings_hit = 0
     if not is_emp then
         for i = 1, #(S.voxels or {}) do
@@ -3557,14 +3710,14 @@ function A.detonate_mini_nuke(x, z, pocket, warhead_kind)
             if d <= rad + 8.0 then
                 local lx = eng.math.clamp(x - vb.x, 0.5, vb.sx * vb.vs - 0.5)
                 local lz = eng.math.clamp(z - vb.z, 0.5, vb.sz * vb.vs - 0.5)
-                eng.physics.fracture_voxel(vb.ent, vb.vid, lx, 2.4, lz, nw.vox_radius)
+                if not skip_vis then eng.physics.fracture_voxel(vb.ent, vb.vid, lx, 2.4, lz, nw.vox_radius) end
                 vb.hits = vb.hits + 1
                 if vb.sign_ent then eng.scene.set_pos(vb.sign_ent, 0.0, -90.0, 0.0) end
                 buildings_hit = buildings_hit + 1
-                S.collateral_cbills = S.collateral_cbills + nw.collateral
+                if not ar_on then S.collateral_cbills = S.collateral_cbills + nw.collateral end
             end
         end
-        if eng.math.dist3(x, 0, z, 0.0, 0.0, -205.0) <= rad + 14.0 then
+        if (not ar_on) and eng.math.dist3(x, 0, z, 0.0, 0.0, -205.0) <= rad + 14.0 then
             eng.sim.set_temp(3, 1, 3, 820.0, pocket)
             eng.sim.ignite(3, 1, 3, pocket)
         end
@@ -3606,27 +3759,27 @@ function A.detonate_mini_nuke(x, z, pocket, warhead_kind)
             local d = eng.math.dist3(x, 0, z, em.x, 0, em.z)
             if d <= 170.0 then em.alerted = true end
             if d <= foe_rad then
+                local killed
                 if is_emp then
                     em.emp_t = 12.0
                     em.shutdown_t = 4.5
                     em.throttle_step = 0
-                    local _, killed = A.apply_zone_damage(em, "CT", 35.0)
+                    _, killed = A.apply_zone_damage(em, "CT", 35.0)
                     sync_mech_visual(em)
-                    if killed then
-                        kills = kills + 1
-                        if em.is_boss and S.career then S.career.cbills = S.career.cbills + 5000; say(eng.i18n.t("quips_boss_kill"), 4.5) end
-                    end
                 else
                     local falloff = math.max(0.35, 1.0 - d / (rad * 1.5))
                     local sh_mul = (em.is_boss and A.count_live_pylons() > 0) and 0.20 or 1.0
-                    local _, killed = A.apply_zone_damage(em, "CT", nw.damage * falloff * sh_mul)
-                    if killed then
-                        kills = kills + 1
-                        sync_mech_visual(em)
-                        if em.is_boss and S.career then
-                            S.career.cbills = S.career.cbills + 5000
-                            say(eng.i18n.t("quips_boss_kill"), 4.5)
-                        end
+                    _, killed = A.apply_zone_damage(em, "CT", nw.damage * falloff * sh_mul)
+                    if killed then sync_mech_visual(em) end
+                end
+                if killed then
+                    kills = kills + 1
+                    if ar_on then
+                        S.arena.score = (S.arena.score or 0) + (em.is_boss and 1200 or 350)
+                        S.arena.kills = (S.arena.kills or 0) + 1
+                    elseif em.is_boss and S.career then
+                        S.career.cbills = S.career.cbills + 5000
+                        say(eng.i18n.t("quips_boss_kill"), 4.5)
                     end
                 end
             end
@@ -3683,13 +3836,13 @@ function A.spawn_plasma_bolt(shooter, target, zone_name, pocket, dmg_scale, extr
     local yaw = math.atan2(-vx, -vz) * (180.0 / math.pi)
     local pitch = math.atan2(vy, math.max(0.01, math.sqrt(vx * vx + vz * vz))) * (180.0 / math.pi)
 
-    local bmesh = (S.meshes and S.meshes.proj_plasma_g) or (S.meshes and S.meshes.box)
+    local bmesh = (not (S.arena and S.arena.skip_vis)) and ((S.meshes and S.meshes.proj_plasma_g) or (S.meshes and S.meshes.box)) or nil
     local bmat = is_shadow and { color = { 0.85, 0.30, 1.0, 1.0 }, emissive = { 2.8, 0.45, 3.8 }, roughness = 0.08 }
         or (shooter.is_enemy
             and { color = { 1.0, 0.26, 0.18, 1.0 }, emissive = { 3.4, 0.45, 0.25 }, roughness = 0.08 }
             or  { color = { 0.32, 0.95, 1.0, 1.0 }, emissive = { 0.55, 2.4, 3.0 }, roughness = 0.08 })
     local be = bmesh and spawn_mesh(pocket, nil, "plasma_bolt", { ox, oy, oz }, { 1.25, 1.25, 1.45 }, { pitch, yaw, 0.0 }, bmesh, bmat, false) or nil
-    local dmg = pw.damage * (shooter.is_enemy and (0.72 * dmod.enemy_dmg) or 1.0) * (w_online * 0.5 + 0.5) * (dmg_scale or (is_shadow and 1.35 or 1.0))
+    local dmg = pw.damage * (shooter.is_enemy and (0.72 * dmod.enemy_dmg * (shooter.arena_dmg_scale or 1.0)) or 1.0) * (w_online * 0.5 + 0.5) * (dmg_scale or (is_shadow and 1.35 or 1.0))
     if shooter.is_boss then dmg = dmg * 1.25 end
     if shooter.is_enemy and cfg and cfg.assist_dmg then dmg = dmg * 0.50 end
     S.plasma_bolts = S.plasma_bolts or {}
@@ -3709,11 +3862,12 @@ function A.launch_enemy_mortar(shooter, tx, tz, pocket, is_ally)
     emit_sfx("cannon", S.sfx and S.sfx.cannon, shooter.x, 9.5, shooter.z, pocket)
     local cfg = S.settings
     local dmod = DIFFICULTY_MODS[cfg and cfg.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
-    local dmg = is_ally and 34.0 or ((shooter.is_boss and 36.0 or 28.0) * dmod.enemy_dmg * ((cfg and cfg.assist_dmg) and 0.50 or 1.0))
+    local dmg = is_ally and 34.0 or ((shooter.is_boss and 36.0 or 28.0) * dmod.enemy_dmg * (shooter.arena_dmg_scale or 1.0) * ((cfg and cfg.assist_dmg) and 0.50 or 1.0))
     local rad = is_ally and 7.5 or 8.0
     local yaw = math.atan2(-(tx - shooter.x), -(tz - shooter.z)) * (180.0 / math.pi)
-    local mmesh = (S.meshes and S.meshes.proj_mortar) or (S.meshes and S.meshes.cyl)
-    local rmesh = (S.meshes and S.meshes.fx_danger_ring_g) or (S.meshes and S.meshes.cyl)
+    local skip_vis = S.arena and S.arena.skip_vis
+    local mmesh = (not skip_vis) and ((S.meshes and S.meshes.proj_mortar) or (S.meshes and S.meshes.cyl)) or nil
+    local rmesh = (not skip_vis) and ((S.meshes and S.meshes.fx_danger_ring_g) or (S.meshes and S.meshes.cyl)) or nil
     local me = mmesh and spawn_mesh(pocket, nil, "mortar_sh", { shooter.x, 10.5, shooter.z }, { 1.3, 1.3, 1.3 }, { 45.0, yaw, 0.0 },
         mmesh, { tex = S.texs and S.texs.hulls.CORP, color = { 1, 1, 1, 1 }, roughness = 0.35 }, false) or nil
     local rmat = is_ally
@@ -3819,7 +3973,8 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket, dmg_scale, by
     end
     local eff_range = pw.range * ((cw and cw.range) or 1.0)
     local pl = S.solar and S.solar.planets and S.solar.planets[S.selected_planet or 1]
-    if pl and (pl.biome_id == "glacial" or pl.biome_id == "swamp") and not (cw and cw.rail) then
+    local bid = (S.arena and S.arena.active) and S.arena.biome_id or (pl and pl.biome_id)
+    if (bid == "glacial" or bid == "swamp") and not (cw and cw.rail) then
         eff_range = math.min(eff_range, 108.0)
     end
     shooter.fire_cd = pw.cooldown * ((cw and cw.cd) or 1.0) * spool_mul * (is_chain and 0.62 or 1.0)
@@ -3849,9 +4004,10 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket, dmg_scale, by
                     spawn_beam(pocket, mx, my, mz, mr.cx or mr.tx, mr.cy or 8.0, mr.cz or mr.tz, bcol, bem, bw, 0.16)
                     if mr.ent then eng.scene.despawn(mr.ent) end
                     if mr.ring_ent then eng.scene.despawn(mr.ring_ent) end
-                    if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, mr.cx or mr.tx, mr.cy or 8.0, mr.cz or mr.tz, pocket); eng.particles.burst(S.fx_sparks, 18) end
+                    if S.fx_sparks and not (S.arena and S.arena.skip_vis) then eng.particles.set_pos(S.fx_sparks, mr.cx or mr.tx, mr.cy or 8.0, mr.cz or mr.tz, pocket); eng.particles.burst(S.fx_sparks, 18) end
                     table.remove(S.mortars, mi)
-                    if S.career then S.career.cbills = S.career.cbills + 150 end
+                    if S.arena and S.arena.active then S.arena.score = (S.arena.score or 0) + 150
+                    elseif S.career then S.career.cbills = S.career.cbills + 150 end
                     say(eng.i18n.t("quips_mortar_shoot"), 2.8)
                     if S.fun then eng.fun.record_action(S.fun, true) end
                     return true
@@ -3871,7 +4027,7 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket, dmg_scale, by
     end
 
     local function chip_voxel_cover(hit)
-        if not hit or not hit.point then return end
+        if not hit or not hit.point or (S.arena and S.arena.skip_vis) then return end
         local hx, hy, hz = hit.point[1], hit.point[2], hit.point[3]
         if S.fx_sparks then eng.particles.set_pos(S.fx_sparks, hx, hy, hz, pocket); eng.particles.burst(S.fx_sparks, 10) end
         for vi = 1, #(S.voxels or {}) do
@@ -3954,7 +4110,7 @@ function A.fire_mech_primary(shooter, target, target_zone, pocket, dmg_scale, by
     end
 
     spawn_beam(pocket, mx, my, mz, zx, zy, target.z, bcol, bem, bw, 0.15)
-    local dmg = pw.damage * ((cw and cw.dmg) or 1.0) * (shooter.is_enemy and (0.62 * dmod.enemy_dmg) or 1.0)
+    local dmg = pw.damage * ((cw and cw.dmg) or 1.0) * (shooter.is_enemy and (0.62 * dmod.enemy_dmg * (shooter.arena_dmg_scale or 1.0)) or 1.0)
         * (is_chain and 0.62 or (w_online * 0.55 + 0.45)) * (dmg_scale or 1.0)
     if shooter.is_enemy and cfg and cfg.assist_dmg then dmg = dmg * 0.50 end
     if shooter.is_enemy and math.abs(target.speed) >= 5.5 and eng.math.rand() < 0.35 then
@@ -4016,7 +4172,7 @@ function A.fire_mech_melee(shooter, target, target_zone, pocket)
         local cfg = S.settings
         local dmod = DIFFICULTY_MODS[cfg and cfg.difficulty or "mercenary"] or DIFFICULTY_MODS.mercenary
         local dmg = shooter.is_enemy
-            and (22.0 * dmod.enemy_dmg * ((cfg and cfg.assist_dmg) and 0.50 or 1.0))
+            and (22.0 * dmod.enemy_dmg * (shooter.arena_dmg_scale or 1.0) * ((cfg and cfg.assist_dmg) and 0.50 or 1.0))
             or  (58.0 * ((S.squad and S.squad[1] and S.squad[1].alive) and 1.15 or 1.0))
         A.resolve_directional_hit(shooter.x, shooter.z, shooter.is_enemy, target, zn, dmg, pocket, "melee")
         if not shooter.is_enemy then say(eng.i18n.t("quips_cleave"), 2.8) end
@@ -4035,7 +4191,7 @@ function A.fire_mech_nuke(shooter, aim_x, aim_z, pocket, instant, warhead_kind)
     shooter.nuke_cd = nw.cooldown
     local heat_mul = (S.settings and S.settings.assist_heat) and 0.55 or 1.0
     shooter.heat = shooter.heat + nw.heat * (wkind == "emp" and 0.65 or 1.0) * heat_mul
-    if instant or not S.meshes or not S.meshes.proj_nuke then
+    if instant or (S.arena and S.arena.skip_vis) or not S.meshes or not S.meshes.proj_nuke then
         A.detonate_mini_nuke(aim_x, aim_z, pocket, wkind)
     else
         emit_sfx("nuke_launch", S.sfx and S.sfx.cannon, shooter.x, 9.8, shooter.z, pocket)
@@ -4083,7 +4239,7 @@ function A.step_enemy_mech(em, tgt, dt, b_heat, pid, skip_vis)
         local frac = (ct.a + ct.i) / math.max(1.0, ct.max_a + ct.max_i)
         if frac < 0.45 then
             em.enraged = true
-            A.trigger_hotdrop(em.x + 28.0, em.z + 34.0)
+            if not (S.arena and S.arena.active) then A.trigger_hotdrop(em.x + 28.0, em.z + 34.0) end
         end
     end
 
@@ -4260,6 +4416,750 @@ local function step_ai_units(dt, b_heat)
 end
 
 -- ---------------------------------------------------------------------------
+-- 8b. CoreUnit Arena Mode (4 Maps, 5 Escalating Waves & Tactical Bot Pilots)
+-- ---------------------------------------------------------------------------
+local ARENA_BOT_SKILLS = { "novice", "human", "ace" }
+
+function A.arena_cfg()
+    if not S.arena_cfg then
+        S.arena_cfg = { map_idx = 1, crew_idx = 1, squad_size = 5, bot_watch = false, bot_skill = "human" }
+    end
+    return S.arena_cfg
+end
+
+local function spawn_arena_silos(amap, skip_vis)
+    local pid = S.pk.planet
+    for i = 1, #(S.hazard_silos or {}) do
+        if S.hazard_silos[i].root then eng.scene.despawn(S.hazard_silos[i].root) end
+    end
+    S.hazard_silos = {}
+    local pm = S.js_mats or {}
+    local mat_ship = pm.ship or { color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.48, roughness = 0.42 }
+    local mat_cy   = pm.cyan or { color = { 0.24, 0.95, 1.0, 1.0 }, emissive = { 0.40, 2.1, 2.6 }, roughness = 0.10 }
+    local mat_amb  = pm.amb  or { color = { 1.0, 0.65, 0.18, 1.0 }, emissive = { 2.0, 1.1, 0.25 }, roughness = 0.12 }
+    local smesh = (not skip_vis) and ((S.meshes and S.meshes.pl_cryo_silo) or (S.meshes and S.meshes.cyl)) or nil
+    local sgmesh = (not skip_vis) and ((S.meshes and S.meshes.pl_cryo_silo_g) or (S.meshes and S.meshes.cyl)) or nil
+    for si = 1, #(amap.silos or {}) do
+        local sp = amap.silos[si]
+        local sr = nil
+        if smesh then
+            sr = eng.scene.spawn("ar_silo_r_" .. si)
+            eng.scene.set_pocket(sr, pid); eng.scene.set_pos(sr, sp.x, 0.0, sp.z)
+            S.planet_ents[#S.planet_ents + 1] = sr
+            S.planet_ents[#S.planet_ents + 1] = spawn_mesh(pid, sr, "ar_silo_" .. si, { 0, 0, 0 }, { 1, 1, 1 }, nil, smesh, mat_ship, false)
+            if sgmesh then
+                S.planet_ents[#S.planet_ents + 1] = spawn_mesh(pid, sr, "ar_silog_" .. si, { 0, 0, 0 }, { 1, 1, 1 }, nil, sgmesh, (sp.kind == "cryo") and mat_cy or mat_amb, false)
+            end
+        end
+        S.hazard_silos[si] = { root = sr, x = sp.x, z = sp.z, kind = sp.kind, hp = 35.0, alive = true }
+    end
+end
+
+local function scale_enemy_for_wave(em, hp_scale, dmg_scale)
+    local hs = hp_scale or 1.0
+    if hs ~= 1.0 then
+        for zi = 1, #ZONES do
+            local z = em.zones[ZONES[zi]]
+            z.a = math.max(4, math.floor(z.a * hs + 0.5))
+            z.max_a = z.a
+            z.i = math.max(4, math.floor(z.i * hs + 0.5))
+            z.max_i = z.i
+        end
+    end
+    em.arena_dmg_scale = dmg_scale or 1.0
+    em.alerted = true
+    return em
+end
+
+local function pick_arena_spawn(slot_idx, total_slots, radius, ax, az)
+    local spread = (total_slots > 1) and ((slot_idx - 1) / (total_slots - 1) - 0.5) or 0.0
+    local ang = spread * 2.15 -- fan across North/East/West bays
+    local r = radius - 13.0
+    local sx, sz = math.sin(ang) * r, -math.cos(ang) * r
+    if eng.math.dist3(sx, 0, sz, ax, 0, az) < 42.0 then
+        sx, sz = -sx, -sz
+    end
+    local yaw = math.atan2(-(ax - sx), -(az - sz)) * (180.0 / math.pi)
+    return sx, sz, yaw
+end
+
+function A.spawn_arena_wave(wave_idx, skip_vis)
+    if not S.arena or not S.arena.active then return false end
+    local waves = S.data.arena_waves or {}
+    local wd = waves[wave_idx]
+    if not wd then return false end
+    local pid = S.pk.planet
+    for i = 1, #(S.enemies or {}) do despawn_mech_visual(S.enemies[i]) end
+    for i = 1, #(S.shield_pylons or {}) do
+        if S.shield_pylons[i].root then eng.scene.despawn(S.shield_pylons[i].root) end
+    end
+    S.enemies = {}
+    S.shield_pylons = {}
+    S.arena.wave = wave_idx
+    S.arena.wave_label = wd.label or ("Wave " .. tostring(wave_idx))
+    S.arena.reinforce_q = {}
+
+    local sz_key = (S.arena.squad_size == 1) and "solo" or ((S.arena.squad_size == 3) and "lance" or "squad")
+    local sc_map = S.data.arena_size_scale or {}
+    local sz_sc = sc_map[S.arena.squad_size] or { hp = 1.0, dmg = 1.0, pylons = 2, pylon_hp = 85.0, heal_mul = 1.0, nuke_cap = 4 }
+    local roster = wd[sz_key] or wd.solo
+    local rq = (sz_key == "squad" and wd.reinforce_squad) or (sz_key == "lance" and wd.reinforce_lance) or {}
+    for i = 1, #rq do S.arena.reinforce_q[i] = rq[i] end
+
+    local ax, az, n_alive = 0.0, 32.0, 0
+    for i = 1, #(S.squad or {}) do
+        if S.squad[i].alive then ax, az, n_alive = ax + S.squad[i].x, az + S.squad[i].z, n_alive + 1 end
+    end
+    if n_alive > 0 then ax, az = ax / n_alive, az / n_alive end
+
+    local r = S.arena.radius or 78.0
+    local eff_hp = (wd.hp_scale or 1.0) * (sz_sc.hp or 1.0)
+    local eff_dmg = (wd.dmg_scale or 1.0) * (sz_sc.dmg or 1.0)
+    for i = 1, math.min(5, #roster) do
+        local ex, ez, eyaw = pick_arena_spawn(i, math.min(5, #roster), r, ax, az)
+        local em = A.create_mech_state(i, true, ex, ez, eyaw, S.data, 0, nil, 1, roster[i])
+        scale_enemy_for_wave(em, eff_hp, eff_dmg)
+        if not skip_vis then
+            spawn_mech_visual(em, pid, S.meshes, S.texs, "ar_foe_" .. wave_idx .. "_" .. i)
+            sync_mech_visual(em)
+        end
+        S.enemies[i] = em
+    end
+
+    local n_py = ((wd.pylons or 0) > 0) and (sz_sc.pylons or wd.pylons) or 0
+    if n_py > 0 then
+        local py_pts = { { -22.0, -(r - 22.0) }, { 22.0, -(r - 22.0) }, { 0.0, -(r - 16.0) } }
+        local pm = S.js_mats or {}
+        local mat_ship = pm.ship or { color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.48, roughness = 0.42 }
+        local mat_m    = pm.ship_m or { color = { 0.92, 0.94, 0.98, 1.0 }, metallic = 0.86, roughness = 0.20 }
+        local mat_cy   = pm.cyan or { color = { 0.24, 0.95, 1.0, 1.0 }, emissive = { 0.40, 2.1, 2.6 }, roughness = 0.10 }
+        local pmesh  = (not skip_vis) and ((S.meshes and S.meshes.pl_shield_pylon) or (S.meshes and S.meshes.cyl)) or nil
+        local pmmesh = (not skip_vis) and ((S.meshes and S.meshes.pl_shield_pylon_m) or (S.meshes and S.meshes.cyl)) or nil
+        local pgmesh = (not skip_vis) and ((S.meshes and S.meshes.pl_shield_pylon_g) or (S.meshes and S.meshes.cyl)) or nil
+        for pi = 1, math.min(n_py, #py_pts) do
+            local px, pz = py_pts[pi][1], py_pts[pi][2]
+            local pr, pg = nil, nil
+            if pmesh then
+                pr = eng.scene.spawn("ar_py_r_" .. wave_idx .. "_" .. pi)
+                eng.scene.set_pocket(pr, pid); eng.scene.set_pos(pr, px, 0.0, pz)
+                S.planet_ents[#S.planet_ents + 1] = pr
+                S.planet_ents[#S.planet_ents + 1] = spawn_mesh(pid, pr, "ar_py_" .. pi, { 0, 0, 0 }, { 1, 1, 1 }, nil, pmesh, mat_ship, false)
+                if pmmesh then S.planet_ents[#S.planet_ents + 1] = spawn_mesh(pid, pr, "ar_pym_" .. pi, { 0, 0, 0 }, { 1, 1, 1 }, nil, pmmesh, mat_m, false) end
+                if pgmesh then pg = spawn_mesh(pid, pr, "ar_pyg_" .. pi, { 0, 0, 0 }, { 1, 1, 1 }, nil, pgmesh, mat_cy, false); S.planet_ents[#S.planet_ents + 1] = pg end
+            end
+            S.shield_pylons[pi] = { root = pr, glow = pg, x = px, z = pz, hp = sz_sc.pylon_hp or 85.0, alive = true }
+        end
+    end
+
+    S.target_idx = 1
+    S.target_zone_idx = 2
+    if not skip_vis then
+        emit_sfx("alarm", S.sfx and S.sfx.alarm, 0, 2.0, 0, pid)
+        say("ARENA " .. S.arena.wave_label .. " (" .. tostring(#roster + #S.arena.reinforce_q) .. " Hostiles)!", 3.8)
+    end
+    return true
+end
+
+function A.build_arena_map(opts)
+    opts = opts or {}
+    local cfg = A.arena_cfg()
+    local maps = S.data.arena_maps or {}
+    local map_idx = eng.math.clamp(math.floor(opts.map_idx or cfg.map_idx or 1), 1, math.max(1, #maps))
+    local crew_idx = eng.math.clamp(math.floor(opts.crew_idx or cfg.crew_idx or (S.career and S.career.active_crew) or 1), 1, 5)
+    local squad_size = opts.squad_size or cfg.squad_size or 5
+    if squad_size ~= 1 and squad_size ~= 3 and squad_size ~= 5 then squad_size = 5 end
+    local bot_watch = (opts.bot_watch ~= nil) and (opts.bot_watch == true) or (cfg.bot_watch == true)
+    local bot_skill = opts.bot_skill or cfg.bot_skill or "human"
+    local skip_vis = opts.skip_vis == true
+    local seed = opts.seed or (7100 + map_idx * 97 + squad_size * 13)
+
+    cfg.map_idx, cfg.crew_idx, cfg.squad_size, cfg.bot_watch, cfg.bot_skill = map_idx, crew_idx, squad_size, bot_watch, bot_skill
+    local amap = maps[map_idx] or maps[1]
+    local b = S.data.biomes[amap.biome_id] or S.data.biomes.volcanic
+    local pid = S.pk.planet
+
+    local prev = (S.arena and S.arena.prev) or {
+        planet = S.selected_planet or 1,
+        contract_phase = S.contract_phase or "NONE",
+        dropship_landed = S.dropship_landed == true,
+        active_crew = (S.career and S.career.active_crew) or 1,
+    }
+    if not skip_vis then
+        A.sync_orbital_visuals(false)
+        A.sync_jumpship_visuals(nil)
+        A.sync_dropship_visuals(false)
+        A.sync_drop_visuals(false)
+        clear_planet_visuals()
+    else
+        S.beams, S.plasma_bolts, S.mortars, S.warheads, S.molten_zones, S.flashes = {}, {}, {}, {}, {}, {}
+        S.salvage_crates, S.aa_turrets, S.convoy, S.beacons, S.voxels = {}, {}, {}, {}, {}
+        S.vip, S.thumper, S.hotdrop, S.magma_vent = nil, nil, nil, nil
+    end
+
+    S.arena = {
+        active = true, skip_vis = skip_vis, map_idx = map_idx, map_id = amap.id, map_name = amap.name,
+        biome_id = amap.biome_id, heat_mod = amap.heat_mod or b.heat_mod, gravity_g = amap.gravity_g or b.gravity_g,
+        radius = amap.radius or 78.0, squad_size = squad_size, bot_watch = bot_watch, bot_skill = bot_skill,
+        wave = 1, max_waves = #(S.data.arena_waves or {}), wave_label = "", wave_pause_t = 0.0,
+        score = 0, kills = 0, ally_losses = 0, prize = 0, time = 0.0, result = nil, nuke_cd = 0.0,
+        reinforce_q = {}, obstacles = {}, prev = prev,
+    }
+    S.planet_needs_build = false
+    S.voxels = {}
+    S.beacons = {}
+    S.convoy = {}
+    S.aa_turrets = {}
+    S.vip, S.thumper, S.hotdrop, S.magma_vent = nil, nil, nil, nil
+    S.squad_order = "focus"
+    S.hold_x, S.hold_z = 0.0, 36.0
+    S.collateral_cbills = 0
+    S.nuke_type = "fission"
+    S.wind_x = amap.wind_x or 0.0
+    S.ecm_jammed, S.ecm_said, S.hotdrop_done = false, false, false
+    S.pylon_beam_acc, S.vent_cd = 0.0, 6.5
+    S.career.active_crew = crew_idx
+    eng.math.seed(seed)
+
+    local function add_pe(e) S.planet_ents[#S.planet_ents + 1] = e; return e end
+    if not skip_vis then
+        eng.fx.sky(eng, b.sky, { pocket = pid })
+        eng.render.set_retro({
+            preset = "lowres_realism", pixel_height = (S.settings and S.settings.pixel_height) or 360, sharp_upscale = 1,
+            ssao = 0.78, volumetric_fog = 0.44, fog_sun_scatter = 0.62,
+            fog_density = b.fog_density * 0.65, fog_color = b.fog_color, fog_height = 6.5, bloom = 0.48,
+        })
+        eng.render.set_water(false)
+        eng.physics.set_fluid(pid, -50.0, 1000.0, 0.0, 0.0, 0.0, false)
+        eng.physics.set_gravity(pid, 0.0, -9.81 * S.arena.gravity_g, 0.0)
+        if eng.physics.set_wind then eng.physics.set_wind(pid, S.wind_x, 0.0, 0.0) end
+        if not S.planet_sun_light then
+            S.planet_sun_light = eng.render.add_light({ type = "dir", pocket = pid, dir = { -0.55, -0.54, -0.62 }, color = b.sun, shadow = true })
+        else
+            eng.render.set_light(S.planet_sun_light, { pocket = pid, dir = { -0.55, -0.54, -0.62 }, color = b.sun })
+        end
+        local gtex = (S.texs and S.texs.biomes and S.texs.biomes[b.tex]) or (S.texs and S.texs.rivets)
+        local gmat = { tex = gtex, color = b.ground, roughness = 0.82 }
+        add_pe(spawn_mesh(pid, nil, "ar_floor", { 0.0, -0.25, 0.0 }, { 220.0, 0.5, 220.0 }, nil, (S.meshes and S.meshes.pl_ground_tile) or S.meshes.box, gmat, true))
+        if S.meshes and S.meshes.pl_horizon_skirt then
+            add_pe(spawn_mesh(pid, nil, "ar_hskirt", { 0.0, -0.08, 0.0 }, { 1.0, 1.0, 1.0 }, nil, S.meshes.pl_horizon_skirt,
+                { tex = gtex, color = { b.ground[1] * 0.88, b.ground[2] * 0.86, b.ground[3] * 0.88, 1.0 }, roughness = 0.92 }, false))
+        end
+        local pm = S.js_mats or {}
+        local mat_ship = pm.ship or { color = { 0.88, 0.90, 0.94, 1.0 }, metallic = 0.48, roughness = 0.42 }
+        local mat_m    = pm.ship_m or { color = { 0.92, 0.94, 0.98, 1.0 }, metallic = 0.86, roughness = 0.20 }
+        local mat_cy   = pm.cyan or { color = { 0.24, 0.95, 1.0, 1.0 }, emissive = { 0.40, 2.1, 2.6 }, roughness = 0.10 }
+        local mat_amb  = pm.amb  or { color = { 1.0, 0.65, 0.18, 1.0 }, emissive = { 2.0, 1.1, 0.25 }, roughness = 0.12 }
+        local mat_rock = { tex = gtex, color = { b.ground[1] * 1.12, b.ground[2] * 1.08, b.ground[3] * 1.04, 1.0 }, roughness = 0.86, cast_shadow = true }
+
+        -- Enclosed Colosseum Ring Wall (12 perimeter mesas/barricades around radius!)
+        local wr = S.arena.radius + 4.0
+        for ri = 1, 12 do
+            local ang = (ri - 1) * (math.pi * 2.0 / 12.0)
+            local wx, wz = math.sin(ang) * wr, math.cos(ang) * wr
+            local wmesh = (ri % 2 == 1) and ((S.meshes and S.meshes.pl_mesa) or S.meshes.box) or ((S.meshes and S.meshes.pl_ridge) or S.meshes.box)
+            add_pe(spawn_mesh(pid, nil, "ar_wall_" .. ri, { wx, 5.5, wz }, { 24.0, 11.0, 12.0 }, { 0.0, ang * (180.0 / math.pi), 0.0 }, wmesh, mat_rock, true))
+        end
+        spawn_biome_landmark(pid, amap.biome_id, 0.0, -(S.arena.radius - 6.0), 0.0, mat_ship, mat_m, (amap.biome_id == "volcanic") and mat_amb or mat_cy, add_pe)
+        if amap.biome_id == "volcanic" then
+            add_pe(spawn_box(pid, nil, "ar_lava", { 0.0, 0.03, 0.0 }, { 14.0, 0.06, 14.0 }, S.meshes.box, eng.fx.material("lava"), false))
+        end
+    end
+
+    -- Build tactical Arena cover blocks (voxel bunkers/towers + rock mesas) & record exact AABBs for sim parity!
+    local bps = S.data.voxel_blueprints or {}
+    local gtex = (S.texs and S.texs.biomes and S.texs.biomes[b.tex]) or (S.texs and S.texs.rivets)
+    local mat_rock = { tex = gtex, color = { b.ground[1] * 1.12, b.ground[2] * 1.08, b.ground[3] * 1.04, 1.0 }, roughness = 0.86, cast_shadow = true }
+    for ci = 1, #(amap.cover or {}) do
+        local cv = amap.cover[ci]
+        if cv.kind == "voxel" then
+            local bp = bps[cv.bp] or bps.fort_bunker
+            local sx, sz, sy, vs = bp.sx or 6, bp.sz or 6, #bp.layers, bp.vs or 1.30
+            S.arena.obstacles[#S.arena.obstacles + 1] = {
+                x0 = cv.x, x1 = cv.x + sx * vs, y0 = 0.0, y1 = sy * vs, z0 = cv.z, z1 = cv.z + sz * vs,
+            }
+            if not skip_vis then
+                local mid, vid = eng.asset.voxel_ascii(bp.layers, sx, sy, sz, vs)
+                local ve = add_pe(eng.scene.spawn("ar_vox_" .. ci))
+                eng.scene.set_pocket(ve, pid); eng.scene.set_pos(ve, cv.x, 0.0, cv.z)
+                eng.scene.set_mesh(ve, mid, { color = b.vox_col, metallic = 0.25, roughness = 0.70, cast_shadow = true })
+                eng.physics.add_body(ve, { shape = "voxel", motion = "static", pocket = pid, voxel_id = vid })
+                S.voxels[#S.voxels + 1] = { ent = ve, vid = vid, x = cv.x, z = cv.z, sx = sx, sy = sy, sz = sz, vs = vs, hits = 0 }
+            end
+        else
+            local hw, hh = (cv.w or 14.0) * 0.5, (cv.h or 9.0)
+            S.arena.obstacles[#S.arena.obstacles + 1] = {
+                x0 = cv.x - hw, x1 = cv.x + hw, y0 = 0.0, y1 = hh, z0 = cv.z - hw * 0.85, z1 = cv.z + hw * 0.85,
+            }
+            if not skip_vis then
+                local mmesh = (S.meshes and S.meshes.pl_mesa) or S.meshes.box
+                add_pe(spawn_mesh(pid, nil, "ar_cov_" .. ci, { cv.x, hh * 0.5, cv.z }, { cv.w or 14.0, hh, (cv.w or 14.0) * 0.85 }, { 0.0, cv.yaw or 0.0, 0.0 }, mmesh, mat_rock, true))
+            end
+        end
+    end
+    spawn_arena_silos(amap, skip_vis)
+
+    -- Deploy selected CoreUnit Mechs (Solo 1, Lance 3, or Full CoreUnit 5) hot & tournament-calibrated!
+    local active_set = {}
+    active_set[crew_idx] = true
+    local deployed = { crew_idx }
+    for step = 1, 4 do
+        if #deployed >= squad_size then break end
+        local idx = ((crew_idx - 1 + step) % 5) + 1
+        active_set[idx] = true
+        deployed[#deployed + 1] = idx
+    end
+    local sz_sc = (S.data.arena_size_scale and S.data.arena_size_scale[squad_size]) or { nuke_cap = 4 }
+    local arena_up = { armor_lvl = 1, gyro_lvl = 1, nuke_rack_lvl = 0 }
+    S.squad = {}
+    local slot_n = 0
+    for i = 1, 5 do
+        local is_dep = active_set[i] == true
+        if is_dep then slot_n = slot_n + 1 end
+        local ox = is_dep and ((slot_n - (squad_size + 1) * 0.5) * 11.0) or 0.0
+        local oz = (S.arena.radius - 22.0) + math.abs(ox) * 0.14
+        local m = A.create_mech_state(i, false, ox, oz, 0.0, S.data, 2, arena_up, 1)
+        m.startup_stage = 3
+        m.alive = is_dep
+        m.bot_cd = 0.0
+        if squad_size > 1 then
+            local cap = (i == 2) and (sz_sc.nuke_cap + 1) or sz_sc.nuke_cap
+            m.nukes = math.min(m.nukes, cap)
+        end
+        if is_dep and not skip_vis then
+            spawn_mech_visual(m, pid, S.meshes, S.texs, "ar_cu_" .. m.callsign)
+            sync_mech_visual(m)
+        end
+        S.squad[i] = m
+    end
+
+    if S.dropship and S.dropship.entity and not skip_vis then
+        eng.scene.set_pos(S.dropship.entity, 0.0, -90.0, 0.0)
+    end
+    S.mission_stats = { kills = 0, limbs = 0, nukes = 0, start_t = S.t or 0.0 }
+    A.spawn_arena_wave(1, skip_vis)
+    S.ui_mode = "playing"
+    if not skip_vis then
+        A.enter_stage("mech_cockpit")
+        S.ext_cam = bot_watch
+        eng.input.set_mouse_lock(not bot_watch)
+    end
+    return true
+end
+
+function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
+    if not m or not m.alive then return end
+    local sk = skill or "human"
+    m.bot_cd = math.max(0.0, (m.bot_cd or 0.0) - dt)
+
+    -- Choose target (Boss Shield Pylons take priority for human/ace; otherwise highest-threat live enemy!)
+    local tgt, best_d, tgt_pylon = nil, 1e9, nil
+    if sk ~= "novice" and A.count_live_pylons() > 0 then
+        local pbest = 1e9
+        for pi = 1, #(S.shield_pylons or {}) do
+            local py = S.shield_pylons[pi]
+            if py.alive then
+                local d = eng.math.dist3(m.x, 0, m.z, py.x, 0, py.z)
+                if d < pbest then pbest = d; tgt_pylon = py end
+            end
+        end
+    end
+    local best_score = 1e9
+    for i = 1, #(S.enemies or {}) do
+        local em = S.enemies[i]
+        if em.alive then
+            local d = eng.math.dist3(m.x, 0, m.z, em.x, 0, em.z)
+            local pri = 1.0
+            if sk ~= "novice" then
+                if em.archetype == "SHADOW" then pri = 0.68
+                elseif em.archetype == "LOCUST" and d < 36.0 then pri = 0.62
+                elseif em.is_boss and A.count_live_pylons() > 0 then pri = 1.65
+                elseif (em.shutdown_t or 0.0) > 0.0 then pri = 0.72 end
+                local ct = em.zones.CT
+                pri = pri * (0.72 + 0.28 * ((ct.a + ct.i) / math.max(1.0, ct.max_a + ct.max_i)))
+            end
+            if d * pri < best_score then best_score = d * pri; best_d = d; tgt = em end
+        end
+    end
+    if not tgt and not tgt_pylon then
+        A.step_mech_sim(m, dt, { pocket = pid, full_stop = true }, b_heat, false)
+        if not skip_vis then sync_mech_visual(m) end
+        return
+    end
+
+    -- Check hazards: incoming enemy mortars, volcanic vents, and molten slag zones!
+    local in_danger, dgx, dgz = false, 0.0, 0.0
+    for mi = 1, #(S.mortars or {}) do
+        local mr = S.mortars[mi]
+        if (not mr.is_ally) and eng.math.dist3(m.x, 0, m.z, mr.tx, 0, mr.tz) <= mr.rad + 2.5 then
+            in_danger, dgx, dgz = true, mr.tx, mr.tz; break
+        end
+    end
+    if (not in_danger) and S.magma_vent and eng.math.dist3(m.x, 0, m.z, S.magma_vent.x, 0, S.magma_vent.z) <= 8.5 then
+        in_danger, dgx, dgz = true, S.magma_vent.x, S.magma_vent.z
+    end
+    if (not in_danger) then
+        for zi = 1, #(S.molten_zones or {}) do
+            local mz = S.molten_zones[zi]
+            if eng.math.dist3(m.x, 0, m.z, mz.x, 0, mz.z) <= mz.rad + 1.5 then
+                in_danger, dgx, dgz = true, mz.x, mz.z; break
+            end
+        end
+    end
+
+    local aim_x = tgt_pylon and tgt_pylon.x or tgt.x
+    local aim_z = tgt_pylon and tgt_pylon.z or tgt.z
+    local aim_d = eng.math.dist3(m.x, 0, m.z, aim_x, 0, aim_z)
+    local bearing = math.atan2(-(aim_x - m.x), -(aim_z - m.z)) * (180.0 / math.pi)
+
+    if m.bot_cd <= 0.0 then
+        m.bot_cd = (sk == "novice") and 0.45 or ((sk == "human") and 0.18 or 0.0)
+        m.bot_orbit_t = (m.bot_orbit_t or 0.0) + math.max(dt, m.bot_cd)
+        if m.bot_orbit_t >= 3.2 then m.bot_orbit_t = 0.0; m.orbit_dir = -(m.orbit_dir or 1.0) end
+        local pref_min, pref_max = 36.0, 62.0
+        if m.callsign == "DRDOOM" then pref_min, pref_max = 56.0, 92.0
+        elseif m.callsign == "BLOODMAKER" then pref_min, pref_max = 20.0, 44.0
+        elseif m.callsign == "C6P" then pref_min, pref_max = 34.0, 58.0
+        elseif m.callsign == "FOENX" then pref_min, pref_max = 36.0, 62.0 end
+        local leg_off = 0.0
+        if in_danger and (sk ~= "novice" or eng.math.rand() < 0.25) then
+            local away = math.atan2(-(m.x - dgx), -(m.z - dgz)) * (180.0 / math.pi)
+            m.bot_leg_yaw = away
+            m.bot_jet = (m.jet_fuel > 24.0)
+            m.bot_dash = (sk ~= "novice" and (m.dash_t or 0.0) <= 0.0 and m.jet_fuel >= 36.0) and ((m.orbit_dir or 1.0) > 0 and 1 or -1) or 0
+        else
+            m.bot_jet = false
+            m.bot_dash = 0
+            if aim_d > pref_max then leg_off = 22.0 * (m.orbit_dir or 1.0)
+            elseif aim_d < pref_min then leg_off = 124.0 * (m.orbit_dir or 1.0)
+            else leg_off = 68.0 * (m.orbit_dir or 1.0) end
+            m.bot_leg_yaw = bearing + leg_off
+        end
+        local jitter = (sk == "novice") and eng.math.range(-22.0, 22.0) or ((sk == "human") and eng.math.range(-5.0, 5.0) or 0.0)
+        m.bot_aim_yaw = bearing + jitter
+        if m.callsign == "C6P" then m.fire_mode = (m.heat > 42.0 and sk ~= "novice") and "chain" or "alpha" end
+    end
+
+    local leg_dy = (((m.bot_leg_yaw or bearing) - m.leg_yaw + 540.0) % 360.0) - 180.0
+    -- Shield-siding on human/ace FOENX while cannon is cooling down!
+    local want_torso_world = m.bot_aim_yaw or bearing
+    if m.callsign == "FOENX" and sk ~= "novice" and m.fire_cd > 0.14 and not m.zones.LT.lost then
+        want_torso_world = bearing - ((sk == "ace") and 68.0 or 58.0)
+    end
+    local want_torso = ((want_torso_world - m.leg_yaw + 540.0) % 360.0) - 180.0
+    local max_tturn = (sk == "novice") and 75.0 or 145.0
+    local t_step = eng.math.clamp(want_torso - m.torso_yaw, -max_tturn * dt, max_tturn * dt)
+    m.throttle_step = (sk == "novice" and (math.floor((S.t or 0) * 2) % 3 == 0)) and 1 or 3
+
+    local dash_d = m.bot_dash or 0
+    m.bot_dash = 0
+    A.step_mech_sim(m, dt, {
+        leg_turn = eng.math.clamp(-leg_dy / 22.0, -1.0, 1.0),
+        torso_dyaw = t_step,
+        jet = m.bot_jet == true,
+        dash_dir = dash_d,
+        pocket = pid,
+    }, b_heat, false)
+
+    -- Emergency Cryo-Coolant Flush
+    local cool_thr = (sk == "novice") and 94.0 or ((sk == "human") and 74.0 or 70.0)
+    if (m.coolant or 0) > 0 and m.heat >= cool_thr then
+        A.use_coolant_flush(m)
+    end
+
+    -- FOENX Nano-Weld support on wounded teammates (or self-patch in Solo when CT < 55%)!
+    if m.spec.perk == "medic" and m.fire_cd <= 0.0 and sk ~= "novice" then
+        local hurt, worst_f = nil, 0.72
+        for k = 1, #(S.squad or {}) do
+            local sm = S.squad[k]
+            if sm.alive and sm ~= m and eng.math.dist3(m.x, 0, m.z, sm.x, 0, sm.z) <= 52.0 then
+                local ct = sm.zones.CT
+                local f = ct.a / math.max(1.0, ct.max_a)
+                if f < worst_f then worst_f = f; hurt = sm end
+            end
+        end
+        if (not hurt) and (S.arena and S.arena.squad_size == 1) and m.heat < 68.0 then
+            local ct = m.zones.CT
+            if (ct.a / math.max(1.0, ct.max_a)) < 0.62 then hurt = m end
+        end
+        if hurt and A.heal_weakest_zone(hurt, S.data.weapons.nano_weld.heal) then
+            m.fire_cd = (hurt == m) and 1.25 or 1.15
+            m.heat = m.heat + S.data.weapons.nano_weld.heat
+            if hurt ~= m then
+                spawn_beam(pid, m.x, 7.6, m.z, hurt.x, 7.6, hurt.z, { 0.25, 1.0, 0.72, 1.0 }, { 0.35, 1.8, 1.1 }, 0.22, 0.25)
+            end
+        end
+    end
+
+    -- Tactical Mini-Nuke (respects squad-shared arena.nuke_cd so squads coordinate rather than carpet-nuke 1 pixel!)
+    local ar_ncd = (S.arena and S.arena.nuke_cd) or 0.0
+    if m.nukes > 0 and m.nuke_cd <= 0.0 and ar_ncd <= 0.0 and m.heat < 74.0 and sk ~= "novice" then
+        local wkind, nx, nz = nil, nil, nil
+        if tgt_pylon and aim_d <= 95.0 then
+            wkind, nx, nz = "emp", tgt_pylon.x, tgt_pylon.z
+        elseif tgt and best_d <= 92.0 then
+            local near_n = 0
+            for ei = 1, #(S.enemies or {}) do
+                local oe = S.enemies[ei]
+                if oe.alive and eng.math.dist3(tgt.x, 0, tgt.z, oe.x, 0, oe.z) <= 18.0 then near_n = near_n + 1 end
+            end
+            local c6p_solo_nuke = (m.callsign == "C6P" and (S.arena and S.arena.squad_size == 1) and m.nukes >= 2 and (tgt.archetype == "DREAD" or tgt.archetype == "SHADOW"))
+            if (near_n >= 2) or (tgt.is_boss and A.count_live_pylons() == 0) or c6p_solo_nuke or (sk == "ace" and tgt.archetype == "DREAD" and m.nukes >= 2) then
+                wkind = (tgt.archetype == "SHADOW" or (sk == "ace" and near_n >= 3 and m.heat > 56.0)) and "emp" or "fission"
+                nx, nz = tgt.x, tgt.z
+            end
+        end
+        if wkind and nx then
+            if A.fire_mech_nuke(m, nx, nz, pid, skip_vis, wkind) and S.arena then
+                S.arena.nuke_cd = (S.arena.squad_size > 1) and 5.0 or 1.5
+            end
+        end
+    end
+
+    -- Tactical Hazard Silo popping on ace/human!
+    if sk ~= "novice" and m.fire_cd <= 0.0 and m.heat < 82.0 then
+        for si = 1, #(S.hazard_silos or {}) do
+            local sl = S.hazard_silos[si]
+            if sl.alive then
+                local sd = eng.math.dist3(m.x, 0, m.z, sl.x, 0, sl.z)
+                if sd <= 88.0 then
+                    local want_pop = (sl.kind == "cryo" and m.heat >= 64.0 and sd <= 18.0)
+                    if (not want_pop) and sl.kind == "fuel" then
+                        for ei = 1, #(S.enemies or {}) do
+                            local em = S.enemies[ei]
+                            if em.alive and eng.math.dist3(sl.x, 0, sl.z, em.x, 0, em.z) <= 13.5 then want_pop = true; break end
+                        end
+                    end
+                    if want_pop then
+                        local sy = math.atan2(-(sl.x - m.x), -(sl.z - m.z)) * (180.0 / math.pi)
+                        m.torso_yaw = eng.math.clamp(((sy - m.leg_yaw + 540.0) % 360.0) - 180.0, -95.0, 95.0)
+                        A.fire_mech_primary(m, nil, nil, pid, 1.0, false)
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    -- Close-range Heavy Metal Melee Cleave (zero heat!)
+    if tgt and best_d <= 18.5 and (m.melee_cd or 0.0) <= 0.0 and sk ~= "novice" then
+        A.fire_mech_melee(m, tgt, (tgt.shutdown_t > 0.0) and "HD" or "CT", pid)
+    end
+
+    -- Primary Cannon Fire (honors real reticle aim cone & raycast cover!)
+    local max_h = (sk == "novice") and 94.0 or ((sk == "human") and 86.0 or 88.0)
+    if m.fire_cd <= 0.0 and m.heat < max_h then
+        if tgt_pylon and aim_d <= 122.0 then
+            local py_yaw = math.atan2(-(tgt_pylon.x - m.x), -(tgt_pylon.z - m.z)) * (180.0 / math.pi)
+            local diff_py = math.abs(((py_yaw - (m.leg_yaw + m.torso_yaw) + 540.0) % 360.0) - 180.0)
+            if diff_py <= 12.0 then
+                A.fire_mech_primary(m, nil, nil, pid, 1.0, false)
+            end
+        elseif tgt then
+            local zn = "CT"
+            if sk == "ace" then
+                if (tgt.shutdown_t or 0.0) > 0.0 or tgt.archetype == "SHADOW" then zn = "HD"
+                elseif tgt.archetype == "DREAD" and not tgt.zones.RA.lost and tgt.zones.CT.a > 55 then zn = "RA" end
+            elseif sk == "novice" then
+                zn = ZONES[(math.floor((S.t or 0) * 5 + m.crew_idx) % #ZONES) + 1]
+            end
+            A.fire_mech_primary(m, tgt, zn, pid, 1.0, false)
+        end
+    end
+    if not skip_vis then sync_mech_visual(m) end
+end
+
+function A.step_arena_sim(dt, skip_vis)
+    local ar = S.arena
+    if not ar or not ar.active or ar.result then return end
+    local pid = S.pk.planet
+    local b_heat = ar.heat_mod or 1.0
+    ar.time = ar.time + dt
+    ar.nuke_cd = math.max(0.0, (ar.nuke_cd or 0.0) - dt)
+    if skip_vis then
+        S.t = (S.t or 0.0) + dt
+        A.step_projectiles(dt)
+    end
+    A.step_planet_hazards_and_contracts(dt)
+
+    -- Evaluate SHADOW ECM Dome for HUD/Player!
+    local pmech = S.squad[S.career.active_crew]
+    local jammed = false
+    if pmech and pmech.alive then
+        for i = 1, #(S.enemies or {}) do
+            local em = S.enemies[i]
+            if em.alive and em.has_ecm and (not em.zones.HD.lost) and (em.emp_t or 0.0) <= 0.0 and em.shutdown_t <= 0.0 then
+                local d = eng.math.dist3(pmech.x, 0, pmech.z, em.x, 0, em.z)
+                if d <= 95.0 and d > 35.0 then jammed = true; break end
+            end
+        end
+    end
+    S.ecm_jammed = jammed
+
+    -- Auto-transfer active pilot control to next surviving CoreUnit Mech if active Mech goes down!
+    local live_allies = 0
+    local first_alive = nil
+    for i = 1, #(S.squad or {}) do
+        if S.squad[i].alive then
+            live_allies = live_allies + 1
+            if not first_alive then first_alive = i end
+        end
+    end
+    if live_allies == 0 then
+        ar.result = "fail"
+        ar.prize = ar.wave * 600
+        if not skip_vis then
+            S.career.cbills = (S.career.cbills or 0) + ar.prize
+            S.ui_mode = "arena_fail"
+            eng.input.set_mouse_lock(false)
+            emit_sfx("fail", S.sfx and S.sfx.alarm, 0, 1.5, 0, S.pocket)
+            say(eng.i18n.t("quips_arena_fail"), 4.8)
+        end
+        return
+    end
+    if (not pmech or not pmech.alive) and first_alive then
+        S.career.active_crew = first_alive
+        pmech = S.squad[first_alive]
+        if not skip_vis then sync_active_cockpit() end
+    end
+
+    -- Step CoreUnit Mechs (Bot Watch drives ALL deployed Mechs; Player mode drives wingmen with tactical CoreUnit AI!)
+    for i = 1, #(S.squad or {}) do
+        local m = S.squad[i]
+        if m.alive then
+            if ar.bot_watch or skip_vis or i ~= S.career.active_crew then
+                local sk = (ar.bot_watch or skip_vis) and ar.bot_skill or "human"
+                A.step_coreunit_bot(m, dt, b_heat, pid, sk, skip_vis)
+            end
+        end
+    end
+
+    -- Step Live Enemy Mechs (real A.step_enemy_mech targeting nearest/active CoreUnit Mech!)
+    local live_foes = 0
+    for i = 1, #(S.enemies or {}) do
+        local em = S.enemies[i]
+        if em.alive then
+            live_foes = live_foes + 1
+            local tgt, best_score = nil, 1e9
+            for k = 1, #(S.squad or {}) do
+                local sm = S.squad[k]
+                if sm.alive then
+                    local d = eng.math.dist3(em.x, 0, em.z, sm.x, 0, sm.z)
+                    local score = ((not ar.bot_watch) and sm == pmech) and (d * 0.72) or d
+                    if score < best_score then best_score = score; tgt = sm end
+                end
+            end
+            if tgt then A.step_enemy_mech(em, tgt, dt, b_heat, pid, skip_vis) end
+        end
+    end
+
+    -- Deploy queued mid-wave reinforcements when <= 3 enemies remain (keeps <= 5 live enemy rigs always!)
+    local sc_map = S.data.arena_size_scale or {}
+    local sz_sc = sc_map[ar.squad_size] or { hp = 1.0, dmg = 1.0, heal_mul = 1.0, nuke_cap = 4 }
+    if live_foes <= 3 and #(ar.reinforce_q or {}) > 0 then
+        local wd = S.data.arena_waves[ar.wave]
+        local eff_hp = (wd and wd.hp_scale or 1.0) * (sz_sc.hp or 1.0)
+        local eff_dmg = (wd and wd.dmg_scale or 1.0) * (sz_sc.dmg or 1.0)
+        local r = ar.radius or 78.0
+        local ax, az = pmech and pmech.x or 0.0, pmech and pmech.z or 0.0
+        while live_foes < 5 and #ar.reinforce_q > 0 do
+            local arch = table.remove(ar.reinforce_q, 1)
+            local slot_i = nil
+            for k = 1, #S.enemies do
+                if not S.enemies[k].alive then
+                    despawn_mech_visual(S.enemies[k])
+                    slot_i = k
+                    break
+                end
+            end
+            if not slot_i and #S.enemies < 5 then slot_i = #S.enemies + 1 end
+            if slot_i then
+                local ex, ez, eyaw = pick_arena_spawn(slot_i, 5, r, ax, az)
+                local em = A.create_mech_state(slot_i, true, ex, ez, eyaw, S.data, 0, nil, 1, arch)
+                scale_enemy_for_wave(em, eff_hp, eff_dmg)
+                if not skip_vis then
+                    spawn_mech_visual(em, pid, S.meshes, S.texs, "ar_rf_" .. ar.wave .. "_" .. slot_i .. "_" .. math.floor((S.t or 0) * 10))
+                    sync_mech_visual(em)
+                end
+                S.enemies[slot_i] = em
+                live_foes = live_foes + 1
+            else
+                break
+            end
+        end
+    end
+
+    -- Wave Clear -> Breather & Field Resupply -> Next Wave OR Arena Champion Victory!
+    if live_foes == 0 and #(ar.reinforce_q or {}) == 0 then
+        if ar.wave >= ar.max_waves then
+            ar.result = "win"
+            ar.score = ar.score + 2000 + live_allies * 400
+            ar.prize = 3500 + ar.score
+            if not skip_vis then
+                S.career.cbills = (S.career.cbills or 0) + ar.prize
+                A.save_career(S.career)
+                S.ui_mode = "arena_win"
+                eng.input.set_mouse_lock(false)
+                emit_sfx("payout", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pocket)
+                say(eng.i18n.t("quips_arena_win"), 5.2)
+            end
+            return
+        end
+        if ar.wave_pause_t <= 0.0 then
+            local wd = S.data.arena_waves[ar.wave]
+            local res = wd and wd.resupply or {}
+            local hmul = sz_sc.heal_mul or 1.0
+            ar.score = ar.score + ar.wave * 500
+            for i = 1, #(S.squad or {}) do
+                local m = S.squad[i]
+                if m.alive then
+                    if (res.heal or 0.0) > 0.0 then
+                        A.heal_weakest_zone(m, res.heal * hmul)
+                        A.heal_weakest_zone(m, res.heal * 0.65 * hmul)
+                    end
+                    m.heat = math.max(0.0, m.heat - 35.0)
+                    m.jet_fuel = 100.0
+                    m.coolant = math.min(3, (m.coolant or 0) + (res.coolant or 0))
+                    local grant_n = (ar.squad_size == 1 or i == S.career.active_crew or i == 2) and (res.nukes or 0) or 0
+                    m.nukes = math.min(sz_sc.nuke_cap and math.max(2, sz_sc.nuke_cap) or 4, (m.nukes or 0) + grant_n)
+                end
+            end
+            if res.silos then
+                local amap = S.data.arena_maps[ar.map_idx]
+                if amap then spawn_arena_silos(amap, skip_vis) end
+            end
+            ar.wave_pause_t = skip_vis and 0.05 or 3.2
+            if not skip_vis then
+                emit_sfx("chime", S.sfx and S.sfx.chime, 0, 1.5, 0, S.pocket)
+                say(eng.i18n.t("quips_arena_wave_clear"), 3.0)
+            end
+        else
+            ar.wave_pause_t = ar.wave_pause_t - dt
+            if ar.wave_pause_t <= 0.0 then
+                ar.wave_pause_t = 0.0
+                A.spawn_arena_wave(ar.wave + 1, skip_vis)
+            end
+        end
+    end
+end
+
+function A.exit_arena()
+    local prev = S.arena and S.arena.prev
+    S.arena = nil
+    clear_planet_visuals()
+    if prev then
+        S.selected_planet = prev.planet or 1
+        S.contract_phase = prev.contract_phase or "NONE"
+        S.dropship_landed = prev.dropship_landed == true
+        if S.career then S.career.active_crew = prev.active_crew or 1 end
+    end
+    S.planet_needs_build = true
+    S.ui_mode = "playing"
+    A.enter_stage("station")
+    eng.input.set_mouse_lock(true)
+    return true
+end
+
+-- ---------------------------------------------------------------------------
 -- 9. Seamless First-Person Transitions (Zero-Shortcut State Machine)
 -- ---------------------------------------------------------------------------
 local function apply_stage_lighting(stage)
@@ -4414,7 +5314,7 @@ local function apply_stage_lighting(stage)
         set_sp(1, S.pk.shuttle, {  0.00, 3.15,  2.85 }, { 0, -1, 0 }, { 2.30, 1.35, 0.48 }, 5.8, 0.78) -- Aft airlock hatch spotlight
     else
         local pl = S.solar and S.solar.planets[S.selected_planet]
-        local b = pl and pl.biome
+        local b = (S.arena and S.arena.active) and S.data.biomes[S.arena.biome_id] or (pl and pl.biome)
         if b then
             eng.render.set_retro({
                 preset = "lowres_realism", pixel_height = ph, sharp_upscale = 1,
@@ -4440,6 +5340,13 @@ local function sync_active_cockpit()
     local act = (S.career and S.career.active_crew) or 1
     for i = 1, #S.cp_rigs do
         eng.scene.set_pos(S.cp_rigs[i], 0.0, (i == act) and 0.0 or -80.0, 0.0)
+    end
+    local pm = S.squad and S.squad[act]
+    if pm and pm.parts and S.cp_win_ext then
+        local rig = pm.parts.rig or CHASSIS_RIG.XRAY
+        eng.scene.set_parent(S.cp_win_ext, pm.parts.torso)
+        eng.scene.set_pos(S.cp_win_ext, 0.0, rig.cy or 2.50, rig.cz or -1.96)
+        eng.scene.set_rot_deg(S.cp_win_ext, 0.0, 180.0, 0.0)
     end
     S.cp_last_sw = -1
 end
@@ -4980,20 +5887,13 @@ function A.enter_stage(stage)
         A.sync_jumpship_visuals(nil)
         A.sync_dropship_visuals(false)
         A.sync_drop_visuals(false)
-        if S.planet_needs_build or #(S.planet_ents or {}) == 0 then
+        if (not (S.arena and S.arena.active)) and (S.planet_needs_build or #(S.planet_ents or {}) == 0) then
             A.build_planet_surface(S.solar.planets[S.selected_planet])
         end
         sync_planet_squad_visuals(true)
         S.px, S.py, S.pz, S.yaw, S.pitch = 0.0, 1.75, -0.2, 0.0, 0.0
         S.ext_cam = false
         sync_active_cockpit()
-        local pm = S.squad[S.career.active_crew]
-        if pm and pm.parts then
-            local rig = pm.parts.rig or CHASSIS_RIG.XRAY
-            eng.scene.set_parent(S.cp_win_ext, pm.parts.torso)
-            eng.scene.set_pos(S.cp_win_ext, 0.0, rig.cy or 2.50, rig.cz or -1.96)
-            eng.scene.set_rot_deg(S.cp_win_ext, 0.0, 180.0, 0.0)
-        end
     elseif stage == "planet_eva" then
         S.pocket = S.pk.planet
         A.sync_orbital_visuals(false)
@@ -5007,7 +5907,8 @@ function A.enter_stage(stage)
     end
     apply_stage_lighting(stage)
     local pl = S.solar and S.solar.planets and S.solar.planets[S.selected_planet or 1]
-    emit_sfx("stage_" .. tostring(stage), nil, 0, 1.5, 0, S.pocket, pl and pl.biome_id or "")
+    local bid = (S.arena and S.arena.active) and S.arena.biome_id or (pl and pl.biome_id or "")
+    emit_sfx("stage_" .. tostring(stage), nil, 0, 1.5, 0, S.pocket, bid)
 end
 
 function A.trigger_contract_failure(reason)
@@ -5257,6 +6158,10 @@ function A.get_current_objective()
         return S.dropship_landed and "obj_return_bridge" or "obj_drop_planet", 0.0, 4.0, 56.0, S.pk and S.pk.planet
     else
         local pm = S.squad and S.squad[S.career and S.career.active_crew or 1]
+        if S.arena and S.arena.active then
+            local foe = find_nearest_alive(S.enemies, pm and pm.x or 0, pm and pm.z or 0)
+            return "obj_arena", foe and foe.x or 0.0, 10.0, foe and foe.z or -40.0, S.pk and S.pk.planet
+        end
         if pm and pm.startup_stage < 3 then return "obj_startup", 0.0, 2.0, -1.5, S.pk and S.pk.cockpit end
         if ph == "EXTRACT" then return "obj_extract", 0.0, 6.0, 44.0, S.pk and S.pk.planet end
         local kind = pl and pl.contract and pl.contract.kind or "fight"
@@ -5288,8 +6193,10 @@ function A.build_radar_csv(pm)
     if not pm then return "" end
     local rad = (pm.leg_yaw + pm.torso_yaw) * (math.pi / 180.0)
     local cr, sr = math.cos(rad), math.sin(rad)
+    local ar_on = S.arena and S.arena.active
     local pl = S.solar and S.solar.planets and S.solar.planets[S.selected_planet or 1]
-    local range = (pl and (pl.biome_id == "glacial" or pl.biome_id == "swamp")) and 140.0 or 260.0
+    local bid = ar_on and S.arena.biome_id or (pl and pl.biome_id)
+    local range = ar_on and ((S.arena.radius or 80.0) * 1.35) or ((bid == "glacial" or bid == "swamp") and 140.0 or 260.0)
     local out = {}
     local function add_blip(tag, wx, wz)
         local dx, dz = wx - pm.x, wz - pm.z
@@ -5326,7 +6233,7 @@ function A.build_radar_csv(pm)
             add_blip("S", sal.x, sal.z)
         end
     end
-    add_blip("D", 0.0, 44.0)
+    if not ar_on then add_blip("D", 0.0, 44.0) end
     return table.concat(out, ";")
 end
 
@@ -5850,9 +6757,9 @@ function A.dispatch_web_cmd(cmd)
         S.debrief = nil
         eng.input.set_mouse_lock(true)
     elseif cmd == 3 then
-        A.retry_contract()
+        if S.arena and S.arena.active then A.build_arena_map() else A.retry_contract() end
     elseif cmd == 4 then
-        A.abort_contract()
+        if S.arena and S.arena.active then A.exit_arena() else A.abort_contract() end
     elseif cmd == 5 then
         local sl = S.career.slot or 1
         S.career = A.new_career(4242 + sl * 71, sl)
@@ -5933,6 +6840,38 @@ function A.dispatch_web_cmd(cmd)
         S.pitch = 0.0
         local pm = S.squad and S.squad[S.career.active_crew]
         if pm then pm.arm_pitch = 0.0; pm.torso_yaw = 0.0 end
+    elseif cmd == 32 then
+        A.build_arena_map()
+    elseif cmd == 33 then
+        local c = A.arena_cfg()
+        c.map_idx = (c.map_idx % #(S.data.arena_maps or { 1 })) + 1
+    elseif cmd == 34 then
+        local c = A.arena_cfg()
+        c.crew_idx = (c.crew_idx % 5) + 1
+    elseif cmd == 35 then
+        local c = A.arena_cfg()
+        c.squad_size = (c.squad_size == 1) and 3 or ((c.squad_size == 3) and 5 or 1)
+    elseif cmd == 36 then
+        local c = A.arena_cfg()
+        c.bot_watch = not c.bot_watch
+        if S.arena and S.arena.active then
+            S.arena.bot_watch = c.bot_watch
+            S.ext_cam = c.bot_watch
+        end
+    elseif cmd == 37 then
+        if S.arena and S.arena.active then A.exit_arena() end
+    elseif cmd >= 38 and cmd <= 41 then
+        A.arena_cfg().map_idx = cmd - 37
+    elseif cmd >= 42 and cmd <= 46 then
+        A.arena_cfg().crew_idx = cmd - 41
+    elseif cmd == 47 then A.arena_cfg().squad_size = 1
+    elseif cmd == 48 then A.arena_cfg().squad_size = 3
+    elseif cmd == 49 then A.arena_cfg().squad_size = 5
+    elseif cmd == 50 then
+        local c = A.arena_cfg()
+        local nxt = { novice = "human", human = "ace", ace = "novice" }
+        c.bot_skill = nxt[c.bot_skill or "human"] or "human"
+        if S.arena and S.arena.active then S.arena.bot_skill = c.bot_skill end
     end
 end
 
@@ -5943,6 +6882,7 @@ local function poll_web_cmd()
         + (eng.input.down("p3_left") and 4 or 0)
         + (eng.input.down("p3_right") and 8 or 0)
         + (eng.input.down("p3_act") and 16 or 0)
+        + (ui_down("cmd_hi") and 32 or 0)
     if bits > 0 and bits ~= S.prev_web_cmd then
         A.dispatch_web_cmd(bits)
     end
@@ -5974,6 +6914,9 @@ local function emit_ui_telemetry()
     local thr_pct = pm and math.floor((THROTTLE_FRACS[pm.throttle_step] or 0) * 100) or 0
     local obj_key = A.get_current_objective()
     local cfg = S.settings or A.default_settings()
+    local ar = S.arena
+    local ar_on = ar and ar.active
+    local acfg = A.arena_cfg()
     local settings_csv = table.concat({
         cfg.lang, cfg.difficulty, tostring(cfg.pixel_height), string.format("%.2f", cfg.brightness),
         cfg.reduced_motion and "1" or "0", cfg.invert_y and "1" or "0", string.format("%.2f", cfg.touch_sens),
@@ -5987,12 +6930,14 @@ local function emit_ui_telemetry()
             S.debrief.system_cleared and "1" or "0",
         }, ",")
     end
+    local world_lbl = ar_on and ("ARENA: " .. (ar.map_name or "CAULDRON") .. " [W" .. ar.wave .. "/" .. ar.max_waves .. "]")
+        or (pl.name .. " (" .. pl.biome.label .. ")")
     local fields = {
         S.stage,
         crew.callsign,
         tostring(S.career.cbills),
-        clean_pipe(pl.name .. " (" .. pl.biome.label .. ")"),
-        S.contract_phase,
+        clean_pipe(world_lbl),
+        ar_on and ("ARENA_W" .. tostring(ar.wave)) or S.contract_phase,
         tostring(thr_pct),
         tostring(pm and math.floor(pm.leg_yaw + 0.5) or 0),
         tostring(pm and math.floor(pm.torso_yaw + 0.5) or 0),
@@ -6034,6 +6979,24 @@ local function emit_ui_telemetry()
         S.last_ui_telemetry2 = payload2
         eng.log.info("@JENS_UI2|" .. payload2)
     end
+    local foes_n = 0
+    if ar_on then
+        for i = 1, #(S.enemies or {}) do if S.enemies[i].alive then foes_n = foes_n + 1 end end
+        foes_n = foes_n + #(ar.reinforce_q or {})
+    end
+    local arena_csv = table.concat({
+        ar_on and "1" or "0",
+        tostring(ar_on and ar.map_idx or acfg.map_idx),
+        tostring(ar_on and ar.wave or 0),
+        tostring(ar_on and ar.max_waves or #(S.data.arena_waves or {})),
+        tostring(foes_n),
+        tostring(ar_on and ar.squad_size or acfg.squad_size),
+        (ar_on and ar.bot_watch or acfg.bot_watch) and "1" or "0",
+        tostring(ar_on and ar.bot_skill or acfg.bot_skill),
+        tostring(ar_on and (ar.score or 0) or 0),
+        tostring(ar_on and (ar.prize or 0) or 0),
+        tostring(acfg.crew_idx or 1),
+    }, ",")
     local payload3 = table.concat({
         tostring(pm and math.floor((pm.jet_fuel or 100.0) + 0.5) or 100),
         tostring(pm and (pm.coolant or 0) or 0),
@@ -6042,6 +7005,7 @@ local function emit_ui_telemetry()
         S.ecm_jammed and "1" or "0",
         tostring(A.count_live_pylons()),
         string.format("%.1f", S.wind_x or 0.0),
+        arena_csv,
     }, "|")
     if payload3 ~= S.last_ui_telemetry3 then
         S.last_ui_telemetry3 = payload3
@@ -6106,13 +7070,20 @@ function update(dt)
         A.fire_mech_nuke(dm, -8.0, -120.0, S.pk.planet); dm.nuke_cd = 0.0; A.fire_mech_primary(dm, S.enemies[1], "RA", S.pk.planet)
     end
 
-    -- Non-playing overlay modes (Pause / Failure / Debrief / Settings / Help / Credits / Comms)
+    -- Non-playing overlay modes (Pause / Failure / Debrief / Arena Win/Fail / Settings / Help / Credits / Comms)
     if S.ui_mode ~= "playing" then
         if act_pressed("up") then S.menu_cursor = math.max(1, (S.menu_cursor or 1) - 1) end
         if act_pressed("down") then S.menu_cursor = math.min(5, (S.menu_cursor or 1) + 1) end
         if S.ui_mode == "failed" then
             if act_pressed("interact") or act_pressed("fire") then A.retry_contract()
             elseif act_pressed("jump") then A.abort_contract() end
+        elseif S.ui_mode == "arena_win" or S.ui_mode == "arena_fail" then
+            if act_pressed("interact") or act_pressed("fire") then A.build_arena_map()
+            elseif act_pressed("jump") then
+                local c = A.arena_cfg()
+                c.map_idx = (c.map_idx % #(S.data.arena_maps or { 1 })) + 1
+                A.build_arena_map()
+            elseif act_pressed("switch_crew") then A.exit_arena() end
         elseif S.ui_mode == "debrief" then
             if act_pressed("interact") or act_pressed("fire") or act_pressed("jump") then S.ui_mode = "playing"; S.debrief = nil end
         elseif S.ui_mode == "paused" then
@@ -6237,6 +7208,14 @@ function update(dt)
             S.prompt = "[E] Board CoreUnit Orbital Shuttle"
             S.act_pri = "BOARD SHUTTLE"
             if use then S.shuttle_dock = "station"; A.enter_stage("shuttle_walk") end
+        elseif eng.math.dist3(S.px, 0, S.pz, -9.4, 0, -7.8) < 3.0 then
+            local ac = A.arena_cfg()
+            local am = S.data.arena_maps[ac.map_idx] or S.data.arena_maps[1]
+            S.prompt = "[E] Combat Sim Arena: " .. am.name .. " (" .. ac.squad_size .. " Mechs) | [Space] Next Map"
+            S.act_pri = "LAUNCH ARENA"
+            S.act_sub = "NEXT MAP"
+            if sub_btn then ac.map_idx = (ac.map_idx % #S.data.arena_maps) + 1 end
+            if use then ac.crew_idx = S.career.active_crew; A.build_arena_map() end
         end
 
     elseif S.stage == "shuttle_walk" then
@@ -6334,6 +7313,14 @@ function update(dt)
                 emit_sfx("jukebox", S.sfx and S.sfx.chime, 31.2, 1.8, 14.5, S.pk.jumpship, tostring(S.juke_track))
                 say(eng.i18n.t("quips_jukebox") .. " [TRACK " .. tostring(S.juke_track) .. "/3]", 4.0)
             end
+        elseif eng.math.dist3(S.px, 0, S.pz, 31.2, 0, 18.6) < 3.4 then
+            local ac = A.arena_cfg()
+            local am = S.data.arena_maps[ac.map_idx] or S.data.arena_maps[1]
+            S.prompt = "[E] Combat Sim Arena: " .. am.name .. " (" .. ac.squad_size .. " Mechs) | [Space] Next Map"
+            S.act_pri = "LAUNCH ARENA"
+            S.act_sub = "NEXT MAP"
+            if sub_btn then ac.map_idx = (ac.map_idx % #S.data.arena_maps) + 1 end
+            if use then ac.crew_idx = S.career.active_crew; A.build_arena_map() end
         elseif in_pool then
             S.prompt = "[E] 0.8G Hydro-Pool Cannonball Splash!"
             S.act_pri = "SPLASH!"
@@ -6473,8 +7460,27 @@ function update(dt)
                 local sk = { "quips_startup_1", "quips_startup_2", "quips_startup_3" }
                 say(eng.i18n.t(sk[pm.startup_stage]), 3.0)
             end
+        elseif S.arena and S.arena.active and S.arena.bot_watch then
+            -- Live AI-vs-AI Arena Spectator Mode (Tab cycles watched live CoreUnit Mech, C toggles 3rd-person/Cockpit, E takes manual control!)
+            if cam_btn then S.ext_cam = not S.ext_cam end
+            if tab or ui_pressed("next_tgt") then
+                for step = 1, 5 do
+                    local cand = ((S.career.active_crew - 1 + step) % 5) + 1
+                    if S.squad[cand] and S.squad[cand].alive then
+                        S.career.active_crew = cand
+                        sync_active_cockpit()
+                        break
+                    end
+                end
+            end
+            S.prompt = "[E] Take Manual Control | [Tab] Next CoreUnit Mech | [C] Toggle Cam | BOT: " .. string.upper(S.arena.bot_skill or "human")
+            S.act_pri = "TAKE CONTROL"
+            if use then S.arena.bot_watch = false; A.arena_cfg().bot_watch = false; S.ext_cam = false; eng.input.set_mouse_lock(true) end
+            A.step_arena_sim(dt, false)
+            eng.portal.sync_kinematics(dt)
         else
             -- Direct Mobile Deck Throttle Rail detents, Squad Order, Jump-Jets, Lateral Dash, Coolant Flush & Warhead Toggle!
+            local ar_on = S.arena and S.arena.active
             if ui_pressed("th_m1") then pm.throttle_step = -1 end
             if ui_pressed("th_0")  then pm.throttle_step = 0 end
             if ui_pressed("th_1")  then pm.throttle_step = 1 end
@@ -6528,6 +7534,7 @@ function update(dt)
 
             local wy, wen = eng.render.water_height(pm.x, pm.z, S.pk.planet)
             local prev_sh = pm.shutdown_t
+            local heat_mod = ar_on and (S.arena.heat_mod or 1.0) or pl.biome.heat_mod
             A.step_mech_sim(pm, dt, {
                 throttle_up = act_pressed("up"),
                 throttle_down = act_pressed("down"),
@@ -6538,7 +7545,7 @@ function update(dt)
                 jet = want_jet,
                 dash_dir = dash_dir,
                 pocket = S.pk.planet,
-            }, pl.biome.heat_mod, wen and wy > -0.4)
+            }, heat_mod, wen and wy > -0.4)
             A.update_planet_streaming(pm.x, pm.z)
             -- Heavy bipedal footstep audio/haptic thud on gait half-cycles!
             local step_half = math.floor(pm.step_phase / math.pi)
@@ -6621,10 +7628,14 @@ function update(dt)
             end
 
             -- Use (E) or dedicated Mobile EVA button!
-            local at_ramp = eng.math.dist3(pm.x, 0, pm.z, 0.0, 0, 44.0) < 10.5
+            local at_ramp = (not ar_on) and eng.math.dist3(pm.x, 0, pm.z, 0.0, 0, 44.0) < 10.5
             if ui_pressed("eva") then
-                pm.throttle_step = 0
-                A.enter_stage((at_ramp and S.contract_phase == "EXTRACT") and "dropship_walk" or "planet_eva")
+                if ar_on then
+                    A.exit_arena()
+                else
+                    pm.throttle_step = 0
+                    A.enter_stage((at_ramp and S.contract_phase == "EXTRACT") and "dropship_walk" or "planet_eva")
+                end
             elseif pm.heat >= 85.0 or pm.shutdown_t > 0.0 then
                 S.prompt = "[E] Toggle Heat Override (" .. (pm.override and "ON" or "OFF") .. ") | [R] Coolant (" .. (pm.coolant or 0) .. ")"
                 S.act_pri = "OVERRIDE"
@@ -6636,21 +7647,25 @@ function update(dt)
                 S.prompt = "[E] Park Mech in Dropship Bay & Climb Out"
                 S.act_pri = "PARK IN DROPSHIP"
                 if use then pm.throttle_step = 0; A.enter_stage("dropship_walk") end
-            elseif pm.throttle_step == 0 then
+            elseif (not ar_on) and pm.throttle_step == 0 then
                 S.prompt = "[E] Exit Mech (EVA) | [W/S] Throttle [Shift/J] Jets [R] Coolant [G] FIS/EMP [Space] Nuke"
                 S.act_pri = "EXIT MECH (EVA)"
                 if use then A.enter_stage("planet_eva") end
             end
 
-            A.step_planet_hazards_and_contracts(dt)
-            step_ai_units(dt, pl.biome.heat_mod)
-            check_contract_completion()
-            -- Step systemic chemistry fuel fire
-            eng.sim.step(dt, S.pk.planet)
-            S.sim_acc = S.sim_acc + dt
-            if S.sim_acc >= 0.25 then
-                S.sim_acc = 0.0
-                eng.scene.set_mesh(S.sim_ent, eng.sim.build_mesh(true, S.pk.planet), { color = { 1, 1, 1, 1 }, roughness = 0.78 })
+            if ar_on then
+                A.step_arena_sim(dt, false)
+            else
+                A.step_planet_hazards_and_contracts(dt)
+                step_ai_units(dt, pl.biome.heat_mod)
+                check_contract_completion()
+                -- Step systemic chemistry fuel fire
+                eng.sim.step(dt, S.pk.planet)
+                S.sim_acc = S.sim_acc + dt
+                if S.sim_acc >= 0.25 then
+                    S.sim_acc = 0.0
+                    eng.scene.set_mesh(S.sim_ent, eng.sim.build_mesh(true, S.pk.planet), { color = { 1, 1, 1, 1 }, roughness = 0.78 })
+                end
             end
         end
 
@@ -6748,8 +7763,17 @@ function draw()
     local sc = cfg.hud_scale or 1.0
     local crew = S.data.crew[S.career.active_crew]
     local pl = S.solar.planets[S.selected_planet]
+    local ar = S.arena
+    local ar_on = ar and ar.active
     eng.ui.label(16, 14, eng.i18n.t("title") .. " v" .. A.VERSION .. " | " .. crew.callsign .. " (" .. crew.name .. ") | " .. A.format_num(S.career.cbills, cfg.lang) .. " C-Bills", 0.88 * sc, { 1.0, 0.88, 0.35, 1.0 })
-    eng.ui.label(16, 36, "SYSTEM: " .. S.solar.name .. " | WORLD: " .. pl.name .. " [" .. pl.biome.label .. "] | OBJ: " .. eng.i18n.t(obj_key), 0.78 * sc, { 0.72, 0.92, 1.0, 1.0 })
+    if ar_on then
+        local foes_n = #(ar.reinforce_q or {})
+        for i = 1, #(S.enemies or {}) do if S.enemies[i].alive then foes_n = foes_n + 1 end end
+        local btag = ar.bot_watch and (" | BOT:" .. string.upper(ar.bot_skill or "human")) or ""
+        eng.ui.label(16, 36, "ARENA: " .. ar.map_name .. " | WAVE " .. ar.wave .. "/" .. ar.max_waves .. " | FOES: " .. foes_n .. " | SCORE: " .. A.format_num(ar.score or 0, cfg.lang) .. btag, 0.80 * sc, { 1.0, 0.78, 0.25, 1.0 })
+    else
+        eng.ui.label(16, 36, "SYSTEM: " .. S.solar.name .. " | WORLD: " .. pl.name .. " [" .. pl.biome.label .. "] | OBJ: " .. eng.i18n.t(obj_key), 0.78 * sc, { 0.72, 0.92, 1.0, 1.0 })
+    end
 
     if S.stage == "mech_cockpit" then
         local pm = S.squad[S.career.active_crew]
@@ -6803,6 +7827,10 @@ function draw()
         eng.ui.label(120, 240, "=== " .. eng.i18n.t("menu_paused") .. " === [E/Enter] " .. eng.i18n.t("menu_resume") .. " | [ESC] Toggle", 0.95 * sc, { 1.0, 0.86, 0.25, 1.0 })
     elseif S.ui_mode == "failed" then
         eng.ui.label(120, 240, "=== " .. eng.i18n.t("menu_failed") .. " === [E/Enter] " .. eng.i18n.t("menu_retry") .. " | [Space] " .. eng.i18n.t("menu_abort"), 0.92 * sc, { 1.0, 0.35, 0.30, 1.0 })
+    elseif S.ui_mode == "arena_win" then
+        eng.ui.label(100, 240, "=== " .. eng.i18n.t("arena_win_title") .. " === SCORE: " .. A.format_num(ar and ar.score or 0, cfg.lang) .. " | [E] Retry | [Space] Next Map | [Tab] Exit", 0.92 * sc, { 0.32, 1.0, 0.65, 1.0 })
+    elseif S.ui_mode == "arena_fail" then
+        eng.ui.label(100, 240, "=== " .. eng.i18n.t("arena_fail_title") .. " === WAVE " .. tostring(ar and ar.wave or 1) .. " | [E] Retry | [Space] Next Map | [Tab] Exit", 0.92 * sc, { 1.0, 0.38, 0.30, 1.0 })
     elseif S.ui_mode == "credits" then
         eng.ui.label(40, 240, eng.i18n.t("cred_body"), 0.74 * sc, { 0.82, 0.94, 1.0, 1.0 })
     end

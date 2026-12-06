@@ -47,6 +47,9 @@ jobs:
       - name: Run Game Lua Unit Tests & >= 95% Coverage Gate
         run: python3 scripts/check_game_coverage.py
 
+      - name: Run 840-Match Bot-vs-Bot Arena Wave Balance Gate
+        run: python3 scripts/run_arena_sim.py --assert
+
       - name: Build Native Engine Runner & Run Automated Game Tests + Fun Audit
         env:
           SDL_AUDIODRIVER: dummy
@@ -54,6 +57,7 @@ jobs:
           cmake -S engine -B engine/build -GNinja -DCMAKE_BUILD_TYPE=Release
           cmake --build engine/build -j
           ./engine/build/engine --repo-root engine --headless --doctor --fuzz-seeds 5 --game game
+          ./engine/build/engine --repo-root engine --headless --game game --test tests/arena_playtest.lua --seed 42 --max-frames 900
           ./engine/build/engine --repo-root engine --headless --game game --test tests/playtest.lua --seed 42 --max-frames 1800
           ./engine/build/engine --repo-root engine --headless --game game --test tests/mp_playtest.lua --seed 42 --max-frames 200
           ./engine/build/engine --repo-root engine --headless --game game --mod mods/big_bada_boom --test tests/playtest.lua --seed 42 --max-frames 1800

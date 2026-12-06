@@ -40,3 +40,11 @@ The game SHALL display a persistent current-objective banner and 3D world-space 
 #### Scenario: Active input switch updates prompts while objective waypoint tracks the next door
 - **WHEN** a player accepts a contract and switches between keyboard/mouse, touch, or gamepad
 - **THEN** the objective tracker and 3D waypoint guide them to the Shuttle Airlock and prompts immediately match the active input device
+
+### Requirement: CoreUnit Arena Setup Modal and Diegetic Arcade Entry Points
+The Main Menu, Pause Menu, Utility Drawer, and diegetic CRT Arcade Combat Simulator cabinets in The Rusty Reactor Bar and Jumpship Leisure Lounge SHALL allow configuring and launching CoreUnit Arena Mode (map, lead CoreUnit Mech, squad size `1`/`3`/`5`, Player vs. Bot Watch mode, and bot skill tier) and exiting cleanly back to the Space Station.
+
+#### Scenario: Player configures and launches CoreUnit Arena from the Web/Mobile setup modal
+- **WHEN** a player opens the CoreUnit Arena modal, selects a map, squad size, and Bot Watch mode, and clicks Deploy Arena
+- **THEN** the game transitions directly into the selected arena colosseum with live wave/foe telemetry on the top visor and returns cleanly to the station when Exit Arena is chosen
+

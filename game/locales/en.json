@@ -192,5 +192,13 @@
   "quips_prec_salvage": "FOENX: 'Intact Head/Leg Salvage Vault! +2,500 C-Bills, +25 Armor & +1 Mini-Nuke!'",
   "quips_mortar_shoot": "DRDOOM: 'Skeet-shot that siege mortar mid-air! +150 C-Bills!'",
   "quips_fail_convoy": "XRAY: 'Corporate bullion convoy escaped off-sector! Contract blown.'",
-  "quips_fail_defense": "BLOODMAKER: 'Seismic Thumper Rig slagged! Client tore up our invoice.'"
+  "quips_fail_defense": "BLOODMAKER: 'Seismic Thumper Rig slagged! Client tore up our invoice.'",
+  "menu_arena": "ARENA MODE",
+  "obj_arena": "Survive & clear all 5 Corporate Arena Waves",
+  "arena_title": "COREUNIT COMBAT ARENA",
+  "arena_win_title": "ARENA CHAMPION — ALL 5 WAVES CLEARED!",
+  "arena_fail_title": "ARENA DEFEAT — COREUNIT SQUAD ELIMINATED",
+  "quips_arena_wave_clear": "Bitchin' Jensy: 'Wave cleared! Field nano-repair, coolant & ordnance dropped — brace for next wave!'",
+  "quips_arena_win": "XRAY: 'ALL 5 ARENA WAVES CRUSHED! CoreUnit owns the colosseum — collect that prize purse!'",
+  "quips_arena_fail": "Bitchin' Jensy: 'CoreUnit lance down in the Arena! Resetting simulator pods for another round!'"
 }

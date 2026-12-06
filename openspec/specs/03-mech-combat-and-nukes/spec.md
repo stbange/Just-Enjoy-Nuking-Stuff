@@ -54,3 +54,11 @@ Players SHALL toggle Mini-Nukes (`[G]`) between **Mk-IV Fission** (fracturing vo
 - **WHEN** a player toggles warhead mode to `EMP` and detonates a Mini-Nuke amid voxel buildings, Shield Pylons, and hostile mechs
 - **THEN** Shield Pylons overload, hostile mechs enter `4.5s` reactor shutdown, voxel buildings take zero fracture damage, and `$0` collateral fine is added
 
+### Requirement: CoreUnit Arena Mode, Multi-Wave Escalation, and Empirical Bot-vs-Bot Balance
+The game SHALL provide a standalone CoreUnit Arena Mode with 4 tactical arena maps, selectable lead CoreUnit chassis, squad sizes (`1`, `3`, `5`), Player or AI Bot Watch (`novice`/`human`/`ace`), and 5 escalating combined-arms waves (capped at `<= 5` concurrent enemy rigs) ending in an `OVERLORD` + Shield Pylon finale while preserving career state on exit. Wave balance SHALL pass deterministic multi-hundred-match Bot-vs-Bot simulation assertions.
+
+#### Scenario: CoreUnit Arena runs 5 escalating waves with Bot Watch and exits cleanly without disturbing career progress
+- **WHEN** a player launches CoreUnit Arena on any of the 4 arena maps in Solo, Lance, or Full Squad format (as Player or Bot Watch) and completes or exits the Arena
+- **THEN** all 5 waves escalate through combined-arms specialists, resupply breathers, and the Wave 5 `OVERLORD` + Shield Pylons finale within the visual entity cap, and exiting Arena returns cleanly to the Space Station with career planet and contract state preserved
+
+

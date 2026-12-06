@@ -1449,6 +1449,117 @@ S.thumper.timer = 0.05
 reset_inputs(); update(0.10)
 assert(S.contract_phase == "EXTRACT", "Protecting Seismic Thumper to 0s completes Defense contract -> EXTRACT")
 
+-- ---------------------------------------------------------------------------
+-- 16. CoreUnit Arena Mode: 4 Maps, 5 Escalating Waves, Bot-vs-Bot AI, CRT Cabinets, 6-Bit Web Cmds & Clean Exit
+-- ---------------------------------------------------------------------------
+-- 16a. Diegetic CRT Arcade Cabinets in The Rusty Reactor Bar & Jumpship Hydro-Pool Lounge
+S.arena = nil
+local prev_pl16 = S.selected_planet
+A.enter_stage("station")
+S.px, S.pz = -9.4, -7.8
+reset_inputs(); pressed_map.jump = true; update(0.05) -- cycles Arena map on Bar CRT cabinet
+assert(A.arena_cfg().map_idx == 2, "Bar CRT Arcade [Space/Jump] cycles Arena map")
+reset_inputs(); pressed_map.interact = true; update(0.05) -- launches Arena directly from Bar CRT!
+assert(S.arena and S.arena.active and S.arena.map_idx == 2 and S.stage == "mech_cockpit", "Bar CRT Arcade deploys Arena Mode")
+A.exit_arena()
+assert(S.arena == nil and S.stage == "station" and S.selected_planet == prev_pl16, "A.exit_arena restores station & career planet")
+
+-- Jumpship Leisure Hydro-Pool CRT Arcade cabinet
+S.shuttle_dock = "jumpship"; A.enter_stage("jumpship")
+S.px, S.pz = 31.2, 18.6
+reset_inputs(); pressed_map.jump = true; update(0.05)
+assert(A.arena_cfg().map_idx == 3, "Jumpship CRT Arcade cycles Arena map")
+reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.arena and S.arena.active and S.arena.map_idx == 3, "Jumpship CRT Arcade deploys Arena Mode")
+A.exit_arena()
+
+-- 16b. 6-Bit Web Command Bus (ui_cmd_hi + p3_*) & Arena Config Commands 32..50
+A.dispatch_web_cmd(33); A.dispatch_web_cmd(34); A.dispatch_web_cmd(35); A.dispatch_web_cmd(36); A.dispatch_web_cmd(50)
+assert(A.arena_cfg().bot_watch == true and A.arena_cfg().bot_skill == "ace", "Arena cycle cmds 33..36 & 50 updated config")
+A.dispatch_web_cmd(38); A.dispatch_web_cmd(46); A.dispatch_web_cmd(47) -- Map 1, FOENX (5), Solo (1)
+assert(A.arena_cfg().map_idx == 1 and A.arena_cfg().crew_idx == 5 and A.arena_cfg().squad_size == 1, "Direct Arena select cmds 38/46/47 worked")
+A.dispatch_web_cmd(48); assert(A.arena_cfg().squad_size == 3)
+A.dispatch_web_cmd(49); assert(A.arena_cfg().squad_size == 5)
+-- Test real 6-bit bitmask polling through poll_web_cmd (cmd 32 = ui_cmd_hi!)
+reset_inputs(); down_map.ui_cmd_hi = true; update(0.02)
+assert(S.arena and S.arena.active and S.stage == "mech_cockpit", "6-bit ui_cmd_hi bit 32 launched Arena via poll_web_cmd")
+A.dispatch_web_cmd(36); A.dispatch_web_cmd(50) -- toggle live bot_watch & bot_skill while active
+A.dispatch_web_cmd(3) -- Arena rematch via cmd 3
+assert(S.arena and S.arena.active and S.arena.wave == 1, "cmd 3 triggers Arena rematch while active")
+A.dispatch_web_cmd(4) -- Arena exit via cmd 4
+assert(S.arena == nil and S.stage == "station", "cmd 4 triggers clean Arena exit while active")
+
+-- 16c. Exercise all 4 Arena maps, Bot AI skills (novice/human/ace), Silos, Reinforcements, Pylons, Wave Clear & Arena Win/Fail HUD!
+for mi = 1, 4 do
+    local sz = (mi == 1) and 1 or ((mi == 2) and 3 or 5)
+    local sk = (mi == 1) and "novice" or ((mi == 2) and "human" or "ace")
+    A.build_arena_map({ map_idx = mi, crew_idx = mi, squad_size = sz, bot_watch = true, bot_skill = sk, seed = 6100 + mi })
+    assert(S.arena and S.arena.active and #(S.arena.obstacles or {}) >= 4 and #(S.hazard_silos or {}) == 4, "Arena map #" .. mi .. " built cover & silos")
+    assert(A.get_current_objective() == "obj_arena", "Arena reports obj_arena objective")
+    -- Step Bot Watch & Player update() + draw() HUD
+    reset_inputs(); update(0.25); draw()
+    -- Trigger C6P solo nuke & FOENX solo/squad nano-weld + hazard avoidance + silo pop branches!
+    local lead = S.squad[S.career.active_crew]
+    if mi == 1 then
+        assert(S.squad[1].parts ~= nil and S.squad[2].parts == nil and S.squad[3].parts == nil, "Solo Arena only spawns visuals for the deployed CoreUnit Mech")
+        -- Exercise FOENX Solo self-weld + mortar/molten hazard evasion + novice branch
+        A.build_arena_map({ map_idx = 1, crew_idx = 5, squad_size = 1, bot_watch = true, bot_skill = "human", seed = 6201 })
+        local fm = S.squad[5]
+        fm.zones.CT.a = math.floor(fm.zones.CT.max_a * 0.40); fm.fire_cd = 0.0; fm.heat = 10.0
+        S.mortars = { { is_ally = false, tx = fm.x, tz = fm.z, rad = 8.0, t = 0.5, dur = 1.5, x0 = 0, z0 = -40 } }
+        A.step_coreunit_bot(fm, 0.10, 1.0, S.pk.planet, "human", false)
+        S.mortars = {}
+        -- Also test C6P solo nuke branch & Cryo silo popping
+        A.build_arena_map({ map_idx = 1, crew_idx = 2, squad_size = 1, bot_watch = true, bot_skill = "ace", seed = 6202 })
+        local cm = S.squad[2]
+        cm.heat = 70.0; cm.fire_cd = 0.0; cm.x, cm.z = S.hazard_silos[1].x + 5.0, S.hazard_silos[1].z
+        A.step_coreunit_bot(cm, 0.10, 1.0, S.pk.planet, "ace", false)
+    elseif mi == 3 then
+        -- Exercise mid-wave reinforcement queue & wave clear resupply breather -> Wave 2!
+        assert(#(S.arena.reinforce_q or {}) >= 1, "Squad Wave 1 has mid-wave reinforcement queue")
+        for ei = 1, 3 do if S.enemies[ei] and S.enemies[ei].alive then A.apply_zone_damage(S.enemies[ei], "CT", 9999.0) end end
+        A.step_arena_sim(0.10, false) -- deploys reinforcements!
+        S.arena.reinforce_q = {}
+        for ei = 1, #S.enemies do if S.enemies[ei] and S.enemies[ei].alive then A.apply_zone_damage(S.enemies[ei], "CT", 9999.0) end end
+        A.step_arena_sim(0.10, false) -- triggers wave clear breather & resupply!
+        assert(S.arena.wave_pause_t > 0.0, "Wave clear starts resupply breather")
+        A.step_arena_sim(3.5, false) -- spawns Wave 2!
+        assert(S.arena.wave == 2, "Wave 2 spawned after breather")
+        -- Exercise Bot Watch Tab cycle + E manual takeover + Player mode Arena step!
+        reset_inputs(); pressed_map.switch_crew = true; update(0.05)
+        reset_inputs(); pressed_map.interact = true; update(0.05)
+        assert(S.arena.bot_watch == false, "Pressing E in Bot Watch hands manual cockpit control to player")
+        reset_inputs(); update(0.10); draw()
+    end
+end
+
+-- 16d. Wave 5 Overlord + Shield Pylons -> Arena Champion Victory overlay (draw + Enter rematch) AND Arena Defeat overlay (draw + E exit)!
+A.build_arena_map({ map_idx = 2, crew_idx = 1, squad_size = 5, bot_watch = true, bot_skill = "ace", seed = 6300 })
+A.spawn_arena_wave(5, false)
+assert(A.count_live_pylons() == 3, "Squad Wave 5 spawns 3 Shield Pylons")
+-- Exercise bot targeting Shield Pylons (EMP nuke + cannon!)
+local b1 = S.squad[1]; b1.fire_cd = 0.0; b1.nuke_cd = 0.0; b1.heat = 10.0; b1.nukes = 2
+A.step_coreunit_bot(b1, 0.10, 1.0, S.pk.planet, "ace", false)
+for pi = 1, #S.shield_pylons do A.damage_shield_pylon(S.shield_pylons[pi], 500.0) end
+S.arena.reinforce_q = {}
+for ei = 1, #S.enemies do if S.enemies[ei].alive then A.apply_zone_damage(S.enemies[ei], "CT", 9999.0) end end
+A.step_arena_sim(0.10, false)
+assert(S.arena.result == "win" and S.ui_mode == "arena_win" and S.arena.prize > 3500, "Clearing Wave 5 triggers Arena Champion victory")
+draw()
+reset_inputs(); pressed_map.jump = true; update(0.05) -- Space cycles Arena map & launches rematch!
+assert(S.arena.active and S.ui_mode == "playing" and S.arena.wave == 1 and S.arena.map_idx == 3, "Space on Arena Win overlay launches next Arena map")
+-- Trigger Arena Defeat overlay -> E retries -> trigger Defeat -> Tab exits cleanly back to Bar!
+for si = 1, 5 do if S.squad[si] then S.squad[si].alive = false end end
+A.step_arena_sim(0.10, false)
+assert(S.arena.result == "fail" and S.ui_mode == "arena_fail", "All allies destroyed triggers Arena Defeat overlay")
+draw()
+reset_inputs(); pressed_map.interact = true; update(0.05)
+assert(S.arena.active and S.ui_mode == "playing" and S.arena.wave == 1, "Interact on Arena overlay launches rematch")
+for si = 1, 5 do if S.squad[si] then S.squad[si].alive = false end end
+A.step_arena_sim(0.10, false)
+reset_inputs(); pressed_map.switch_crew = true; update(0.05)
+assert(S.arena == nil and S.stage == "station" and S.ui_mode == "playing", "Tab on Arena overlay returns cleanly to Bar")
+
 assert(_G._u_peak_vis <= 488, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
 local seen_sfx = {}
 for i = 1, #sfx_logs do
@@ -1460,4 +1571,5 @@ for _, req_k in ipairs({ "stage_station", "stage_mech_cockpit", "cleave", "jukeb
     assert(seen_sfx[req_k], "emitted expected audio event: " .. req_k)
 end
 assert(type(seen_sfx.stage_mech_cockpit) == "string", "stage_mech_cockpit carries active planet biome_id for soundtrack routing")
+
 

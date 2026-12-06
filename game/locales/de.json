@@ -192,5 +192,13 @@
   "quips_prec_salvage": "FOENX: 'Intakte Präzisions-Beute! +2.500 C-Bills, +25 Panzerung & +1 Mini-Nuke!'",
   "quips_mortar_shoot": "DRDOOM: 'Belagerungsmörser in der Luft zerpflückt! +150 C-Bills!'",
   "quips_fail_convoy": "XRAY: 'Konzern-Konvoi ist entkommen! Auftrag gescheitert.'",
-  "quips_fail_defense": "BLOODMAKER: 'Seismik-Bohrturm zerstört! Der Kunde zerreißt die Rechnung.'"
+  "quips_fail_defense": "BLOODMAKER: 'Seismik-Bohrturm zerstört! Der Kunde zerreißt die Rechnung.'",
+  "menu_arena": "ARENA-MODUS",
+  "obj_arena": "Überlebe & vernichte alle 5 Konzern-Arenawellen",
+  "arena_title": "COREUNIT KAMPFARENA",
+  "arena_win_title": "ARENA-CHAMPION — ALLE 5 WELLEN BESIEGT!",
+  "arena_fail_title": "ARENA-NIEDERLAGE — COREUNIT-TRUPP AUSGESCHALTET",
+  "quips_arena_wave_clear": "Bitchin' Jensy: 'Welle geschafft! Feldreparatur, Kühlung & Sprengköpfe bereit — nächste Welle kommt!'",
+  "quips_arena_win": "XRAY: 'ALLE 5 ARENAWELLEN ZERLEGT! CoreUnit beherrscht das Kolosseum — Preisgeld kassieren!'",
+  "quips_arena_fail": "Bitchin' Jensy: 'CoreUnit-Lanze in der Arena ausgeschaltet! Simulatoren bereit für die Revanche!'"
 }
