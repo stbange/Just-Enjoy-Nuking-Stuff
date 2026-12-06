@@ -9,6 +9,7 @@ local function clear_in()
         "up", "down", "left", "right", "jump", "fire", "interact", "switch_crew", "toggle_cam",
         "toggle_split", "split_1", "split_2", "split_4",
         "ui_th_2", "ui_th_0", "ui_order", "ui_align", "ui_z_LA", "ui_override", "ui_eva",
+        "ui_jet", "ui_coolant", "ui_warhead", "ui_dash_l", "ui_dash_r",
     }) do
         eng.input.inject(act, false)
     end
@@ -111,15 +112,20 @@ function playtest_frame(f)
             elseif st.sub == 1 then
                 eng.input.inject("left", true)
                 eng.input.inject("ui_z_LA", true) -- direct mobile paper-doll limb lock!
+                eng.input.inject("ui_jet", true)
+                eng.input.inject("ui_warhead", true) -- FIS -> EMP
                 st.sub = 2
             elseif st.sub == 2 then
-                eng.input.inject("ui_order", true) -- cycle Squad Order (ESCORT -> FOCUS)!
+                eng.input.inject("ui_order", true) -- cycle Squad Order (ESCORT -> FOCUS + Wingman Combo)!
                 eng.input.inject("ui_align", true) -- mobile ALIGN TORSO button!
                 eng.input.inject("ui_override", true) -- independent mobile OVERRIDE toggle!
                 st.sub = 3
             elseif st.sub == 3 then
+                eng.input.inject("ui_warhead", true) -- EMP -> FIS (after 1-frame release!)
                 eng.input.inject("ui_override", true)
                 eng.input.inject("fire", true)
+                pm.heat = 65.0
+                eng.input.inject("ui_coolant", true) -- emergency cryo-coolant flush!
                 -- Also explicitly test limb severing on enemy 1 LA
                 local lost_la = A.apply_zone_damage(S.enemies[1], "LA", 220.0)
                 if lost_la then st.saw.limb_severed = true end

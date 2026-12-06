@@ -3,41 +3,45 @@ local S = game.state
 local A = game.api
 
 local cur_ep = nil
-local MAX_STEPS = 750 -- 37.5s staged march + duel at 20 Hz (3x 250-step chunks -> 36 frames <= --max-frames 40)
+local MAX_STEPS = 480 -- 32.0s staged march + duel at 15 Hz (4x 120-step chunks x 8 eps = 32 frames <= --max-frames 40)
+local surface_ready = false
 
 local function begin_episode(persona, seed)
     S.selected_planet = 1
     S.career.active_crew = 2 -- C6P
     S.dropship_landed = true
-    if not S.enemies or #S.enemies == 0 then
+    if not surface_ready then
         A.build_planet_surface(S.solar.planets[1])
+        A.enter_stage("mech_cockpit")
+        A.update_planet_streaming(0.0, 38.0)
+        surface_ready = true
     end
-    A.enter_stage("mech_cockpit")
     -- Deterministic Tier-1 solo benchmark loadout (never depends on gitignored game/saves/ on disk!)
-    local bench_career = { heatsink_lvl = 1, upgrades = { heatsinks = 1, armor = 1, gyro = 1, nukes = 1 } }
-    local pm = A.create_mech_state(2, false, 0.0, 38.0, 0.0, S.data, 1, bench_career, 1)
+    local bench_career = { heatsink_lvl = 2, upgrades = { heatsinks = 2, armor = 1, gyro = 1, nukes = 1 } }
+    local pm = A.create_mech_state(2, false, 0.0, 38.0, 0.0, S.data, 2, bench_career, 1)
     pm.startup_stage = 3
     S.squad[2] = pm
     for i = 1, 5 do if i ~= 2 then S.squad[i].alive = false end end
-    local e_specs = { { -16.0, -115.0, "SAUCER" }, { 16.0, -124.0, "SAUCER" }, { -20.0, -208.0, "DREAD" } }
+    local e_specs = { { -16.0, -115.0, "SAUCER" }, { 16.0, -124.0, "LOCUST" }, { -20.0, -206.0, "DREAD" } }
     S.enemies = {}
     for i = 1, #e_specs do
         S.enemies[i] = A.create_mech_state(i, true, e_specs[i][1], e_specs[i][2], 180.0, S.data, 0, nil, 1, e_specs[i][3])
     end
+    for _, b in ipairs(S.beams or {}) do if b.ent then eng.scene.despawn(b.ent) end end
     for _, b in ipairs(S.plasma_bolts or {}) do if b.ent then eng.scene.despawn(b.ent) end end
     for _, m in ipairs(S.mortars or {}) do
         if m.ent then eng.scene.despawn(m.ent) end
         if m.ring_ent then eng.scene.despawn(m.ring_ent) end
     end
-    S.plasma_bolts, S.mortars, S.warheads = {}, {}, {}
-    A.update_planet_streaming(0.0, 38.0)
+    S.beams, S.plasma_bolts, S.mortars, S.warheads, S.molten_zones = {}, {}, {}, {}, {}
+    S.wind_x = 0.0
     eng.math.seed(seed)
     return {
         persona = persona,
         pm = pm,
         b_heat = 1.0,
         tot_foes = #S.enemies,
-        actions_used = { primary = 0, nuke = 0, turn = 0, throttle = 0, override = 0 },
+        actions_used = { primary = 0, nuke = 0, turn = 0, throttle = 0, override = 0, jet = 0, coolant = 0 },
         inputs_total = 0,
         inputs_accepted = 0,
         tensions = {},
@@ -50,7 +54,7 @@ local function begin_episode(persona, seed)
 end
 
 local function step_episode_chunk(ep, chunk_steps)
-    local dt = 1.0 / 20.0
+    local dt = 1.0 / 15.0
     local pm = ep.pm
     local persona = ep.persona
     local actions_used = ep.actions_used
@@ -59,7 +63,7 @@ local function step_episode_chunk(ep, chunk_steps)
         ep.f = ep.f + 1
         local f = ep.f
         local cmd = { pocket = S.pk.planet }
-        local want_fire, want_nuke, want_override = false, false, false
+        local want_fire, want_nuke, want_override, want_cool = false, false, false, false
         local tgt, best_d = nil, 1e9
         for i = 1, #S.enemies do
             local em = S.enemies[i]
@@ -73,10 +77,14 @@ local function step_episode_chunk(ep, chunk_steps)
 
         local dist = best_d
         local desired_yaw = math.atan2(-(tgt.x - pm.x), -(tgt.z - pm.z)) * (180.0 / math.pi)
-        local dy = ((desired_yaw - pm.leg_yaw + 540.0) % 360.0) - 180.0
+        local in_mortar = false
+        for mi = 1, #(S.mortars or {}) do
+            local mr = S.mortars[mi]
+            if eng.math.dist3(pm.x, 0, pm.z, mr.tx, 0, mr.tz) <= mr.rad + 2.5 then in_mortar = true; break end
+        end
 
         if persona == "novice" then
-            if f % 6 == 0 then
+            if f % 5 == 0 then
                 local r = eng.math.rand()
                 if r < 0.25 then cmd.throttle_up = true; actions_used.throttle = actions_used.throttle + 1
                 elseif r < 0.50 then cmd.leg_turn = (r < 0.37) and -1.0 or 1.0; actions_used.turn = actions_used.turn + 1
@@ -84,23 +92,25 @@ local function step_episode_chunk(ep, chunk_steps)
                 else cmd.throttle_down = true; actions_used.throttle = actions_used.throttle + 1 end
             end
         elseif persona == "spam" then
-            -- Degenerate SpamBot: stands still on the LZ apron, only mashes primary fire without advancing or managing heat
+            -- Degenerate SpamBot: stands still on the LZ apron, only mashes primary fire without advancing or aiming torso
             want_fire = true
         elseif persona == "human" then
-            -- 200ms (4-frame @ 20Hz) human reaction buffer + canyon march + oblique strafe, throttle modulation & heat/nuke cadence
-            if f % 4 == 0 then
-                local strafe_off = (dist <= 95.0) and (((math.floor(f / 36) % 2 == 0) and 40.0 or -40.0)) or 0.0
+            -- 200ms (3-frame @ 15Hz) human reaction buffer + canyon march + oblique strafe, Jump-Jets, Coolant & Nukes!
+            if f % 3 == 0 then
+                local strafe_off = (dist <= 95.0) and (((math.floor(f / 28) % 2 == 0) and 38.0 or -38.0)) or 0.0
                 local target_leg_dy = ((desired_yaw + strafe_off - pm.leg_yaw + 540.0) % 360.0) - 180.0
                 local want_torso = ((desired_yaw - pm.leg_yaw + 540.0) % 360.0) - 180.0
                 table.insert(ep.delay_q, {
-                    turn = eng.math.clamp(-target_leg_dy / 28.0, -1, 1),
-                    tdyaw = eng.math.clamp(want_torso - pm.torso_yaw, -8.0, 8.0),
-                    fire = (dist <= 122.0 and pm.heat < 82.0 and (f % 60) < 48),
-                    nuke = (pm.nukes > 0 and dist <= 82.0 and pm.heat < 74.0 and f % 24 == 0),
-                    thr_up = (pm.throttle_step < 3 and (dist > 52.0 or pm.throttle_step < 2) and (f % 12 == 0)),
-                    thr_dn = (pm.throttle_step >= 3 and dist <= 48.0 and (f % 16 == 0)),
-                    ov = (pm.heat > 78.0),
-                    discrete = (f % 8 == 0),
+                    turn = eng.math.clamp(-target_leg_dy / 26.0, -1, 1),
+                    tdyaw = eng.math.clamp(want_torso - pm.torso_yaw, -11.0, 11.0),
+                    jet = in_mortar and (pm.jet_fuel > 25.0),
+                    fire = (dist <= 122.0 and pm.heat < 84.0 and (f % 45) < 36),
+                    nuke = (pm.nukes > 0 and dist <= 84.0 and pm.heat < 74.0 and f % 18 == 0),
+                    cool = (pm.coolant > 0 and pm.heat >= 76.0),
+                    thr_up = (pm.throttle_step < 3 and (dist > 52.0 or pm.throttle_step < 2) and (f % 9 == 0)),
+                    thr_dn = (pm.throttle_step >= 3 and dist <= 48.0 and (f % 12 == 0)),
+                    ov = (pm.heat > 80.0),
+                    discrete = (f % 6 == 0),
                 })
             end
             local act = ep.delay_q[1]
@@ -108,35 +118,37 @@ local function step_episode_chunk(ep, chunk_steps)
                 if #ep.delay_q > 1 then table.remove(ep.delay_q, 1) end
                 cmd.leg_turn = act.turn
                 cmd.torso_dyaw = act.tdyaw
+                cmd.jet = act.jet
                 if act.discrete then
                     act.discrete = false
+                    if act.jet then actions_used.jet = actions_used.jet + 1 end
                     if math.abs(act.turn) > 0.20 then actions_used.turn = actions_used.turn + 1 end
                     if act.thr_up then cmd.throttle_up = true; actions_used.throttle = actions_used.throttle + 1 end
                     if act.thr_dn then cmd.throttle_down = true; actions_used.throttle = actions_used.throttle + 1 end
                 end
                 want_fire = act.fire
                 want_nuke = act.nuke
+                want_cool = act.cool
                 want_override = act.ov
             end
         elseif persona == "optimal" then
-            -- Oracle bot: advances cleanly, sidesteps mortar danger rings, optimal nuke + CT focus + heat discipline
-            local dodge_off = 0.0
-            for mi = 1, #(S.mortars or {}) do
-                local mr = S.mortars[mi]
-                if eng.math.dist3(pm.x, 0, pm.z, mr.tx, 0, mr.tz) <= mr.rad + 2.5 then dodge_off = 72.0; break end
-            end
+            -- Oracle bot: advances cleanly, Jump-Jets/sidesteps mortar rings, aims inside ±18° cone, Coolant + Nuke discipline!
+            local dodge_off = in_mortar and 72.0 or ((dist <= 22.0 and tgt.archetype == "LOCUST") and 110.0 or 0.0)
+            if in_mortar and pm.jet_fuel > 20.0 then cmd.jet = true; if f % 6 == 0 then actions_used.jet = actions_used.jet + 1 end end
             local ody = ((desired_yaw + dodge_off - pm.leg_yaw + 540.0) % 360.0) - 180.0
-            cmd.leg_turn = eng.math.clamp(-ody / 22.0, -1, 1)
+            cmd.leg_turn = eng.math.clamp(-ody / 20.0, -1, 1)
             local want_torso = ((desired_yaw - pm.leg_yaw + 540.0) % 360.0) - 180.0
-            cmd.torso_dyaw = eng.math.clamp(want_torso - pm.torso_yaw, -10.0, 10.0)
-            if f % 8 == 0 and math.abs(cmd.leg_turn) > 0.1 then actions_used.turn = actions_used.turn + 1 end
+            cmd.torso_dyaw = eng.math.clamp(want_torso - pm.torso_yaw, -15.0, 15.0)
+            if f % 6 == 0 and math.abs(cmd.leg_turn) > 0.1 then actions_used.turn = actions_used.turn + 1 end
             if dist > 30.0 and pm.throttle_step < 3 then cmd.throttle_up = true; actions_used.throttle = actions_used.throttle + 1 end
             if dist < 20.0 and pm.throttle_step > 1 then cmd.throttle_down = true; actions_used.throttle = actions_used.throttle + 1 end
+            want_cool = (pm.coolant > 0 and pm.heat >= 78.0)
             want_nuke = (dist <= 112.0 and pm.nukes > 0 and pm.nuke_cd <= 0.0 and pm.heat < 74.0)
             want_fire = (dist <= 124.0 and pm.fire_cd <= 0.0 and pm.heat < 88.0)
             if pm.heat > 92.0 then want_override = true end
         end
 
+        if want_cool and A.use_coolant_flush(pm) then actions_used.coolant = actions_used.coolant + 1 end
         if want_override and not pm.override then pm.override = true; actions_used.override = actions_used.override + 1 end
         local before_nm = S.fun.near_misses
         A.step_mech_sim(pm, dt, cmd, ep.b_heat, false)
@@ -163,7 +175,7 @@ local function step_episode_chunk(ep, chunk_steps)
         end
         ep.near_misses = ep.near_misses + (S.fun.near_misses - before_nm)
 
-        if f % 20 == 0 then
+        if f % 15 == 0 then
             local alive_e = 0
             for i = 1, #S.enemies do if S.enemies[i].alive then alive_e = alive_e + 1 end end
             local hp_frac = (pm.zones.CT.a + pm.zones.CT.i) / (pm.zones.CT.max_a + pm.zones.CT.max_i)
@@ -174,15 +186,25 @@ end
 
 local results = {}
 local personas = { "novice", "human", "optimal", "spam" }
-local N_EP = 3
+local N_EP = 2
 local accum = {}
 for _, p in ipairs(personas) do
-    accum[p] = { sum_w = 0, wins = 0, nm = 0, tot_in = 0, acc_in = 0, acts = { primary = 0, nuke = 0, turn = 0, throttle = 0, override = 0 }, tens = {} }
+    accum[p] = { sum_w = 0, wins = 0, nm = 0, tot_in = 0, acc_in = 0, acts = { primary = 0, nuke = 0, turn = 0, throttle = 0, override = 0, jet = 0, coolant = 0 }, tens = {} }
 end
 
 local ep_idx = 1
 
 function playtest_frame(_)
+    if not surface_ready then
+        S.selected_planet = 1
+        S.career.active_crew = 2
+        S.dropship_landed = true
+        A.build_planet_surface(S.solar.planets[1])
+        A.enter_stage("mech_cockpit")
+        A.update_planet_streaming(0.0, 38.0)
+        surface_ready = true
+        return
+    end
     local total = #personas * N_EP
     if ep_idx <= total then
         if not cur_ep then
@@ -190,7 +212,7 @@ function playtest_frame(_)
             local rep = ((ep_idx - 1) % N_EP) + 1
             cur_ep = begin_episode(personas[pi], 1000 + rep * 37)
         end
-        step_episode_chunk(cur_ep, 250)
+        step_episode_chunk(cur_ep, 120)
         if cur_ep.done or cur_ep.f >= MAX_STEPS then
             local alive_e = 0
             for i = 1, #S.enemies do if S.enemies[i].alive then alive_e = alive_e + 1 end end

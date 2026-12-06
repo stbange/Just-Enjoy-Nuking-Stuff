@@ -2745,6 +2745,98 @@ def build_phase10_frontier_combat_and_nuke_meshes():
     ncrg.save(MESH_DIR / "nuke_crater_g.obj")
 
 
+def build_phase11_specialist_and_tactical_meshes():
+    """Phase 11 Specialist Enemy Torsos, Boss Shield Pylons, Hazard Silos, Precision Salvage & Kinetic Contract Setpieces."""
+    # 1. CORPORATE LOCUST BERSERKER TORSO (Forward-swept twin-blade assassin on digit legs; flush waist y=-2.20..0.0!)
+    la, lm, lg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    la.add_slab((0.0, -0.82, 0.05), (1.05, 1.38, 1.08), band=0, top_scale=(1.18, 1.15), bot_scale=(0.78, 0.78), bevel=0.10)
+    la.add_slab((0.0, 0.52, -0.35), (1.68, 0.92, 2.05), band=2, top_scale=(0.76, 0.84), bot_scale=(0.90, 0.92), rot=(12, 0, 0), bevel=0.14, front_band=3)
+    la.add_slab((0.0, 1.12, -1.75), (0.92, 0.46, 0.95), band=0, top_scale=(0.68, 0.72), bevel=0.08)  # Razor beak cowl
+    for sx in (-1.0, 1.0):
+        la.add_slab((sx * 1.82, 0.98, -0.10), (0.62, 0.48, 1.35), band=1, rot=(8, 0, sx * -18), bevel=0.08)
+        lm.add_blade((sx * 1.15, 1.48, 0.85), length=2.45, width=0.52, thick=0.10, band=0, rot=(-142, sx * 12, 0))  # Swept dorsal fins!
+        lm.add_faceted_cyl((sx * 0.72, 0.55, 1.95), 0.28, 0.38, 0.58, sides=6, band=2, rot=(90, 0, 0))
+        lg.add_faceted_cyl((sx * 0.72, 0.55, 2.22), 0.20, 0.20, 0.14, sides=6, band=1, rot=(90, 0, 0))
+        lg.add_slab((sx * 0.42, 1.12, -2.62), (0.32, 0.12, 0.12), band=1, rot=(0, sx * -16, sx * -10))  # Twin slanted assassin eyes!
+    la.save(MESH_DIR / "torso_enemy_locust.obj")
+    lm.save(MESH_DIR / "torso_enemy_locust_m.obj")
+    lg.save(MESH_DIR / "torso_enemy_locust_g.obj")
+
+    # 2. CORPORATE SHADOW ECM SNIPER TORSO (Narrow stealth recon hull + dorsal rotating ECM radome saucer dish!)
+    sha, shm, shg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    sha.add_slab((0.0, -0.82, 0.0), (1.12, 1.38, 1.12), band=0, top_scale=(1.16, 1.16), bot_scale=(0.80, 0.80), bevel=0.10)
+    sha.add_slab((0.0, 0.68, 0.0), (1.82, 1.28, 1.72), band=0, top_scale=(0.84, 0.88), bevel=0.14, front_band=3)
+    sha.add_slab((0.0, 1.78, -0.68), (0.95, 0.55, 0.98), band=2, bevel=0.08)  # Sniper optics hood
+    # Iconic Dorsal ECM Radome Saucer Dish + twin antenna masts!
+    shm.add_faceted_cyl((0.0, 2.02, 0.55), 0.28, 0.24, 0.72, sides=6, band=2)
+    sha.add_faceted_cyl((0.0, 2.68, 0.55), 1.45, 2.15, 0.34, sides=10, band=1)
+    sha.add_faceted_cyl((0.0, 3.02, 0.55), 2.15, 0.85, 0.32, sides=10, band=0)
+    shg.add_faceted_cyl((0.0, 2.82, 0.55), 2.18, 2.18, 0.12, sides=10, band=1)  # Glowing violet-crimson ECM rim!
+    shg.add_faceted_cyl((0.32, 1.78, -1.62), 0.28, 0.28, 0.18, sides=8, band=1, rot=(-90, 0, 0))  # Asymmetric sniper scope lens!
+    for sx in (-1.0, 1.0):
+        shm.add_strut((sx * 1.18, 1.85, 0.95), (sx * 1.35, 3.45, 1.15), w=0.09, h=0.09, band=2)
+    sha.save(MESH_DIR / "torso_enemy_shadow.obj")
+    shm.save(MESH_DIR / "torso_enemy_shadow_m.obj")
+    shg.save(MESH_DIR / "torso_enemy_shadow_g.obj")
+
+    # 3. CORPORATE BOSS SHIELD GENERATOR PYLON (9m armored capacitor obelisk + glowing emitter ring)
+    sp, spm, spg = ObjBuilder(), ObjBuilder(), ObjBuilder()
+    sp.add_faceted_cyl((0.0, 0.0, 0.0), 2.45, 1.95, 1.25, sides=8, band=0)
+    sp.add_faceted_cyl((0.0, 1.25, 0.0), 2.02, 2.02, 0.28, sides=8, band=3)     # Hazard collar
+    sp.add_slab((0.0, 3.85, 0.0), (1.25, 2.35, 1.25), band=0, top_scale=(0.76, 0.76), bevel=0.12)
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        spm.add_strut((ca * 1.85, 1.35, sa * 1.85), (ca * 0.95, 6.45, sa * 0.95), w=0.22, h=0.22, band=2)
+    iring = [(math.cos(a * math.pi / 6.0) * 1.65, 7.35, math.sin(a * math.pi / 6.0) * 1.65) for a in range(13)]
+    spm.add_tube(iring, 0.22, sides=6, band=1, cap=False)
+    spg.add_faceted_cyl((0.0, 6.35, 0.0), 0.72, 0.72, 2.15, sides=8, band=1)    # Blazing plasma capacitor core!
+    sp.save(MESH_DIR / "pl_shield_pylon.obj")
+    spm.save(MESH_DIR / "pl_shield_pylon_m.obj")
+    spg.save(MESH_DIR / "pl_shield_pylon_g.obj")
+
+    # 4. SHOOTABLE INDUSTRIAL CRYO-NITROGEN / PROMETHIUM HAZARD SILO (6.5m caged pressure tank)
+    cs, csg = ObjBuilder(), ObjBuilder()
+    cs.add_faceted_cyl((0.0, 0.0, 0.0), 2.15, 1.95, 0.85, sides=8, band=3)      # Hazard base pad
+    cs.add_faceted_cyl((0.0, 5.45, 0.0), 1.75, 1.15, 0.85, sides=8, band=0)     # Armored dome cap
+    for k in range(4):
+        ang = k * math.pi / 2.0
+        cs.add_strut((math.cos(ang) * 1.82, 0.75, math.sin(ang) * 1.82),
+                     (math.cos(ang) * 1.72, 5.55, math.sin(ang) * 1.72), w=0.22, h=0.22, band=2)
+    csg.add_faceted_cyl((0.0, 0.85, 0.0), 1.56, 1.56, 4.65, sides=10, band=1)   # Glowing pressurized fluid cylinder!
+    cs.save(MESH_DIR / "pl_cryo_silo.obj")
+    csg.save(MESH_DIR / "pl_cryo_silo_g.obj")
+
+    # 5. PRECISION HEADSHOT / DOUBLE-LEG INTACT CHASSIS SALVAGE CRATE (Gold glowing vault!)
+    sc = ObjBuilder()
+    sc.add_slab((0.0, 1.05, 0.0), (1.65, 1.05, 1.25), band=1, top_scale=(0.90, 0.90), bevel=0.10)
+    sc.add_faceted_cyl((0.0, 2.12, 0.0), 0.45, 0.25, 0.85, sides=6, band=1)
+    sc.save(MESH_DIR / "pl_salvage_crate_g.obj")
+
+    # 6. ARMORED CORPORATE CONVOY BULLION CRAWLER (14m tracked heavy transport facing -Z)
+    cc, ccg = ObjBuilder(), ObjBuilder()
+    cc.add_slab((0.0, 1.55, 0.0), (2.45, 1.15, 5.85), band=0, top_scale=(0.86, 0.94), bevel=0.18, front_band=3)
+    cc.add_slab((0.0, 3.05, -2.65), (1.85, 0.68, 1.85), band=2, top_scale=(0.78, 0.82), bevel=0.12)  # Armored driver cab
+    for sx in (-1.0, 1.0):
+        cc.add_slab((sx * 2.65, 0.85, 0.0), (0.65, 0.85, 6.35), band=2, bevel=0.12)                  # Heavy armored tread pods
+    ccg.add_slab((0.0, 3.12, -4.48), (1.35, 0.26, 0.12), band=1)                                     # Crimson cab visor
+    ccg.add_slab((0.0, 2.05,  2.15), (1.65, 0.72, 2.45), band=1)                                     # Glowing bullion vault core!
+    cc.save(MESH_DIR / "pl_convoy_crawler.obj")
+    ccg.save(MESH_DIR / "pl_convoy_crawler_g.obj")
+
+    # 7. SEISMIC THUMPER DRILL RIG (15m friendly defense extractor with glowing sonic core)
+    th, thg = ObjBuilder(), ObjBuilder()
+    th.add_faceted_cyl((0.0, 0.0, 0.0), 4.2, 3.6, 1.4, sides=8, band=3)         # Hazard octagonal foundation
+    for k in range(4):
+        ang = k * math.pi / 2.0 + math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        th.add_strut((ca * 3.3, 1.2, sa * 3.3), (ca * 1.2, 13.8, sa * 1.2), w=0.45, h=0.45, band=0)
+    th.add_slab((0.0, 14.2, 0.0), (1.95, 0.85, 1.95), band=2, bevel=0.12)
+    thg.add_faceted_cyl((0.0, 1.4, 0.0), 1.15, 1.15, 11.8, sides=8, band=1)     # Reciprocating glowing cyan sonic hammer!
+    th.save(MESH_DIR / "pl_thumper.obj")
+    thg.save(MESH_DIR / "pl_thumper_g.obj")
+
+
 def main():
     MESH_DIR.mkdir(parents=True, exist_ok=True)
     TEX_DIR.mkdir(parents=True, exist_ok=True)
@@ -2783,6 +2875,7 @@ def main():
     build_jumpship_carrier_meshes()
     build_planet_and_drop_meshes()
     build_phase10_frontier_combat_and_nuke_meshes()
+    build_phase11_specialist_and_tactical_meshes()
 
     objs = sorted(MESH_DIR.glob("*.obj"))
     pngs = sorted(TEX_DIR.glob("*.png"))

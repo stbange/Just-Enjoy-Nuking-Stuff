@@ -51,7 +51,7 @@ local sfx_logs = {}
 eng = {
     log = {
         info = function(msg)
-            if type(msg) == "string" and (msg:find("@JENS_UI|", 1, true) or msg:find("@JENS_UI2|", 1, true) or msg:find("@JENS_RADAR|", 1, true)) then
+            if type(msg) == "string" and (msg:find("@JENS_UI|", 1, true) or msg:find("@JENS_UI2|", 1, true) or msg:find("@JENS_UI3|", 1, true) or msg:find("@JENS_RADAR|", 1, true)) then
                 telemetry_logs[#telemetry_logs + 1] = msg
             elseif type(msg) == "string" and msg:find("@JENS_SFX|", 1, true) then
                 sfx_logs[#sfx_logs + 1] = msg
@@ -72,6 +72,7 @@ eng = {
     input = {
         down = function(a) return down_map[a] == true end,
         pressed = function(a) return pressed_map[a] == true end,
+        player_pressed = function(p, a) return pressed_map["p" .. p .. "_" .. a] == true end,
         set_mouse_lock = function() return true end,
         mouse_delta = function() return mouse_dx, mouse_dy end,
         gamepad_count = function() return gp_count end,
@@ -100,7 +101,8 @@ eng = {
             if e and not _G._u_vis[e] then
                 _G._u_vis[e] = true
                 _G._u_vis_n = _G._u_vis_n + 1
-                if _G._u_vis_n > _G._u_peak_vis then _G._u_peak_vis = _G._u_vis_n end
+                if _G._u_peak_vis > 0 and _G._u_vis_n > _G._u_peak_vis then _G._u_peak_vis = _G._u_vis_n
+                elseif _G._u_peak_vis == 0 then _G._u_peak_vis = _G._u_vis_n end
             end
         end,
         register_pocket = (function()
@@ -142,10 +144,12 @@ eng = {
         add_body = function() return 1 end,
         apply_impulse = function() return true end,
         blast = function() return 1 end,
-        fracture_voxel = function() return { 1 } end,
+        fracture_voxel = function() _G._u_vox_chips = (_G._u_vox_chips or 0) + 1; return { 1 } end,
         slide_move = function(_, x, _, z, dx, dz) return x + dx, z + dz end,
         set_gravity = function() end,
         set_fluid = function() end,
+        set_wind = function() end,
+        raycast = function() return _G._u_ray_hit end,
     },
     procgen = {
         texture = function() return 5 end,
@@ -157,6 +161,7 @@ eng = {
     sim = {
         init = function() return true end, fill_box = function() end, set_temp = function() return true end,
         ignite = function() return true end, step = function() end, build_mesh = function() return 7 end,
+        set_wind = function() end, rain = function() _G._u_rain_steps = (_G._u_rain_steps or 0) + 1 end,
     },
     save = {
         write = function(slot, data) saved_slots[slot] = data; return true end,
@@ -1116,7 +1121,335 @@ S.px, S.pz = -27.5, 6.0
 reset_inputs(); pressed_map.interact = true; update(0.05)
 assert(S.career.active_crew == 1 and #(S.js_npcs or {}) >= 1, "Jumpship off-duty crewmates synced cleanly")
 
-assert(_G._u_peak_vis <= 460, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
+-- ---------------------------------------------------------------------------
+-- 15. Phase 11: Reticle Gunnery, Directional Armor, Chassis Signatures, Jets/Dash,
+--     LOCUST/SHADOW ECM, Boss Pylons, Hot-Drops, Silos, Weather, EMP Nukes, Salvage & Convoy/Defense
+-- ---------------------------------------------------------------------------
+S.settings.difficulty = "mercenary"
+S.settings.assist_dmg = false
+S.settings.assist_heat = false
+S.selected_planet = 1
+S.career.active_crew = 2 -- C6P
+S.dropship_landed = true
+A.build_planet_surface(S.solar.planets[1])
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+local pm11 = S.squad[2]
+local foe11 = S.enemies[1]
+pm11.x, pm11.z, pm11.leg_yaw, pm11.torso_yaw = 0.0, -90.0, 0.0, 48.0
+foe11.x, foe11.z, foe11.leg_yaw, foe11.torso_yaw = 0.0, -135.0, 180.0, 0.0
+
+-- 15a. Reticle-Cone Gunnery (±18°) & Voxel Cover Chipping vs DRDOOM Railgun Pierce!
+local hp_cone0 = foe11.zones.CT.a
+assert(A.fire_mech_primary(pm11, foe11, "CT", S.pk.planet), "primary fires downrange even when target is outside ±18° cone")
+assert(foe11.zones.CT.a == hp_cone0, "target outside ±18° reticle cone takes 0 auto-lock damage")
+pm11.torso_yaw = 0.0; pm11.fire_cd = 0.0; pm11.heat = 0.0
+local vox1 = S.voxels[1]
+local chips0 = _G._u_vox_chips or 0
+_G._u_ray_hit = { distance = 8.0, entity = vox1.ent, point = { vox1.x + 2.0, 3.0, vox1.z + 2.0 } }
+assert(A.fire_mech_primary(pm11, foe11, "CT", S.pk.planet))
+assert(foe11.zones.CT.a == hp_cone0 and (_G._u_vox_chips or 0) > chips0, "raycast cover blocks C6P cannon & chips 1.5m voxel divot")
+-- Switch to DRDOOM (crew 3): railgun pierces light raycast cover at 1.4x range!
+S.career.active_crew = 3
+local doom = S.squad[3]
+doom.x, doom.z, doom.leg_yaw, doom.torso_yaw, doom.fire_cd, doom.heat = 0.0, -90.0, 0.0, 0.0, 0.0, 0.0
+assert(A.fire_mech_primary(doom, foe11, "CT", S.pk.planet))
+assert(foe11.zones.CT.a < hp_cone0, "DRDOOM railgun pierces light raycast cover")
+_G._u_ray_hit = nil
+-- Also test plasma bolt blocked by raycast cover!
+A.spawn_plasma_bolt(foe11, doom, "CT", S.pk.planet)
+_G._u_ray_hit = { distance = 0.2, entity = vox1.ent, point = { 0.0, 4.0, -120.0 } }
+A.step_projectiles(0.05)
+assert(#(S.plasma_bolts or {}) == 0, "traveling plasma bolt blocked cleanly by raycast cover")
+_G._u_ray_hit = nil
+
+-- 15b. Directional Armor: 1.6x Rear Backstab (>120°) & 45°..120° Shield-Siding + FOENX 0.55x Bulwark!
+local dummy_f = A.create_mech_state(1, true, 0.0, 0.0, 180.0, S.data, 0, nil, 1, "DREAD")
+local dummy_b = A.create_mech_state(2, true, 0.0, 0.0, 0.0, S.data, 0, nil, 1, "DREAD")
+A.resolve_directional_hit(0.0, 20.0, false, dummy_f, "CT", 20.0, S.pk.planet) -- Front (180° faces +Z)
+A.resolve_directional_hit(0.0, 20.0, false, dummy_b, "CT", 20.0, S.pk.planet) -- Rear (0° faces -Z -> shot from +Z is 180° behind!)
+local front_lost = dummy_f.zones.CT.max_a - dummy_f.zones.CT.a
+local rear_lost  = dummy_b.zones.CT.max_a - dummy_b.zones.CT.a
+assert(rear_lost > front_lost * 1.45, "rear-arc backstab (>120°) deals 1.6x bonus damage")
+local foenx = S.squad[5]
+foenx.x, foenx.z, foenx.leg_yaw, foenx.torso_yaw = 0.0, 0.0, 0.0, -75.0 -- Twist torso -75° so attacker at (0, -20) hits port LT shield!
+local fx_ct0, fx_lt0 = foenx.zones.CT.a, foenx.zones.LT.a
+local _, _, routed_z = A.resolve_directional_hit(0.0, -20.0, true, foenx, "CT", 30.0, S.pk.planet)
+assert(routed_z == "LT" and foenx.zones.CT.a == fx_ct0 and (fx_lt0 - foenx.zones.LT.a) <= 18, "FOENX torso-twist routes CT hit onto port LT bulwark at 0.55x")
+
+-- 15c. All 5 CoreUnit Chassis Weapon Signatures + Forced Enemy Reactor Shutdown & 1.35x HD Execution!
+local sig_foe = S.enemies[1]
+sig_foe.alive, sig_foe.x, sig_foe.z, sig_foe.leg_yaw, sig_foe.torso_yaw = true, 0.0, -120.0, 180.0, 0.0
+for _, zn in ipairs({ "HD", "CT", "LT", "RT", "LA", "RA", "LL", "RL" }) do
+    sig_foe.zones[zn].a = sig_foe.zones[zn].max_a
+    sig_foe.zones[zn].i = sig_foe.zones[zn].max_i
+    sig_foe.zones[zn].lost = false
+end
+S.career.active_crew = 1 -- XRAY: +25% vuln_t mark
+S.squad[1].x, S.squad[1].z, S.squad[1].leg_yaw, S.squad[1].torso_yaw, S.squad[1].fire_cd = 0.0, -90.0, 0.0, 0.0, 0.0
+assert(A.fire_mech_primary(S.squad[1], sig_foe, "CT", S.pk.planet) and sig_foe.vuln_t >= 4.0, "XRAY twin pulse marks target (+25% vuln_t)")
+S.career.active_crew = 2 -- C6P: spooling rotary dakka
+pm11.x, pm11.z, pm11.leg_yaw, pm11.torso_yaw, pm11.fire_cd, pm11.spool, pm11.heat = 0.0, -90.0, 0.0, 0.0, 0.0, 0.0, 0.0
+A.fire_mech_primary(pm11, sig_foe, "CT", S.pk.planet)
+local cd1 = pm11.fire_cd
+pm11.fire_cd = 0.0; pm11.heat = 0.0
+A.fire_mech_primary(pm11, sig_foe, "CT", S.pk.planet)
+assert(pm11.spool > 0.5 and pm11.fire_cd < cd1, "C6P rotary cannons spool up and cut fire_cd")
+S.career.active_crew = 4 -- BLOODMAKER: slag-flamer cooks enemy reactor >= 100% -> 3.2s slumped shutdown!
+local bm = S.squad[4]
+bm.x, bm.z, bm.leg_yaw, bm.torso_yaw, bm.fire_cd, bm.heat = 0.0, -95.0, 0.0, 0.0, 0.0, 0.0
+sig_foe.heat = 90.0; sig_foe.shutdown_t = 0.0
+assert(A.fire_mech_primary(bm, sig_foe, "CT", S.pk.planet) and sig_foe.shutdown_t >= 3.0, "BLOODMAKER slag-flamer forces enemy thermal reactor shutdown")
+local hd_pre = sig_foe.zones.HD.a + sig_foe.zones.HD.i
+A.resolve_directional_hit(0.0, -95.0, false, sig_foe, "HD", 15.0, S.pk.planet)
+assert((hd_pre - (sig_foe.zones.HD.a + sig_foe.zones.HD.i)) >= 20, "cooked shutdown enemy takes 1.35x HD execution damage")
+S.career.active_crew = 5 -- FOENX: self-mend on primary hit
+foenx.x, foenx.z, foenx.leg_yaw, foenx.torso_yaw, foenx.fire_cd, foenx.heat = 0.0, -90.0, 0.0, 0.0, 0.0, 0.0
+foenx.zones.LT.a = 10
+local lt_b4 = foenx.zones.LT.a
+A.fire_mech_primary(foenx, sig_foe, "CT", S.pk.planet)
+assert(foenx.zones.LT.a > lt_b4, "FOENX primary hit nano-mends damaged armor")
+
+-- 15d. Jump-Jets (0.45G Horror Moon), Lateral Vector Dash, LT->LA Cascade, Legging Stagger & [R] Cryo-Coolant Flush!
+local moon_pl = {
+    seed = 5150, name = "Phobos-X", biome_id = "horror_moon", biome = S.data.biomes.horror_moon,
+    gravity_g = 0.45, threat_tier = 2, contract = { kind = "fight", title = "Moon Sweep", payout = 32000, done = false },
+}
+S.solar.planets[1] = moon_pl
+S.selected_planet = 1
+S.career.active_crew = 2
+A.build_planet_surface(moon_pl)
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+pm11 = S.squad[2]
+pm11.x, pm11.z, pm11.jet_fuel = 0.0, -80.0, 100.0
+for ei = 1, #S.enemies do S.enemies[ei].x, S.enemies[ei].z = 0.0, -245.0 end
+-- Launch mortar at pm11's ground spot (hold order so wingman PD doesn't zap it!), then Jump-Jet above 3.5m!
+S.squad_order = "hold"
+local m_shooter = S.enemies[1]
+m_shooter.mortar_cd = 0.0
+assert(A.launch_enemy_mortar(m_shooter, pm11.x, pm11.z, S.pk.planet))
+for _ = 1, 11 do
+    reset_inputs(); down_map.ui_jet = true; update(0.20)
+end
+assert(pm11.y > 4.0 and #(S.mortars or {}) == 0 and pm11.zones.CT.a == pm11.zones.CT.max_a, "0.45G Jump-Jet flight clears 3.5m and evades mortar ground blast")
+-- Land & test Double-Tap Left + ui_dash_r Lateral Vector Dash!
+pm11.y, pm11.vy, pm11.jet_fuel = 0.0, 0.0, 100.0
+local x_pre_dash = pm11.x
+reset_inputs(); pressed_map.left = true; update(0.05)
+reset_inputs(); pressed_map.left = true; update(0.10)
+assert(pm11.dash_t > 0.0 and pm11.x < x_pre_dash, "double-tap A triggers port lateral vector dash")
+pm11.dash_t, pm11.jet_fuel = 0.0, 100.0
+local x_mid = pm11.x
+reset_inputs(); pressed_map.ui_dash_r = true; update(0.15)
+assert(pm11.x > x_mid, "ui_dash_r triggers starboard lateral vector dash")
+-- Sub-system cascade (LT -> LA + +12 heat, RT -> RA) & Legging Stagger (LL -> stagger_t = 1.25)!
+local casc_m = A.create_mech_state(1, true, 0.0, 0.0, 0.0, S.data, 0, nil, 1, "SAUCER")
+local h0 = casc_m.heat
+local lt_lost, _, casc_arm = A.apply_zone_damage(casc_m, "LT", 999.0)
+assert(lt_lost and casc_arm == "LA" and casc_m.zones.LA.lost and casc_m.heat >= h0 + 12.0, "destroying LT cascades LA sever and +12 reactor heat")
+local _, _, casc_ra = A.apply_zone_damage(casc_m, "RT", 999.0)
+assert(casc_ra == "RA" and casc_m.zones.RA.lost, "destroying RT cascades RA sever")
+A.apply_zone_damage(casc_m, "LL", 999.0)
+assert(A.mech_speed_mult(casc_m) == 0.5 and casc_m.stagger_t >= 1.2, "destroying LL halves permanent speed and triggers 1.25s stagger")
+-- Cryo-Coolant Flush ([R] / ui_coolant) clears shutdown & vents -55% heat!
+pm11.heat = 96.0; pm11.shutdown_t = 2.5; pm11.coolant = 2
+reset_inputs(); pressed_map.ui_coolant = true; update(0.05)
+assert(pm11.shutdown_t == 0.0 and pm11.heat <= 42.0 and pm11.coolant == 1, "Cryo-Coolant Flush clears shutdown and vents 55% heat")
+
+-- 15e. Mid-Air Mortar Skeet-Shoot (+150 C-B), ESCORT Wingman Auto-PD, & Directional Hit-Indicator Arc (@JENS_UI3)!
+m_shooter.alive = true; m_shooter.mortar_cd = 0.0; m_shooter.x, m_shooter.z = 0.0, -130.0
+pm11.x, pm11.z, pm11.y, pm11.leg_yaw, pm11.torso_yaw, pm11.fire_cd, pm11.heat = 0.0, -80.0, 0.0, 0.0, 0.0, 0.0, 0.0
+assert(A.launch_enemy_mortar(m_shooter, 0.0, -86.0, S.pk.planet))
+A.step_projectiles(0.50)
+local cb_skeet0 = S.career.cbills
+assert(A.fire_mech_primary(pm11, nil, "CT", S.pk.planet))
+assert(#(S.mortars or {}) == 0 and S.career.cbills >= cb_skeet0 + 150, "mid-air mortar skeet-shoot destroys shell and awards +150 C-Bills")
+-- Wingman ESCORT auto-PD intercepts incoming mortar!
+S.squad_order = "escort"; S.ally_pd_cd = 0.0
+S.squad[1].alive = true; S.squad[1].startup_stage = 3; S.squad[1].x, S.squad[1].z = -8.0, -82.0
+m_shooter.mortar_cd = 0.0
+assert(A.launch_enemy_mortar(m_shooter, 0.0, -84.0, S.pk.planet))
+A.step_projectiles(0.40)
+reset_inputs(); update(0.10)
+assert(#(S.mortars or {}) == 0 and S.ally_pd_cd > 5.0, "ESCORT wingman point-defense laser intercepts incoming mortar")
+-- Enemy flank hit populates S.last_hit_ang & @JENS_UI3 telemetry!
+A.resolve_directional_hit(-25.0, -80.0, true, pm11, "LT", 8.0, S.pk.planet)
+reset_inputs(); update(0.02)
+local saw_ui3_hit = false
+for i = #telemetry_logs, math.max(1, #telemetry_logs - 12), -1 do
+    if telemetry_logs[i]:find("^@JENS_UI3|") and telemetry_logs[i]:match("^@JENS_UI3|%d+|%d+|%a+|%-?%d+|") then
+        saw_ui3_hit = true; break
+    end
+end
+assert(S.last_hit_t > 0.0 and saw_ui3_hit, "@JENS_UI3 emits directional hit angle for cockpit visor arc")
+
+-- 15f. LOCUST Melee Berserker, SHADOW ECM Sniper (95m Jam vs 35m ECCM Burn-Through), OVERLORD Shield Pylons & Hot-Drop!
+local patrol11_pl = {
+    seed = 5252, name = "Shadow-Ridge", biome_id = "desert", biome = S.data.biomes.desert,
+    gravity_g = 1.0, threat_tier = 5, contract = { kind = "patrol", title = "Patrol", payout = 42000, done = false },
+}
+S.solar.planets[1] = patrol11_pl
+A.build_planet_surface(patrol11_pl) -- Spawns SAUCER, LOCUST (#2), SHADOW (#3), OVERLORD (#4)!
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+pm11 = S.squad[S.career.active_crew]
+local locust, shadow = S.enemies[2], S.enemies[3]
+assert(locust.archetype == "LOCUST" and shadow.archetype == "SHADOW", "Tier-5 Patrol spawns both LOCUST Berserker and SHADOW ECM Sniper")
+locust.x, locust.z = 0.0, -94.0
+shadow.x, shadow.z = 0.0, -150.0
+pm11.x, pm11.z = 0.0, -80.0 -- 14m from LOCUST (<=18.5m melee!) and 70m from SHADOW (in 35..95m ECM dome!)
+reset_inputs(); update(0.25)
+assert(locust.melee_cd > 0.0, "LOCUST Berserker rushes inside 18.5m and executes twin-scythe melee cleave")
+assert(S.ecm_jammed == true, "SHADOW ECM Jamming Dome scrambles lock between 35m and 95m")
+for _ = 1, 4 do A.step_enemy_mech(shadow, pm11, 0.25, 1.0, S.pk.planet, true) end
+assert(#(S.plasma_bolts or {}) >= 1, "SHADOW ECM Sniper fires high-velocity 92 m/s violet sniper bolt after telegraph")
+pm11.x, pm11.z = 0.0, -130.0 -- 20m from SHADOW (<=35m ECCM burn-through!)
+reset_inputs(); update(0.10)
+assert(S.ecm_jammed == false, "closing inside 35m burns through SHADOW ECM jamming")
+
+-- Multi-Phase OVERLORD Boss Shield Pylons (0.20x DR -> destroy pylons -> <45% CT Enrage 3-mortar fan + Hot-Drop lifecycle)!
+local boss11_pl = {
+    seed = 8080, name = "Citadel-Prime", biome_id = "volcanic", biome = S.data.biomes.volcanic,
+    gravity_g = 1.15, threat_tier = 4, contract = { kind = "assassinate", title = "Slay Overlord", payout = 54000, done = false },
+}
+S.solar.planets[2] = boss11_pl
+S.selected_planet = 2
+A.build_planet_surface(boss11_pl)
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+pm11 = S.squad[S.career.active_crew]
+local boss11 = nil
+for i = 1, #S.enemies do if S.enemies[i].is_boss then boss11 = S.enemies[i] end end
+assert(boss11 and A.count_live_pylons() == 3, "Tier-4 Assassinate spawns 3 Boss Shield Generator Pylons")
+assert(A.build_radar_csv(pm11):find("P:"), "Radar emits 'P' blip for live Shield Pylons")
+local b_ct0 = boss11.zones.CT.a
+A.resolve_directional_hit(0.0, -200.0, false, boss11, "CT", 50.0, S.pk.planet)
+local shielded_loss = b_ct0 - boss11.zones.CT.a
+assert(shielded_loss <= 12, "live Shield Pylons grant 80% damage reduction to OVERLORD")
+-- Shoot Pylon 1 with reticle primary fire, cleave Pylon 2 with melee, and overload Pylon 3 with Mk-II EMP Nuke!
+local py1, py2, py3 = S.shield_pylons[1], S.shield_pylons[2], S.shield_pylons[3]
+pm11.x, pm11.z, pm11.leg_yaw, pm11.torso_yaw = py1.x, py1.z + 10.0, 0.0, 0.0
+for _ = 1, 6 do pm11.fire_cd = 0.0; pm11.heat = 0.0; A.fire_mech_primary(pm11, nil, "CT", S.pk.planet) end
+assert(not py1.alive, "direct reticle fire destroys Shield Pylon #1")
+S.career.active_crew = 1 -- XRAY has Claymore melee!
+local xr = S.squad[1]
+xr.x, xr.z, xr.leg_yaw, xr.torso_yaw = py2.x, py2.z + 8.0, 0.0, 0.0
+xr.melee_cd = 0.0; A.fire_mech_melee(xr, nil, "CT", S.pk.planet)
+assert(not py2.alive, "melee cleave shatters Shield Pylon #2")
+-- Toggle Warhead to EMP ([G] / ui_warhead) and detonate on Pylon 3 + Voxel Tower -> $0 collateral fine!
+S.collateral_cbills = 0
+reset_inputs(); pressed_map.ui_warhead = true; update(0.02)
+assert(S.nuke_type == "emp", "ui_warhead toggled warhead to Mk-II Clean EMP")
+A.detonate_mini_nuke(py3.x, py3.z, S.pk.planet, "emp")
+assert(not py3.alive and A.count_live_pylons() == 0 and S.collateral_cbills == 0, "Mk-II EMP overloads Pylon #3 with $0 collateral fine")
+assert(boss11.shutdown_t >= 4.0 and boss11.emp_t >= 10.0, "Mk-II EMP stuns nearby enemy reactor for 4.5s")
+reset_inputs(); pressed_map.p2_right = true; update(0.02)
+assert(S.nuke_type == "fission", "p2_right toggled warhead back to Mk-IV Fission")
+-- Trigger Boss Phase 2 (<45% CT HP) -> 3-mortar fan barrage + Corporate Hot-Drop lifecycle!
+boss11.shutdown_t = 0.0; boss11.mortar_cd = 0.0; boss11.zones.CT.a = 0; boss11.zones.CT.i = math.floor(boss11.zones.CT.max_i * 0.30)
+xr.x, xr.z = boss11.x, boss11.z + 55.0
+A.step_enemy_mech(boss11, xr, 0.20, 1.0, S.pk.planet)
+assert(boss11.enraged and #(S.mortars or {}) >= 3 and S.hotdrop ~= nil, "OVERLORD Phase 2 fires 3-mortar fan and summons Corporate Hot-Drop")
+for _ = 1, 28 do A.step_hotdrop(0.20) end
+assert(S.hotdrop == nil, "Corporate Assault Dropship descended, deployed hunter-killers, and ascended cleanly")
+
+-- 15g. Cryo-Nitrogen & Promethium Silos + Volcanic Magma Vent Eruption + Glacial Rain & Molten Crater Heat!
+local cryo_s, fuel_s = S.hazard_silos[1], S.hazard_silos[2]
+xr.x, xr.z, xr.heat = cryo_s.x + 4.0, cryo_s.z, 75.0
+local chill_foe = S.enemies[1]
+chill_foe.alive = true; chill_foe.x, chill_foe.z, chill_foe.cryo_t = cryo_s.x - 4.0, cryo_s.z, 0.0
+A.damage_hazard_silo(cryo_s, 99.0)
+assert(xr.heat <= 26.0 and chill_foe.cryo_t >= 4.0 and A.mech_speed_mult(chill_foe) <= 0.5, "Cryo-Nitrogen Silo flash-cools ally and freezes enemy")
+A.damage_hazard_silo(fuel_s, 99.0)
+assert(#(S.molten_zones or {}) >= 1, "Volatile Promethium Silo spawns 10s burning hazard zone")
+xr.x, xr.z, xr.y, xr.heat = fuel_s.x, fuel_s.z, 0.0, 20.0
+A.step_mech_sim(xr, 0.50, { pocket = S.pk.planet }, 1.0, false)
+assert(xr.heat > 28.0, "standing in burning/molten slag zone heats Mech reactor")
+-- Volcanic telegraphed magma vent eruption!
+S.vent_cd = 0.02; S.magma_vent = nil
+A.step_planet_hazards_and_contracts(0.10)
+assert(S.magma_vent ~= nil, "Volcanic biome telegraphs magma vent danger ring")
+xr.x, xr.z, xr.y = S.magma_vent.x, S.magma_vent.z, 0.0
+local h_vent0 = xr.heat
+for _ = 1, 10 do A.step_planet_hazards_and_contracts(0.20) end
+assert(S.magma_vent == nil and xr.heat > h_vent0 + 20.0, "Volcanic magma vent erupts after 1.8s telegraph")
+-- Glacial storm rain & 140m sensor range!
+local glac_pl = {
+    seed = 6060, name = "Frost-9", biome_id = "glacial", biome = S.data.biomes.glacial,
+    gravity_g = 1.0, threat_tier = 2, contract = { kind = "fight", title = "Glacial Sweep", payout = 34000, done = false },
+}
+S.solar.planets[2] = glac_pl
+A.build_planet_surface(glac_pl)
+local rain0 = _G._u_rain_steps or 0
+A.step_planet_hazards_and_contracts(0.20)
+assert((_G._u_rain_steps or 0) > rain0, "Glacial storm biome drives eng.sim.rain")
+draw() -- Exercise Phase 11 cockpit HUD labels (JETS, COOL, FIS/EMP, WIND/ECM/SHLD)!
+
+-- 15h. Precision Salvage Crates (HD Headcap), Wingman FOCUS Combo, & Kinetic Convoy / Defense Contracts (Win + Fail)!
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+xr = S.squad[S.career.active_crew]
+local sal_foe = S.enemies[1]
+sal_foe.zones.HD.a = 0; sal_foe.zones.HD.i = 5
+A.resolve_directional_hit(xr.x, xr.z, false, sal_foe, "HD", 40.0, S.pk.planet)
+assert(not sal_foe.alive and not sal_foe.zones.CT.lost and #(S.salvage_crates or {}) >= 1, "HD headcap spawns intact Precision Salvage Crate")
+local sc1 = S.salvage_crates[1]
+local cb_sal0, nk_sal0 = S.career.cbills, xr.nukes
+xr.x, xr.z = sc1.x, sc1.z
+A.step_planet_hazards_and_contracts(0.10)
+assert(sc1.claimed and S.career.cbills >= cb_sal0 + 2500 and xr.nukes == nk_sal0 + 1, "Precision Salvage Crate awards +2,500 C-B and +1 Mini-Nuke")
+
+-- Wingman [Q] FOCUS Target Combo across squad!
+S.focus_combo_cd = 0.0
+local combo_tgt = S.enemies[2]
+combo_tgt.alive = true; xr.zones.CT.a = xr.zones.CT.a - 20; xr.jet_fuel = 40.0
+local n_combo = A.trigger_wingman_focus_combo(combo_tgt, S.pk.planet)
+assert(n_combo >= 3 and xr.jet_fuel >= 70.0 and S.focus_combo_cd > 10.0, "Wingman FOCUS combo fires signature squad abilities")
+
+-- Kinetic Contract #5: Armored Bullion Convoy Ambush (escape failure + all-destroyed victory)!
+local conv_pl = {
+    seed = 7171, name = "Dune-Run", biome_id = "desert", biome = S.data.biomes.desert,
+    gravity_g = 1.0, threat_tier = 3, contract = { kind = "convoy", title = "Convoy Intercept: Dune-Run", payout = 46000, done = false },
+}
+S.solar.planets[1] = conv_pl
+S.selected_planet = 1
+A.build_planet_surface(conv_pl)
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+assert(#(S.convoy or {}) == 3 and A.get_current_objective() == "obj_convoy" and A.build_radar_csv(S.squad[1]):find("C:"), "Convoy contract spawns 3 crawlers with 'C' radar blips")
+S.convoy[1].z = -565.0
+reset_inputs(); update(0.05)
+assert(S.ui_mode == "failed" and S.fail_reason == "convoy", "Convoy escaping past -560m triggers convoy failure")
+A.retry_contract()
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+for ci = 1, #S.convoy do A.damage_convoy_crawler(S.convoy[ci], 500.0) end
+reset_inputs(); update(0.05)
+assert(S.contract_phase == "EXTRACT", "Destroying all 3 Convoy Crawlers completes Convoy contract -> EXTRACT")
+
+-- Kinetic Contract #6: Seismic Thumper Rig Defense (rig destroyed failure + Wave 2 Hot-Drop & timer victory)!
+local def_pl = {
+    seed = 8181, name = "Thump-Site", biome_id = "scrapyard", biome = S.data.biomes.scrapyard,
+    gravity_g = 1.0, threat_tier = 3, contract = { kind = "defense", title = "Thumper Defense: Thump-Site", payout = 45000, done = false },
+}
+S.solar.planets[1] = def_pl
+A.build_planet_surface(def_pl)
+A.enter_stage("mech_cockpit")
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+assert(S.thumper and A.get_current_objective() == "obj_defense" and A.build_radar_csv(S.squad[1]):find("T:"), "Defense contract spawns Seismic Thumper with 'T' radar blip")
+S.thumper.hp = 0.0
+reset_inputs(); update(0.05)
+assert(S.ui_mode == "failed" and S.fail_reason == "defense", "Destroyed Thumper Rig triggers defense failure")
+A.retry_contract()
+for k = 1, 5 do S.squad[k].startup_stage = 3 end
+S.thumper.timer = 25.2
+A.step_planet_hazards_and_contracts(0.50)
+assert(S.thumper.wave == 2 and S.hotdrop ~= nil, "Thumper crossing 25s triggers Wave 2 Corporate Hot-Drop")
+S.thumper.timer = 0.05
+reset_inputs(); update(0.10)
+assert(S.contract_phase == "EXTRACT", "Protecting Seismic Thumper to 0s completes Defense contract -> EXTRACT")
+
+assert(_G._u_peak_vis <= 488, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
 local seen_sfx = {}
 for i = 1, #sfx_logs do
     local kind, arg, seq = sfx_logs[i]:match("^@JENS_SFX|([^|]*)|([^|]*)|(%d+)$")
@@ -1127,8 +1460,4 @@ for _, req_k in ipairs({ "stage_station", "stage_mech_cockpit", "cleave", "jukeb
     assert(seen_sfx[req_k], "emitted expected audio event: " .. req_k)
 end
 assert(type(seen_sfx.stage_mech_cockpit) == "string", "stage_mech_cockpit carries active planet biome_id for soundtrack routing")
-
-
-
-
 

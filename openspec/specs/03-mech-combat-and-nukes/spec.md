@@ -1,59 +1,56 @@
 # Classic MechWarrior Combat, Heat, Limb Targeting, and Voxel Nukes Specification
 
 ## Purpose
-Defines the weighty yet tactical bipedal mech simulation: decoupled leg heading and upper-torso twist, stepped throttle, long-range 360-degree tactical radar, squad orders, weapon groups, reactor heat thermodynamics, 8-zone limb targeting, maneuvering enemy AI with visible dodgeable plasma and mortar salvoes, and J.E.N.S. 3D Mushroom-Cloud Tactical Mini-Nuke voxel destruction.
+Defines the weighty tactical bipedal mech simulation: decoupled leg heading and upper-torso twist, jump-jets and lateral vector dashes, reticle-cone gunnery with raycast cover, directional shield-siding and rear backstabs, bespoke chassis weapon signatures, cryo-coolant flushes, combined-arms Corporate specialists (`SAUCER`, `LOCUST`, `SHADOW`, `DREAD`, `OVERLORD`), and toggleable Fission vs. Clean EMP Tactical Mini-Nukes.
 
 ## Requirements
 
-### Requirement: Classic MechWarrior Decoupled Torso-Twist, Stepped Throttle, Tactical Radar, and Squad Orders
-Every piloted mech SHALL decouple lower-body leg heading (`left`/`right`) and stepped throttle (`-33%..+100%`, instant stop, center-torso) from upper-torso yaw (`[-95 deg, +95 deg]`) and arm pitch, displaying torso/leg compass brackets, an own-mech 8-zone armor diagram, a `260m` rim-clamped 360-degree tactical radar (enemies, bosses, allies, salvage, LZ), and cycleable Squad Orders (`ESCORT`, `FOCUS`, `HOLD`).
+### Requirement: Classic MechWarrior Decoupled Torso-Twist, Jump-Jets, Lateral Dash, Radar, and Squad Orders
+Every piloted mech SHALL decouple leg heading (`left`/`right`), stepped throttle (`-33%..+100%`), vertical Jump-Jets (scaled by planetary gravity), and lateral vector dashes from upper-torso yaw (`[-95 deg, +95 deg]`) and arm pitch, displaying a `260m` (`140m` in storm fog) rim-clamped 360-degree radar, directional hit arcs, and Squad Orders (`ESCORT` mortar PD, `FOCUS` wingman combo, `HOLD`).
 
-#### Scenario: Independent torso firing and squad order cycling while legs turn along a stepped throttle vector
-- **WHEN** the pilot sets throttle to `+66%`, turns legs left, aims the upper torso right at a hostile mech, and cycles Squad Order to `FOCUS`
-- **THEN** the exterior leg hierarchy advances along `leg_yaw`, the torso rotates independently by `torso_yaw`, wingmen focus the locked target zone, and the own-mech armor diagram and rim-clamped 360-degree radar update live
+#### Scenario: Independent torso aiming, jump-jet mortar clearance, and wingman focus combo
+- **WHEN** the pilot throttles forward, activates Jump-Jets over an incoming mortar ring, twists torso onto a hostile mech, and cycles Squad Order to `FOCUS`
+- **THEN** vertical thrusters lift the mech clear of ground splash, wingmen trigger their signature `FOCUS` combo on the locked target, and the 360-degree radar updates live
 
-### Requirement: Mech Weapon Groups and Alpha-Strike / Chain-Fire Modes
-Every CoreUnit mech SHALL expose two weapon groups (Group 1 Arms and Group 2 Torso/Utility) with toggleable Alpha-Strike (high burst damage and heat) versus Chain-Fire (staggered lower heat) fire modes, inspectable in the Dropship Mech Bay and toggleable mid-combat.
+### Requirement: Reticle-Cone Gunnery, Raycast Cover, Bespoke Chassis Signatures, and Alpha/Chain Modes
+Primary fire SHALL require keeping targets within a forward reticle cone (`±18 deg`, `±32 deg` on Action/Assist) and clear of `eng.physics.raycast` terrain/voxel cover (chipping voxel cover on impact while `DRDOOM` railguns pierce light cover), supporting Alpha/Chain modes and bespoke signatures (`XRAY` mark, `C6P` rotary spool, `DRDOOM` railgun, `BLOODMAKER` heat-flamer, `FOENX` mend).
 
-#### Scenario: Switching from Alpha-Strike to Chain-Fire lowers per-shot heat spikes
-- **WHEN** the pilot toggles from Alpha-Strike to Chain-Fire and fires at an enemy mech
-- **THEN** weapons cycle sequentially with lower heat gain per discharge than Alpha-Strike while updating the active fire-mode indicator
+#### Scenario: Voxel cover blocks standard cannon fire while DRDOOM railgun pierces cover
+- **WHEN** `C6P` fires at an enemy occluded by a voxel skyscraper versus `DRDOOM` firing its heavy railgun within the reticle cone
+- **THEN** `C6P`'s burst chips a `1.5m` divot into the voxel cover without hitting the enemy, whereas `DRDOOM`'s railgun pierces light cover and damages the locked zone
 
-### Requirement: Heavy Metal Melee Sword, Chainsword, and Plasma Halberd Cleave
-Blade-equipped CoreUnit mechs (`XRAY` Plasma Claymore, `DRDOOM` Raptor Plasma Blades, `BLOODMAKER` Motorized Chain-Greatsword, and `FOENX` Plasma Halberd) SHALL support a zero-heat close-range melee cleave attack that sweeps the glowing weapon arm visibly across the 1st-person cockpit view, spawns a glowing cleave arc, and inflicts heavy armor-shredding limb damage.
+### Requirement: Heavy Metal Melee Cleave, Directional Shield-Siding, and Rear-Armor Backstabs
+Blade-equipped mechs SHALL execute zero-heat close-range melee cleaves. Incoming hits across `45..120 deg` flank arcs SHALL route `CT`/`HD` fire onto intact outer `LT`/`RT` side-torsos at `0.85x` damage (`0.55x` on `FOENX` port shield), while rear-arc hits (`> 120 deg`) SHALL deal `1.6x` backstab damage.
 
-#### Scenario: Close-range melee cleave severs armor with zero heat gain
-- **WHEN** a blade-equipped CoreUnit mech executes a melee cleave against an enemy within melee range
-- **THEN** the weapon arm animates a forward slash visible from the cockpit, the target's locked zone takes heavy cleave damage, and player reactor heat does not increase
+#### Scenario: Torso-twisting absorbs incoming fire on a shield side while rear flanking deals 1.6x damage
+- **WHEN** `FOENX` twists its port `LT` shield into incoming fire, and a pilot flanks behind an enemy (`> 120 deg`) to fire
+- **THEN** incoming `CT` damage routes onto `FOENX`'s `LT` at `0.55x` multiplier, and the rear-arc shot inflicts `1.6x` backstab damage
 
-### Requirement: Maneuvering Enemy AI, Thermal Discipline, Traveling Plasma Bolts, and Mortar Danger Rings
-Hostile Corporate mechs (`SAUCER`, `DREAD`, and `OVERLORD`) SHALL maneuver continuously via circle-strafing and angled weaving with independent upper-torso tracking, hold primary fire at or above `80%` heat to prevent thermal self-shutdown, fire visible `64 m/s` 3D plasma bolts with velocity lead, and launch arcing siege mortars telegraphing a `2.0s` pulsing `8.0m` ground danger ring.
+### Requirement: Combined-Arms Specialists, ECM Jamming, Boss Shield Pylons, and Mortar Skeet-Shooting
+Hostile lances SHALL field `SAUCER` Strikers, `LOCUST` Twin-Blade Berserkers, `SHADOW` ECM Snipers (`92 m/s` sniper bolts plus a `95m` ECM dome scrambled outside `35m` ECCM range), `DREAD` Brawlers, and multi-phase `OVERLORD` Bosses (`80%` DR while Shield Pylons stand, plus `< 45%` CT 3-mortar fan and Hot-Drop reinforcements). Arcing mortars SHALL be shootable mid-air.
 
-#### Scenario: Evasive perpendicular maneuvering dodges enemy plasma bolts and telegraphed mortar rings
-- **WHEN** a `SAUCER` Striker fires traveling plasma bolts and a `DREAD` Brawler launches an arcing mortar painting an `8.0m` red ground ring at the player's position
-- **THEN** the enemy mechs continue circle-strafing without thermal self-shutdown, and throttling out of the bolt trajectory and `8.0m` danger ring before impact avoids damage and records combat near-misses
+#### Scenario: Closing inside 35m burns through SHADOW ECM and destroying Shield Pylons exposes OVERLORD
+- **WHEN** a player closes inside `35m` of a `SHADOW` Sniper and destroys or EMP-overloads all `OVERLORD` Shield Pylons
+- **THEN** Paper-Doll component lock restores inside `35m` ECCM range and `OVERLORD`'s `80%` shield damage reduction drops to zero
 
-### Requirement: Reactor Heat, Planetary Thermodynamics, Water Cooling, and Override
-Firing weapons SHALL add heat while heatsinks dissipate heat scaled by biome temperature and water submersion (`eng.render.water_height`), increasing cooling by at least `3x` when knee-deep in water. Reaching `100%` heat SHALL trigger emergency shutdown unless Heat Override is enabled, in which case excess heat above `100%` inflicts internal Center Torso scorch damage.
+### Requirement: Reactor Thermodynamics, Water/Rain Cooling, Forced Enemy Shutdowns, and Cryo-Coolant Flush
+Weapons and molten slag zones SHALL add reactor heat while heatsinks cool `3x` faster in water and `1.2x` in storm rain. Reaching `100%` heat SHALL trigger `3.2s` thermal shutdown on both player (unless Override is active) and cooked enemies (`1.35x` `HD`/melee execution bonus), while Emergency Cryo-Coolant Flush (`[R]`) SHALL vent `55%` heat and clear shutdown.
 
-#### Scenario: Water cooling triples dissipation and override trades internal damage for uptime
-- **WHEN** a hot mech stands in Gerstner ocean water versus desert terrain, or fires past `100%` heat with Override enabled
-- **THEN** cooling rate increases by at least `3x` in water, and Override keeps weapons online past `100%` while applying Center Torso internal scorch damage
+#### Scenario: Slag-flamer forces enemy reactor shutdown and Cryo-Coolant Flush clears player overheat
+- **WHEN** `BLOODMAKER` heats an enemy mech to `100%` and the player triggers Cryo-Coolant Flush while overheated
+- **THEN** the enemy slumps offline for `3.2s` taking `1.35x` `HD` execution damage, and the player's heat drops by `55%` with shutdown cleared
 
-### Requirement: Eight-Zone Component Targeting, Severed Limbs, and FOENX Nano-Weld
-Every mech SHALL track armor and internal structure across eight hit zones (`HD`, `CT`, `LT`, `RT`, `LA`, `RA`, `LL`, `RL`). Destroying an arm disables arm weapons and spawns 6-DOF flaming debris, destroying one leg halves max speed, destroying `CT`, `HD`, or both legs destroys the mech, and `FOENX`'s Nano-Weld beam SHALL repair allied armor.
+### Requirement: Eight-Zone Component Crits, Side-Torso Cascade, Legging Stagger, and Precision Salvage
+Every mech SHALL track `HD`, `CT`, `LT`, `RT`, `LA`, `RA`, `LL`, and `RL`. Destroying `LT`/`RT` SHALL cascade-sever `LA`/`RA` and spike `+12` heat, destroying a leg SHALL halve speed and trigger a `1.25s` stagger, and killing an enemy via `HD` headcap or double-legging (`LL`+`RL`) with intact `CT` SHALL drop a golden Precision Salvage Crate (`+2,500 C-B`, `+25` armor, `+1` Mini-Nuke).
 
-#### Scenario: Destroying an enemy arm disables its arm weapon and spawns physical wreckage
-- **WHEN** focused weapon fire reduces a hostile mech's `LA` armor and internal structure to zero
-- **THEN** the hostile mech's left-arm weapon ceases firing, a tumbling 6-DOF wreckage body detaches, and the target paper-doll shows `LA` destroyed
+#### Scenario: Headcapping an enemy leaves CT intact and spawns a Precision Salvage Crate
+- **WHEN** focused fire destroys an enemy mech's `HD` cockpit while `CT` internal structure remains above zero
+- **THEN** the enemy mech falls and spawns a golden Precision Salvage Crate that grants `+2,500 C-Bills`, `+25` armor repair, and `+1` Mini-Nuke on pickup
 
-#### Scenario: Destroying one leg halves speed and FOENX Nano-Weld restores allied armor
-- **WHEN** a mech loses `LL` while allied `FOENX` fires Nano-Weld on a damaged wingman
-- **THEN** the legged mech's maximum speed drops by `50%` and the allied mech's armor recovers
+### Requirement: Toggleable Mk-IV Fission vs. Mk-II Clean EMP Tactical Mini-Nukes and Molten Craters
+Players SHALL toggle Mini-Nukes (`[G]`) between **Mk-IV Fission** (fracturing voxel buildings via `eng.physics.fracture_voxel`, raising a 3D mushroom cloud, leaving a `12s` `+26 heat/s` molten slag crater, and accruing collateral C-Bill fines) and **Mk-II Clean EMP** (`$0` collateral fine, zero voxel destruction, overloading Shield Pylons, and stunning enemy reactors for `4.5s`).
 
-### Requirement: J.E.N.S. Tactical Mini-Nuke, 3D Mushroom Cloud, and Destructible Voxel Fracture
-Launching a `J.E.N.S. Tactical Mini-Nuke` SHALL consume limited ordnance, carve craters in multi-shape destructible voxel structures via `eng.physics.fracture_voxel` (detaching ungrounded upper stories as 6-DOF rigid bodies), apply radial shockwave impulses via `eng.physics.blast`, animate a multi-stage 3D rising incandescent mushroom stem, rolling fireball cap, supersonic ground shockwave ring, and scorched molten slag crater, and record collateral C-Bill damage.
+#### Scenario: Mk-II Clean EMP disables Shield Pylons and stuns enemies with zero collateral C-Bill fine
+- **WHEN** a player toggles warhead mode to `EMP` and detonates a Mini-Nuke amid voxel buildings, Shield Pylons, and hostile mechs
+- **THEN** Shield Pylons overload, hostile mechs enter `4.5s` reactor shutdown, voxel buildings take zero fracture damage, and `$0` collateral fine is added
 
-#### Scenario: Mini-Nuke raises a 3D mushroom cloud and fractures a voxel skyscraper
-- **WHEN** a player fires a J.E.N.S. Tactical Mini-Nuke into a procedural voxel building
-- **THEN** ammo decrements by 1, a 3D mushroom stem, cap, shockwave ring, and molten crater spawn at ground zero, the voxel mesh fractures in-place with tumbling 6-DOF debris chunks, and collateral C-Bills increment

@@ -323,7 +323,9 @@ PLAYER_HTML = """<!DOCTYPE html>
       color:#042016; border-color:#9effdf;
     }
     .rudder-col { display:flex; flex-direction:column; gap:5px; }
-    #btn-order { color:var(--amber); padding:5px 8px; font-size:10px; }
+    .rudder-top { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+    #btn-order { color:var(--amber); padding:5px 6px; font-size:10px; }
+    #btn-jet { color:#72f8ff; border-color:#2f7d8f; padding:5px 6px; font-size:10px; }
     #btn-align { color:var(--phos); padding:6px 8px; font-size:10px; }
     .rudder-pair { padding:4px; border-radius:10px; display:grid; grid-template-columns:1fr 1fr; gap:4px; }
     .rudder-pair .deck-btn { padding:9px 7px; font-size:10px; }
@@ -333,6 +335,12 @@ PLAYER_HTML = """<!DOCTYPE html>
     .weapons-col { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
     .sys-row { display:flex; gap:4px; }
     .sys-row .deck-btn { padding:5px 6px; font-size:10px; }
+    .tac-row { display:grid; grid-template-columns:1fr 1fr; gap:4px; width:104px; }
+    .tac-row .deck-btn { padding:5px 4px; font-size:9px; text-align:center; white-space:nowrap; }
+    #btn-coolant { color:#7cf6ff; border-color:#2e8191; background:linear-gradient(180deg, #163842 0%, #0d2229 100%); }
+    #btn-coolant.empty { opacity:0.45; }
+    #btn-warhead { color:#ffd978; border-color:#8f6a24; }
+    #btn-warhead.emp { color:#7cf6ff; border-color:#3be4ff; background:linear-gradient(180deg, #14384a 0%, #0b202b 100%); }
     #btn-ov.latched {
       background:linear-gradient(180deg, #d93829 0%, #871c14 100%);
       border-color:#ff948a; color:#fff;
@@ -356,12 +364,21 @@ PLAYER_HTML = """<!DOCTYPE html>
       border:2px solid #ffa38f; color:#fff;
     }
     .pd-col { display:flex; flex-direction:column; align-items:stretch; gap:5px; }
+    #hit-arc {
+      display:none; position:absolute; left:50%; top:50%; width:156px; height:156px;
+      border-radius:50%; border:4px solid transparent; border-top-color:rgba(255,72,56,0.92);
+      filter:drop-shadow(0 0 8px rgba(255,60,48,0.85)); pointer-events:none; z-index:19;
+    }
+    #hit-arc.show { display:block; }
+    body.reduced-motion #hit-arc { display:none !important; }
 
     /* Interactive 8-Zone Phosphor Paper-Doll */
     #paper-doll {
       padding:6px; border-radius:11px; width:108px;
       display:flex; flex-direction:column; align-items:center; gap:3px;
     }
+    #paper-doll.jammed { border-color:#c66eff; box-shadow:inset 0 0 12px rgba(198,110,255,0.28); }
+    #paper-doll.jammed #pd-tgt { color:#df9eff; }
     .pd-hdr {
       width:100%; display:flex; align-items:center; justify-content:space-between;
       font-size:9px; color:var(--phos); font-weight:800;
@@ -443,8 +460,9 @@ PLAYER_HTML = """<!DOCTYPE html>
       #throttle-rail { width:50px; padding:4px; }
       .th-btn { padding:5px 1px; font-size:9px; }
       .rudder-pair .deck-btn { padding:8px 5px; font-size:9px; }
-      #btn-order, #btn-align { padding:5px 5px; font-size:9px; }
-      #btn-nuke, #btn-fire { width:84px; }
+      #btn-order, #btn-jet, #btn-align { padding:5px 4px; font-size:8px; }
+      .tac-row, #btn-nuke, #btn-fire { width:84px; }
+      .tac-row .deck-btn { padding:4px 2px; font-size:8px; }
       #btn-fire { height:42px; font-size:12px; }
       #paper-doll { width:92px; padding:4px; }
       .z-arm { width:15px; } .z-tor { width:17px; } .z-leg { width:24px; }
@@ -516,6 +534,7 @@ PLAYER_HTML = """<!DOCTYPE html>
       <div id="own-armor" class="phos-box" aria-label="Own Mech Armor"></div>
     </div>
     <div id="comms-banner" class="phos-box" aria-live="polite"></div>
+    <div id="hit-arc" aria-hidden="true"></div>
     <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
     <div id="look-zone"></div>
 
@@ -600,11 +619,14 @@ PLAYER_HTML = """<!DOCTYPE html>
             <button class="deck-btn th-btn" data-th="-1">REV</button>
           </div>
           <div class="rudder-col">
-            <button id="btn-order" class="deck-btn steel-panel" title="Cycle Squad Order (Q)">ORD: ESC</button>
+            <div class="rudder-top">
+              <button id="btn-order" class="deck-btn steel-panel" title="Cycle Squad Order (Q)">ORD: ESC</button>
+              <button id="btn-jet" class="deck-btn steel-panel" data-hold="ui_jet" title="Jump-Jets (Shift / J)">JET 100%</button>
+            </div>
             <button id="btn-align" class="deck-btn steel-panel">ALIGN TORSO</button>
             <div class="rudder-pair steel-panel">
-              <button id="btn-leg-l" class="deck-btn" data-hold="left">&ltrif; LEGS</button>
-              <button id="btn-leg-r" class="deck-btn" data-hold="right">LEGS &rtrif;</button>
+              <button id="btn-leg-l" class="deck-btn" data-hold="left" title="Double-Tap to Vector Dash Port">&ltrif; LEGS</button>
+              <button id="btn-leg-r" class="deck-btn" data-hold="right" title="Double-Tap to Vector Dash Starboard">LEGS &rtrif;</button>
             </div>
           </div>
         </div>
@@ -616,6 +638,10 @@ PLAYER_HTML = """<!DOCTYPE html>
               <button id="btn-fmode" class="deck-btn" title="Toggle Alpha / Chain Fire">ALP</button>
               <button id="btn-ov" class="deck-btn">OVR: OFF</button>
               <button id="btn-eva" class="deck-btn">EVA</button>
+            </div>
+            <div class="tac-row">
+              <button id="btn-coolant" class="deck-btn" title="Emergency Cryo-Coolant Flush (R / K)">&#10052; COOL 2</button>
+              <button id="btn-warhead" class="deck-btn" title="Toggle Mk-IV Fission vs Mk-II EMP Warhead (G / L)">&#9762; FIS</button>
             </div>
             <div class="hazard-wrap">
               <button id="btn-nuke" class="deck-btn">
@@ -1367,6 +1393,12 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
           g.fillStyle = colAmb; g.strokeStyle = colDan; g.lineWidth = 1.4;
           g.beginPath(); g.moveTo(px, py - 4.4); g.lineTo(px + 4.4, py); g.lineTo(px, py + 4.4); g.lineTo(px - 4.4, py); g.closePath();
           g.fill(); g.stroke();
+        } else if (kind === 'P' || kind === 'T') {
+          g.fillStyle = '#58f6ff';
+          g.fillRect(px - 2.6, py - 2.6, 5.2, 5.2);
+        } else if (kind === 'C') {
+          g.fillStyle = colAmb;
+          g.beginPath(); g.moveTo(px, py - 3.4); g.lineTo(px + 3.4, py); g.lineTo(px, py + 3.4); g.lineTo(px - 3.4, py); g.closePath(); g.fill();
         } else {
           g.fillStyle = kind === 'E' ? colDan : (kind === 'A' ? colPhos : (kind === 'D' ? '#8fd3ff' : (kind === 'S' ? '#58f6ff' : colAmb)));
           g.beginPath(); g.arc(px, py, kind === 'D' ? 3.5 : 2.8, 0, Math.PI * 2); g.fill();
@@ -1394,8 +1426,23 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       }
     }
 
-    // Parse live deduplicated @JENS_UI|, @JENS_UI2|, @JENS_RADAR|, @JENS_SFX| & @JENS_MSG| telemetry
+    // Parse live deduplicated @JENS_UI|, @JENS_UI2|, @JENS_UI3|, @JENS_RADAR|, @JENS_SFX| & @JENS_MSG| telemetry
     window._jensState = null;
+    function syncPaperDollHeader() {
+      const st = window._jensState || {};
+      const pd = document.getElementById('paper-doll');
+      const lbl = document.getElementById('pd-tgt');
+      if (!pd || !lbl) return;
+      pd.classList.toggle('jammed', !!st.ecmJammed);
+      if (st.ecmJammed) {
+        lbl.textContent = 'ECM JAM!';
+      } else if (st.tgtCall && st.tgtCall !== 'NONE') {
+        lbl.textContent = st.tgtCall + ((st.livePylons > 0) ? (' \u26e8' + st.livePylons) : '');
+      } else {
+        lbl.textContent = 'NO LOCK';
+      }
+    }
+
     function applyJensTelemetry(raw) {
       const f = raw.split('|');
       if (f.length < 20) return;
@@ -1450,6 +1497,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       const startup = parseInt(startupStr || '0', 10);
       document.getElementById('visor-mech').classList.toggle('active', inMech);
       document.getElementById('tac-cluster').classList.toggle('active', (inMech && startup >= 3) || stage === 'planet_eva');
+      if (!inMech) document.getElementById('hit-arc')?.classList.remove('show');
       document.getElementById('btn-cam').textContent = (extCamStr === '1') ? '3P CAM' : '1P CAM';
       JensAudio.setMuffled(inMech && extCamStr !== '1');
 
@@ -1520,7 +1568,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         document.getElementById('nuke-arm-lbl').textContent = (parseInt(nukesStr || '0', 10) > 0) ? 'ARM LID' : 'EMPTY';
       }
 
-      document.getElementById('pd-tgt').textContent = (tgtCall && tgtCall !== 'NONE') ? tgtCall : 'NO LOCK';
+      syncPaperDollHeader();
       const zMap = {};
       if (tgtZonesCsv) {
         tgtZonesCsv.split(',').forEach((pair) => {
@@ -1531,7 +1579,7 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       document.querySelectorAll('#paper-doll .z-btn').forEach((zb) => {
         const zn = zb.getAttribute('data-zone');
         zb.classList.remove('warn', 'crit', 'dead', 'locked');
-        if (zn === tgtZone) zb.classList.add('locked');
+        if (zn === tgtZone && !(window._jensState && window._jensState.ecmJammed)) zb.classList.add('locked');
         const v = zMap[zn];
         if (v === 'XX') zb.classList.add('dead');
         else if (v !== undefined) {
@@ -1578,7 +1626,8 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       }
 
       if (uiMode === 'failed') {
-        document.getElementById('fail-body').textContent = t(failReason === 'vip' ? 'quips_fail_vip' : 'quips_fail_mech');
+        const failMap = { vip: 'quips_fail_vip', convoy: 'quips_fail_convoy', defense: 'quips_fail_defense' };
+        document.getElementById('fail-body').textContent = t(failMap[failReason] || 'quips_fail_mech');
         if (!document.getElementById('modal-failed').classList.contains('open')) openModal('modal-failed');
       } else if (document.getElementById('modal-failed').classList.contains('open')) {
         document.getElementById('modal-failed').classList.remove('open');
@@ -1598,6 +1647,40 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
         med.innerHTML = (commendCsv || '').split(',').filter(Boolean).map((id) => `<span class="badge-chip">&#9733; ${id}</span>`).join('');
         openModal('modal-debrief');
       }
+    }
+
+    function applyJensTelemetry3(raw) {
+      const f = raw.split('|');
+      if (f.length < 6) return;
+      const [jetStr, coolStr, nukeType, hitAngStr, ecmStr, pylStr, windStr] = f;
+      const jetFuel = parseInt(jetStr || '100', 10);
+      const coolant = parseInt(coolStr || '0', 10);
+      const ecmJammed = (ecmStr === '1');
+      const livePylons = parseInt(pylStr || '0', 10);
+      const windX = parseFloat(windStr || '0');
+      window._jensState = Object.assign(window._jensState || {}, {
+        jetFuel, coolant, nukeType: nukeType || 'fission', hitAng: hitAngStr, ecmJammed, livePylons, windX,
+      });
+      const jetBtn = document.getElementById('btn-jet');
+      if (jetBtn) jetBtn.textContent = 'JET ' + jetFuel + '%';
+      const coolBtn = document.getElementById('btn-coolant');
+      if (coolBtn) {
+        coolBtn.textContent = '\u2744 COOL ' + coolant;
+        coolBtn.classList.toggle('empty', coolant <= 0);
+      }
+      const whBtn = document.getElementById('btn-warhead');
+      if (whBtn) {
+        const isEmp = (nukeType === 'emp');
+        whBtn.textContent = isEmp ? '\u26a1 EMP' : '\u2622 FIS';
+        whBtn.classList.toggle('emp', isEmp);
+      }
+      const arc = document.getElementById('hit-arc');
+      if (arc) {
+        const showArc = (currentStage === 'mech_cockpit') && hitAngStr !== '' && hitAngStr !== undefined;
+        arc.classList.toggle('show', showArc);
+        if (showArc) arc.style.transform = `translate(-50%, -50%) rotate(${parseInt(hitAngStr, 10) || 0}deg)`;
+      }
+      syncPaperDollHeader();
     }
 
     function applyJensMsg(raw) {
@@ -1620,6 +1703,8 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       if (idx >= 0) { applyJensTelemetry(s.slice(idx + 9)); return; }
       idx = s.indexOf('@JENS_UI2|');
       if (idx >= 0) { applyJensTelemetry2(s.slice(idx + 10)); return; }
+      idx = s.indexOf('@JENS_UI3|');
+      if (idx >= 0) { applyJensTelemetry3(s.slice(idx + 10)); return; }
       idx = s.indexOf('@JENS_RADAR|');
       if (idx >= 0) { drawRadar(s.slice(idx + 12)); return; }
       idx = s.indexOf('@JENS_SFX|');
@@ -1961,16 +2046,38 @@ Art &amp; Assets License: CC BY 4.0 (LICENSE-ART.md)
       const endRail = (e) => { if (e.pointerId === railPid) { railPid = null; lastThAct = ''; } };
       rail.addEventListener('pointerup', endRail); rail.addEventListener('pointercancel', endRail);
 
-      // 6. Mech Squad Order, Align, Melee Cleave, Alpha/Chain Toggle, Override, EVA, Fire (with aim-drag + Hold/Toggle!), 2-Tap Nuke & Paper-Doll
+      // 6. Mech Squad Order, Align, Coolant, Warhead, Melee Cleave, Alpha/Chain Toggle, Override, EVA, Fire & 2-Tap Nuke
       tap(document.getElementById('btn-order'), () => pulseAction('ui_order'));
       tap(document.getElementById('btn-align'), () => pulseAction('ui_align'));
+      tap(document.getElementById('btn-coolant'), () => pulseAction('ui_coolant'));
+      tap(document.getElementById('btn-warhead'), () => pulseAction('ui_warhead'));
       tap(document.getElementById('btn-cleave'), () => sendWebCmd(28));
       tap(document.getElementById('btn-fmode'), () => sendWebCmd(6));
       tap(document.getElementById('btn-ov'), () => pulseAction('ui_override'));
       tap(document.getElementById('btn-eva'), () => pulseAction('ui_eva'));
+      let lastLegTapL = 0, lastLegTapR = 0;
+      document.getElementById('btn-leg-l').addEventListener('pointerdown', () => {
+        const now = performance.now();
+        if (now - lastLegTapL <= 280) pulseAction('ui_dash_l');
+        lastLegTapL = now;
+      });
+      document.getElementById('btn-leg-r').addEventListener('pointerdown', () => {
+        const now = performance.now();
+        if (now - lastLegTapR <= 280) pulseAction('ui_dash_r');
+        lastLegTapR = now;
+      });
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'KeyF' && !e.repeat && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') sendWebCmd(28);
-        if (e.code === 'KeyQ' && !e.repeat && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') pulseAction('ui_order');
+        const inPlay = (currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing');
+        if (!inPlay) return;
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setAct('ui_jet', true);
+        if (e.repeat) return;
+        if (e.code === 'KeyF') sendWebCmd(28);
+        else if (e.code === 'KeyQ') pulseAction('ui_order');
+        else if (e.code === 'KeyR') pulseAction('ui_coolant');
+        else if (e.code === 'KeyG') pulseAction('ui_warhead');
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setAct('ui_jet', false);
       });
       document.getElementById('canvas').addEventListener('mousedown', (e) => {
         if (e.button === 2 && currentStage === 'mech_cockpit' && window._jensState?.uiMode === 'playing') sendWebCmd(28);
