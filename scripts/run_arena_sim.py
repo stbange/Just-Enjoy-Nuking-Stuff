@@ -27,6 +27,9 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--assert") == 0) {
             lua_pushboolean(L, 1);
             lua_setglobal(L, "ARENA_SIM_ASSERT");
+        } else if (strcmp(argv[i], "--stress") == 0) {
+            lua_pushboolean(L, 1);
+            lua_setglobal(L, "ARENA_SIM_STRESS");
         }
     }
     if (luaL_dofile(L, argv[1]) != 0) {
@@ -43,6 +46,7 @@ int main(int argc, char **argv) {
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--assert", dest="do_assert", action="store_true", help="Enforce statistical balance assertions")
+    ap.add_argument("--stress", dest="do_stress", action="store_true", help="Run Full-Team 5-CoreUnit Role & Breaking-Point stress simulations")
     args = ap.parse_args()
 
     root = Path(__file__).resolve().parent.parent
@@ -58,6 +62,8 @@ def main() -> int:
     cmd = [str(runner), str(root / "game" / "tests" / "arena_sim.lua")]
     if args.do_assert:
         cmd.append("--assert")
+    if args.do_stress:
+        cmd.append("--stress")
     return subprocess.run(cmd, cwd=str(root)).returncode
 
 

@@ -179,7 +179,8 @@ S.settings.assist_dmg = false
 local DT = 1.0 / 15.0
 local MAX_SIM_T = 240.0 -- 240s max per 5-wave arena battle
 
-local function run_match(map_idx, crew_idx, squad_size, bot_skill, seed)
+local function run_match(map_idx, crew_idx, squad_size, bot_skill, seed, extra)
+    extra = extra or {}
     S.t = 0.0
     A.build_arena_map({
         map_idx = map_idx,
@@ -189,13 +190,22 @@ local function run_match(map_idx, crew_idx, squad_size, bot_skill, seed)
         bot_skill = bot_skill,
         seed = seed,
         skip_vis = true,
+        waves = extra.waves,
+        role_doctrine = extra.role_doctrine,
     })
     local ar = S.arena
-    local steps = math.floor(MAX_SIM_T / DT)
+    local steps = math.floor((extra.max_t or MAX_SIM_T) / DT)
+    local wave_losses = {}
+    local last_w = ar.wave
     for _ = 1, steps do
         if ar.result then break end
         A.step_arena_sim(DT, true)
+        if ar.wave > last_w then
+            wave_losses[last_w] = ar.ally_losses or 0
+            last_w = ar.wave
+        end
     end
+    wave_losses[ar.wave] = ar.ally_losses or 0
     local alive_allies = 0
     local ct_pct_sum = 0.0
     for i = 1, 5 do
@@ -205,15 +215,184 @@ local function run_match(map_idx, crew_idx, squad_size, bot_skill, seed)
             ct_pct_sum = ct_pct_sum + (m.zones.CT.a + m.zones.CT.i) / math.max(1.0, m.zones.CT.max_a + m.zones.CT.max_i)
         end
     end
+    local rs = ar.role_stats or {}
     return {
         won = (ar.result == "win"),
         wave = ar.wave,
+        max_waves = ar.max_waves,
         time = ar.time,
         score = ar.score,
         kills = ar.kills,
+        losses = ar.ally_losses or (squad_size - alive_allies),
         alive = alive_allies,
         ct_pct = (alive_allies > 0) and (ct_pct_sum / alive_allies) or 0.0,
+        wave_losses = wave_losses,
+        death_order = ar.death_order or {},
+        heals = rs.heals or 0,
+        hp_healed = rs.hp_healed or 0,
+        combos = rs.combos or 0,
+        marks = rs.marks or 0,
+        nukes_c6p = rs.nukes_c6p or 0,
+        snipes = rs.snipes or 0,
+        peels = rs.peels or 0,
+        overheats = rs.overheats or 0,
     }
+end
+
+local maps = S.data.arena_maps
+local crew_names = { "XRAY", "C6P", "DRDOOM", "BLOODMAKER", "FOENX" }
+
+if _G.ARENA_SIM_STRESS then
+    local t0 = os.clock()
+    local total_runs = 0
+
+    -- Build 12-Wave Full-Team Escalation Gauntlet (Standard W1..W5 + Super-Escalated W6..W12!)
+    local stress_waves = {}
+    for i = 1, #S.data.arena_waves do
+        local w = S.data.arena_waves[i]
+        local nw = {}
+        for k, v in pairs(w) do nw[k] = v end
+        if i == 5 then
+            nw.resupply = { heal = 44.0, coolant = 2, nukes = 1, silos = true }
+        end
+        stress_waves[i] = nw
+    end
+    local super_defs = {
+        { label = "W6: Executive Counter-Strike", squad = { "SHADOW", "SHADOW", "DREAD", "DREAD", "OVERLORD" }, reinforce_squad = { "LOCUST", "SHADOW", "DREAD", "DREAD" }, hp_scale = 1.18, dmg_scale = 1.18, pylons = 3, pylon_hp = 110, resupply = { heal = 42, coolant = 2, nukes = 1, silos = true } },
+        { label = "W7: Twin-Overlord Hammer",     squad = { "SHADOW", "DREAD", "DREAD", "OVERLORD", "OVERLORD" }, reinforce_squad = { "LOCUST", "SHADOW", "DREAD", "DREAD" }, hp_scale = 1.32, dmg_scale = 1.30, pylons = 3, pylon_hp = 130, resupply = { heal = 42, coolant = 2, nukes = 1, silos = true } },
+        { label = "W8: Apex Kill-Team (3 Boss)",  squad = { "LOCUST", "SHADOW", "DREAD", "OVERLORD", "OVERLORD" }, reinforce_squad = { "SHADOW", "SHADOW", "DREAD", "DREAD", "OVERLORD" }, hp_scale = 1.48, dmg_scale = 1.44, pylons = 3, pylon_hp = 150, resupply = { heal = 42, coolant = 2, nukes = 1, silos = true } },
+        { label = "W9: Iron Curtain (4 Boss)",    squad = { "SHADOW", "SHADOW", "DREAD", "OVERLORD", "OVERLORD" }, reinforce_squad = { "LOCUST", "SHADOW", "DREAD", "DREAD", "OVERLORD", "OVERLORD" }, hp_scale = 1.68, dmg_scale = 1.62, pylons = 3, pylon_hp = 175, resupply = { heal = 42, coolant = 2, nukes = 1, silos = true } },
+        { label = "W10: Boardroom Extinction",    squad = { "SHADOW", "DREAD", "OVERLORD", "OVERLORD", "OVERLORD" }, reinforce_squad = { "SHADOW", "DREAD", "DREAD", "OVERLORD", "OVERLORD", "OVERLORD" }, hp_scale = 1.92, dmg_scale = 1.82, pylons = 3, pylon_hp = 200, resupply = { heal = 42, coolant = 2, nukes = 1, silos = true } },
+        { label = "W11: Omega Liquidation",       squad = { "SHADOW", "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD" }, reinforce_squad = { "SHADOW", "DREAD", "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD" }, hp_scale = 2.20, dmg_scale = 2.05, pylons = 3, pylon_hp = 230, resupply = { heal = 42, coolant = 2, nukes = 1, silos = true } },
+        { label = "W12: Apocalypse (11 Bosses)",  squad = { "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD" }, reinforce_squad = { "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD", "OVERLORD" }, hp_scale = 2.55, dmg_scale = 2.35, pylons = 3, pylon_hp = 260, resupply = { heal = 0, coolant = 0, nukes = 0, silos = false } },
+    }
+    for i = 1, #super_defs do stress_waves[#stress_waves + 1] = super_defs[i] end
+
+    -- [A] Role Doctrine Synergy Ablation (160 matches: 40/condition across all 4 maps x 2 skills on Standard W1..W5)
+    print("\n================ FULL COREUNIT (ALL 5 MECHS) ROLE DOCTRINE & BREAKING-POINT REPORT ================")
+    print("\n[A] ROLE DOCTRINE VERIFICATION & SYNERGY ABLATION (Standard 5-Wave Full Squad, 40 matches each)")
+    for _, sk in ipairs({ "human", "ace" }) do
+        for _, role_on in ipairs({ true, false }) do
+            local n, wins, losses, heals, hp_h, combos, marks, nukes, snipes, peels, ovh = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            local brk3 = 0
+            for mi = 1, #maps do
+                for rep = 1, 10 do
+                    local r = run_match(mi, 1, 5, sk, 71000 + mi * 311 + rep * 29, { role_doctrine = role_on })
+                    total_runs = total_runs + 1
+                    n = n + 1
+                    if r.won then wins = wins + 1 end
+                    losses = losses + r.losses
+                    if r.losses >= 3 then brk3 = brk3 + 1 end
+                    heals = heals + r.heals; hp_h = hp_h + r.hp_healed
+                    combos = combos + r.combos; marks = marks + r.marks
+                    nukes = nukes + r.nukes_c6p; snipes = snipes + r.snipes
+                    peels = peels + r.peels; ovh = ovh + r.overheats
+                end
+            end
+            print(string.format("  %-5s | Roles=%-3s | Win=%5.1f%% | AvgDown=%.2f/5 | >=3Down=%5.1f%% | FOENX Heals=%.1f (+%.0f HP) | XRAY Combos=%.1f Marks=%.0f | BLOOD Peels=%.1f Ovh=%.1f | DRDOOM Snipes=%.1f | C6P Nukes=%.1f",
+                sk, role_on and "ON" or "OFF", 100.0 * wins / n, losses / n, 100.0 * brk3 / n,
+                heals / n, hp_h / n, combos / n, marks / n, peels / n, ovh / n, snipes / n, nukes / n))
+        end
+    end
+
+    -- [B] 12-Wave Full-Team Breaking-Point Gauntlet (240 matches: 120 Human + 120 Ace across all 4 maps)
+    print("\n[B] 12-WAVE ESCALATING GAUNTLET — FINDING FULL-TEAM BREAKING POINT (>=3 MECHS DOWN) (120 matches/skill)")
+    for _, sk in ipairs({ "human", "ace" }) do
+        local n = 0
+        local w_clr, w_down_sum, w_brk3, w_wipe = {}, {}, {}, {}
+        for wi = 1, #stress_waves do w_clr[wi], w_down_sum[wi], w_brk3[wi], w_wipe[wi] = 0, 0, 0, 0 end
+        local death_cnt, death_rank_sum = {}, {}
+        for ci = 1, 5 do death_cnt[crew_names[ci]] = 0; death_rank_sum[crew_names[ci]] = 0 end
+        local brk_wave_sum, brk_n, wipe_wave_sum, wipe_n = 0, 0, 0, 0
+        local heals_sum, hp_sum, combos_sum = 0, 0, 0
+
+        for mi = 1, #maps do
+            for rep = 1, 30 do
+                local r = run_match(mi, 1, 5, sk, 81000 + mi * 503 + rep * 41, { waves = stress_waves, role_doctrine = true, max_t = 480.0 })
+                total_runs = total_runs + 1
+                n = n + 1
+                heals_sum = heals_sum + r.heals; hp_sum = hp_sum + r.hp_healed; combos_sum = combos_sum + r.combos
+                local max_clr = r.won and #stress_waves or (r.wave - 1)
+                local first_brk = nil
+                for wi = 1, #stress_waves do
+                    local d_at = r.wave_losses[wi] or ((wi > r.wave) and 5 or r.losses)
+                    if wi <= max_clr then w_clr[wi] = w_clr[wi] + 1 end
+                    w_down_sum[wi] = w_down_sum[wi] + d_at
+                    if d_at >= 3 then
+                        w_brk3[wi] = w_brk3[wi] + 1
+                        if not first_brk then first_brk = wi end
+                    end
+                    if d_at >= 5 then w_wipe[wi] = w_wipe[wi] + 1 end
+                end
+                if first_brk then brk_wave_sum = brk_wave_sum + first_brk; brk_n = brk_n + 1 end
+                if not r.won then wipe_wave_sum = wipe_wave_sum + r.wave; wipe_n = wipe_n + 1 end
+                for rank, cname in ipairs(r.death_order) do
+                    if death_cnt[cname] ~= nil then
+                        death_cnt[cname] = death_cnt[cname] + 1
+                        death_rank_sum[cname] = death_rank_sum[cname] + rank
+                    end
+                end
+            end
+        end
+        print(string.format("\n  --- COREUNIT FULL 5-MECH TEAM (%s, Role Doctrine ON, Avg Heals=%.1f / +%.0f HP, Combos=%.1f) ---",
+            string.upper(sk), heals_sum / n, hp_sum / n, combos_sum / n))
+        print("  Wave | Hostiles (Bosses) | Eff HPx / DMGx | Cleared% | AvgDown | P(>=3 Down) | P(5/5 Wipe)")
+        for wi = 1, #stress_waves do
+            local wd = stress_waves[wi]
+            local tot_f = #wd.squad + #(wd.reinforce_squad or {})
+            local n_boss = 0
+            for _, a in ipairs(wd.squad) do if a == "OVERLORD" then n_boss = n_boss + 1 end end
+            for _, a in ipairs(wd.reinforce_squad or {}) do if a == "OVERLORD" then n_boss = n_boss + 1 end end
+            local sz5 = S.data.arena_size_scale[5]
+            local mark = (w_brk3[wi] / n >= 0.50 and (wi == 1 or w_brk3[wi - 1] / n < 0.50)) and "  <== BREAKING POINT (>=50% @ 3+ DOWN)" or ""
+            print(string.format("  W%-2d  | %2d foes (%d Boss)  |  %.2fx / %.2fx  |  %5.1f%%  |  %.2f/5 |    %5.1f%%   |   %5.1f%%%s",
+                wi, tot_f, n_boss, wd.hp_scale * sz5.hp, wd.dmg_scale * sz5.dmg,
+                100.0 * w_clr[wi] / n, w_down_sum[wi] / n, 100.0 * w_brk3[wi] / n, 100.0 * w_wipe[wi] / n, mark))
+        end
+        print(string.format("  >> Mean Breaking-Point Wave (>=3 Mechs Down): Wave %.2f (occurred in %.1f%% of runs) | Mean Full Wipe Wave: Wave %.2f",
+            (brk_n > 0) and (brk_wave_sum / brk_n) or 0, 100.0 * brk_n / n, (wipe_n > 0) and (wipe_wave_sum / wipe_n) or 0))
+        local ord_parts = {}
+        for ci = 1, 5 do
+            local cn = crew_names[ci]
+            local avg_r = (death_cnt[cn] > 0) and (death_rank_sum[cn] / death_cnt[cn]) or 5.0
+            ord_parts[ci] = string.format("%s(avg #%0.2f)", cn, avg_r)
+        end
+        print("  >> Mean Casualty Fall Order (1st..5th): " .. table.concat(ord_parts, " | "))
+    end
+
+    -- [C] Standalone Single-Wave Power Multiplier Sweep (Fresh 5-Mech Team, Zero Prior Attrition — 256 matches!)
+    print("\n[C] FRESH SINGLE-WAVE POWER THRESHOLD (Zero Prior Attrition: 10-Foe Combined-Arms + 2 Overlords + 3 Pylons, 16 matches/tier/skill)")
+    local tiers = { 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.80 }
+    for _, sk in ipairs({ "human", "ace" }) do
+        print(string.format("  --- FRESH TEAM (%s) ---", string.upper(sk)))
+        for _, mul in ipairs(tiers) do
+            local single_w = { {
+                label = "Single-Wave Stress " .. tostring(mul) .. "x",
+                squad = { "LOCUST", "SHADOW", "DREAD", "OVERLORD", "OVERLORD" },
+                reinforce_squad = { "LOCUST", "SHADOW", "DREAD", "DREAD", "OVERLORD" },
+                hp_scale = mul, dmg_scale = mul, pylons = 3, pylon_hp = math.floor(95 * mul),
+                resupply = { heal = 0, coolant = 0, nukes = 0, silos = false },
+            } }
+            local n, wins, down_sum, brk3, wipes, heals_s = 0, 0, 0, 0, 0, 0
+            for mi = 1, #maps do
+                for rep = 1, 4 do
+                    local r = run_match(mi, 1, 5, sk, 91000 + math.floor(mul * 100) * 17 + mi * 97 + rep * 13, { waves = single_w, role_doctrine = true, max_t = 180.0 })
+                    total_runs = total_runs + 1
+                    n = n + 1
+                    if r.won then wins = wins + 1 end
+                    down_sum = down_sum + r.losses
+                    if r.losses >= 3 then brk3 = brk3 + 1 end
+                    if r.losses >= 5 then wipes = wipes + 1 end
+                    heals_s = heals_s + r.heals
+                end
+            end
+            local sz5 = S.data.arena_size_scale[5]
+            print(string.format("  WaveMul=%4.2fx (Eff %.2fx HP / %.2fx DMG) | Win=%5.1f%% | AvgDown=%.2f/5 | P(>=3 Down)=%5.1f%% | Wipe=%5.1f%% | Heals=%.1f",
+                mul, mul * sz5.hp, mul * sz5.dmg, 100.0 * wins / n, down_sum / n, 100.0 * brk3 / n, 100.0 * wipes / n, heals_s / n))
+        end
+    end
+    print(string.format("\nCompleted %d full-team CoreUnit role & breaking-point simulations in %.2fs.", total_runs, os.clock() - t0))
+    return
 end
 
 local function new_bucket()
@@ -233,8 +412,6 @@ end
 
 local skills = { "novice", "human", "ace" }
 local sizes = { 1, 3, 5 }
-local maps = S.data.arena_maps
-local crew_names = { "XRAY", "C6P", "DRDOOM", "BLOODMAKER", "FOENX" }
 
 local by_skill = {}
 local by_skill_size = {}

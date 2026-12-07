@@ -1560,6 +1560,60 @@ A.step_arena_sim(0.10, false)
 reset_inputs(); pressed_map.switch_crew = true; update(0.05)
 assert(S.arena == nil and S.stage == "station" and S.ui_mode == "playing", "Tab on Arena overlay returns cleanly to Bar")
 
+-- 16e. Full CoreUnit 5-Role Doctrine verification (FOENX medic tether/heal, XRAY focus combo + vuln mark, BLOODMAKER peel, DRDOOM snipe, C6P nuke, custom waves & death_order)
+local custom_w = { {
+    label = "Stress Unit Test",
+    squad = { "LOCUST", "SHADOW", "DREAD" },
+    hp_scale = 1.0, dmg_scale = 1.0, pylons = 1, pylons_exact = 1, pylon_hp = 90,
+    resupply = { heal = 0, coolant = 0, nukes = 0, silos = false },
+} }
+A.build_arena_map({ map_idx = 1, crew_idx = 1, squad_size = 5, bot_watch = true, bot_skill = "ace", seed = 6400, skip_vis = true, waves = custom_w, role_doctrine = true })
+assert(S.arena.max_waves == 1 and S.arena.role_doctrine == true and #S.shield_pylons == 1, "custom stress wave + exact pylon count initialized")
+-- DRDOOM counter-snipes Shield Pylon
+local dr, py1 = S.squad[3], S.shield_pylons[1]
+dr.x, dr.z, dr.fire_cd, dr.heat = py1.x, py1.z + 40.0, 0.0, 10.0
+dr.leg_yaw, dr.torso_yaw = 0.0, 0.0
+A.step_coreunit_bot(dr, 0.05, 1.0, S.pk.planet, "ace", true)
+assert(S.arena.role_stats.snipes >= 1, "DRDOOM pylon snipe recorded in role_stats")
+A.damage_shield_pylon(py1, 500.0) -- drop pylon so XRAY combo fires cleanly on unshielded enemies
+-- XRAY marks & calls Focus Combo (sets +25% vuln_t on target even as caller_idx=1!)
+local xr, em1 = S.squad[1], S.enemies[1]
+S.focus_combo_cd = 0.0
+A.step_coreunit_bot(xr, 0.05, 1.0, S.pk.planet, "ace", true)
+assert(S.arena.role_stats.combos >= 1 and S.arena.focus_target and (S.arena.focus_target.vuln_t or 0) > 0, "XRAY Focus Combo applied +25% vuln mark")
+-- FOENX chases wounded frontline ally (>42m) then beams Nano-Weld within 48m!
+local fx, bm = S.squad[5], S.squad[4]
+bm.zones.CT.a = math.floor(bm.zones.CT.max_a * 0.45)
+fx.x, fx.z, fx.fire_cd, fx.bot_cd, fx.heat = bm.x + 58.0, bm.z, 0.0, 0.0, 10.0
+A.step_coreunit_bot(fx, 0.05, 1.0, S.pk.planet, "ace", true)
+assert(fx.bot_jet == true, "FOENX uses jump-jets to close >56m gap to wounded ally")
+fx.x, fx.z, fx.fire_cd, fx.heat = bm.x + 25.0, bm.z, 0.0, 10.0
+local h0 = S.arena.role_stats.heals
+A.step_coreunit_bot(fx, 0.05, 1.0, S.pk.planet, "ace", true)
+assert(S.arena.role_stats.heals > h0 and S.arena.role_stats.hp_healed >= 18, "FOENX Nano-Weld healed wounded ally")
+-- BLOODMAKER peels enemy near FOENX with zero-heat melee cleave & C6P nukes enemy cluster!
+em1.x, em1.z = fx.x + 8.0, fx.z
+bm.x, bm.z, bm.melee_cd = em1.x + 6.0, em1.z, 0.0
+A.step_coreunit_bot(bm, 0.05, 1.0, S.pk.planet, "ace", true)
+assert(S.arena.role_stats.peels >= 1, "BLOODMAKER melee peel recorded")
+local c6, em2, em3 = S.squad[2], S.enemies[2], S.enemies[3]
+em2.x, em2.z = 0.0, -30.0
+em3.x, em3.z = 4.0, -30.0
+c6.x, c6.z, c6.nukes, c6.nuke_cd, c6.heat = 0.0, 10.0, 2, 0.0, 10.0
+S.arena.nuke_cd = 0.0
+A.step_coreunit_bot(c6, 0.05, 1.0, S.pk.planet, "ace", true)
+assert(S.arena.role_stats.nukes_c6p >= 1, "C6P cluster Mini-Nuke recorded")
+-- Enemy overheat + ally death_order tracking
+local live_em = em3.alive and em3 or (em2.alive and em2 or em1)
+if live_em and live_em.alive then
+    live_em.heat = 95.0; live_em.shutdown_t = 0.0
+    A.resolve_directional_hit(bm.x, bm.z, false, live_em, "CT", 10.0, S.pk.planet, 16.0)
+    assert(S.arena.role_stats.overheats >= 1, "reactor overheat shutdown recorded")
+end
+A.resolve_directional_hit(0.0, -30.0, true, bm, "CT", 9999.0, S.pk.planet)
+assert(#S.arena.death_order >= 1 and S.arena.death_order[1] == "BLOODMAKER", "casualty fall order recorded")
+A.exit_arena()
+
 assert(_G._u_peak_vis <= 488, "peak concurrent visuals stayed safely below ENG_MAX_ENT_VISUALS=512 (peak=" .. tostring(_G._u_peak_vis) .. ")")
 local seen_sfx = {}
 for i = 1, #sfx_logs do

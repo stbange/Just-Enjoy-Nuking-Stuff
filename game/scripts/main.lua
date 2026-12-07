@@ -324,9 +324,9 @@ function A.default_data()
             },
         },
         arena_size_scale = {
-            [1] = { hp = 0.90, dmg = 0.89, pylons = 2, pylon_hp = 68.0, heal_mul = 1.28, nuke_cap = 3 },
-            [3] = { hp = 1.02, dmg = 0.98, pylons = 2, pylon_hp = 74.0, heal_mul = 1.14, nuke_cap = 1 },
-            [5] = { hp = 1.24, dmg = 1.16, pylons = 3, pylon_hp = 88.0, heal_mul = 1.02, nuke_cap = 1 },
+            [1] = { hp = 0.91, dmg = 0.90, pylons = 2, pylon_hp = 68.0, heal_mul = 1.28, nuke_cap = 3 },
+            [3] = { hp = 1.07, dmg = 1.03, pylons = 2, pylon_hp = 78.0, heal_mul = 1.08, nuke_cap = 1 },
+            [5] = { hp = 1.36, dmg = 1.27, pylons = 3, pylon_hp = 98.0, heal_mul = 0.96, nuke_cap = 1 },
         },
         arena_waves = {
             {
@@ -1324,6 +1324,7 @@ function A.resolve_directional_hit(shooter_x, shooter_z, shooter_enemy, target, 
             target.throttle_step = 0
             target.heat = 72.0
             sync_mech_visual(target)
+            if S.arena and S.arena.role_stats then S.arena.role_stats.overheats = S.arena.role_stats.overheats + 1 end
             say(eng.i18n.t("quips_enemy_shutdown"), 3.6)
         end
     end
@@ -1369,6 +1370,7 @@ function A.resolve_directional_hit(shooter_x, shooter_z, shooter_enemy, target, 
                 S.arena.kills = (S.arena.kills or 0) + 1
             else
                 S.arena.ally_losses = (S.arena.ally_losses or 0) + 1
+                if S.arena.death_order then S.arena.death_order[#S.arena.death_order + 1] = target.callsign end
             end
         end
         if not shooter_enemy then
@@ -3900,17 +3902,21 @@ local function find_nearest_alive(list, x, z)
     return best, bd
 end
 
-function A.trigger_wingman_focus_combo(target, pocket)
+function A.trigger_wingman_focus_combo(target, pocket, caller_idx)
     if (S.focus_combo_cd or 0.0) > 0.0 or not S.squad or not S.career then return 0 end
-    local pm = S.squad[S.career.active_crew]
+    local act_i = caller_idx or S.career.active_crew
+    local pm = S.squad[act_i]
     local tgt = target
     if (not tgt) or (not tgt.alive) then
         tgt = find_nearest_alive(S.enemies, pm and pm.x or 0.0, pm and pm.z or 0.0)
     end
     local fired = 0
+    if act_i == 1 and tgt then
+        tgt.vuln_t = math.max(tgt.vuln_t or 0.0, 6.0)
+    end
     for i = 1, #S.squad do
         local m = S.squad[i]
-        if i ~= S.career.active_crew and m.alive and m.startup_stage >= 3 then
+        if i ~= act_i and m.alive and m.startup_stage >= 3 then
             if i == 1 and tgt then
                 tgt.vuln_t = 6.0
                 spawn_beam(pocket, m.x, 8.2, m.z, tgt.x, 9.5, tgt.z, { 1.0, 0.82, 0.22, 1.0 }, { 2.4, 1.8, 0.30 }, 0.18, 0.28)
@@ -3926,11 +3932,25 @@ function A.trigger_wingman_focus_combo(target, pocket)
                 m.fire_cd = 0.0
                 A.spawn_plasma_bolt(m, tgt, "CT", pocket, 0.90, 18.0, 78.0)
                 fired = fired + 1
-            elseif i == 5 and pm and pm.alive then
-                A.heal_weakest_zone(pm, 18.0)
-                pm.jet_fuel = math.min(100.0, (pm.jet_fuel or 0.0) + 35.0)
-                spawn_beam(pocket, m.x, 7.6, m.z, pm.x, 7.6, pm.z, { 0.25, 1.0, 0.72, 1.0 }, { 0.35, 2.0, 1.2 }, 0.22, 0.26)
-                fired = fired + 1
+            elseif i == 5 then
+                local hurt, best_f = (pm and pm.alive) and pm or nil, 1.01
+                for k = 1, #S.squad do
+                    local sm = S.squad[k]
+                    if sm.alive and sm ~= m then
+                        local f = sm.zones.CT.a / math.max(1.0, sm.zones.CT.max_a)
+                        if f < best_f then best_f = f; hurt = sm end
+                    end
+                end
+                if hurt then
+                    A.heal_weakest_zone(hurt, 18.0)
+                    hurt.jet_fuel = math.min(100.0, (hurt.jet_fuel or 0.0) + 35.0)
+                    if S.arena and S.arena.role_stats then
+                        S.arena.role_stats.heals = S.arena.role_stats.heals + 1
+                        S.arena.role_stats.hp_healed = S.arena.role_stats.hp_healed + 18.0
+                    end
+                    spawn_beam(pocket, m.x, 7.6, m.z, hurt.x, 7.6, hurt.z, { 0.25, 1.0, 0.72, 1.0 }, { 0.35, 2.0, 1.2 }, 0.22, 0.26)
+                    fired = fired + 1
+                end
             end
         end
     end
@@ -4483,10 +4503,10 @@ local function pick_arena_spawn(slot_idx, total_slots, radius, ax, az)
     return sx, sz, yaw
 end
 
-function A.spawn_arena_wave(wave_idx, skip_vis)
+function A.spawn_arena_wave(wave_idx, skip_vis, custom_wd)
     if not S.arena or not S.arena.active then return false end
-    local waves = S.data.arena_waves or {}
-    local wd = waves[wave_idx]
+    local waves = S.arena.custom_waves or S.data.arena_waves or {}
+    local wd = custom_wd or waves[wave_idx]
     if not wd then return false end
     local pid = S.pk.planet
     for i = 1, #(S.enemies or {}) do despawn_mech_visual(S.enemies[i]) end
@@ -4496,6 +4516,7 @@ function A.spawn_arena_wave(wave_idx, skip_vis)
     S.enemies = {}
     S.shield_pylons = {}
     S.arena.wave = wave_idx
+    S.arena.active_wd = wd
     S.arena.wave_label = wd.label or ("Wave " .. tostring(wave_idx))
     S.arena.reinforce_q = {}
 
@@ -4526,7 +4547,7 @@ function A.spawn_arena_wave(wave_idx, skip_vis)
         S.enemies[i] = em
     end
 
-    local n_py = ((wd.pylons or 0) > 0) and (sz_sc.pylons or wd.pylons) or 0
+    local n_py = ((wd.pylons or 0) > 0) and (wd.pylons_exact or sz_sc.pylons or wd.pylons) or 0
     if n_py > 0 then
         local py_pts = { { -22.0, -(r - 22.0) }, { 22.0, -(r - 22.0) }, { 0.0, -(r - 16.0) } }
         local pm = S.js_mats or {}
@@ -4547,7 +4568,7 @@ function A.spawn_arena_wave(wave_idx, skip_vis)
                 if pmmesh then S.planet_ents[#S.planet_ents + 1] = spawn_mesh(pid, pr, "ar_pym_" .. pi, { 0, 0, 0 }, { 1, 1, 1 }, nil, pmmesh, mat_m, false) end
                 if pgmesh then pg = spawn_mesh(pid, pr, "ar_pyg_" .. pi, { 0, 0, 0 }, { 1, 1, 1 }, nil, pgmesh, mat_cy, false); S.planet_ents[#S.planet_ents + 1] = pg end
             end
-            S.shield_pylons[pi] = { root = pr, glow = pg, x = px, z = pz, hp = sz_sc.pylon_hp or 85.0, alive = true }
+            S.shield_pylons[pi] = { root = pr, glow = pg, x = px, z = pz, hp = (wd.pylon_hp or sz_sc.pylon_hp or 85.0), alive = true }
         end
     end
 
@@ -4596,14 +4617,18 @@ function A.build_arena_map(opts)
         S.vip, S.thumper, S.hotdrop, S.magma_vent = nil, nil, nil, nil
     end
 
+    local wave_list = opts.waves or S.data.arena_waves or {}
     S.arena = {
         active = true, skip_vis = skip_vis, map_idx = map_idx, map_id = amap.id, map_name = amap.name,
         biome_id = amap.biome_id, heat_mod = amap.heat_mod or b.heat_mod, gravity_g = amap.gravity_g or b.gravity_g,
         radius = amap.radius or 78.0, squad_size = squad_size, bot_watch = bot_watch, bot_skill = bot_skill,
-        wave = 1, max_waves = #(S.data.arena_waves or {}), wave_label = "", wave_pause_t = 0.0,
+        wave = 1, max_waves = #wave_list, custom_waves = opts.waves, active_wd = nil, wave_label = "", wave_pause_t = 0.0,
         score = 0, kills = 0, ally_losses = 0, prize = 0, time = 0.0, result = nil, nuke_cd = 0.0,
-        reinforce_q = {}, obstacles = {}, prev = prev,
+        role_doctrine = (opts.role_doctrine ~= false), focus_target = nil,
+        role_stats = { heals = 0, hp_healed = 0, combos = 0, marks = 0, nukes_c6p = 0, snipes = 0, peels = 0, overheats = 0 },
+        death_order = {}, reinforce_q = {}, obstacles = {}, prev = prev,
     }
+    S.focus_combo_cd = 0.0
     S.planet_needs_build = false
     S.voxels = {}
     S.beacons = {}
@@ -4746,12 +4771,29 @@ function A.build_arena_map(opts)
     return true
 end
 
+local function mech_min_armor_frac(sm)
+    local best = 1.0
+    for i = 1, #ZONES do
+        local k = ZONES[i]
+        local z = sm.zones[k]
+        if (not z.lost) and z.max_a > 0 then
+            local f = z.a / z.max_a
+            if k == "CT" or k == "HD" then f = f * 0.88 end
+            if f < best then best = f end
+        end
+    end
+    return best
+end
+
 function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
     if not m or not m.alive then return end
     local sk = skill or "human"
+    local ar = S.arena
+    local role_on = (sk ~= "novice") and ((not ar) or ar.role_doctrine ~= false)
+    local rs = ar and ar.role_stats
     m.bot_cd = math.max(0.0, (m.bot_cd or 0.0) - dt)
 
-    -- Choose target (Boss Shield Pylons take priority for human/ace; otherwise highest-threat live enemy!)
+    -- 1. Role-aware target selection (Shield Pylons -> XRAY focus mark -> role priority: DRDOOM counter-snipes SHADOW, BLOODMAKER peels LOCUST off FOENX/DRDOOM!)
     local tgt, best_d, tgt_pylon = nil, 1e9, nil
     if sk ~= "novice" and A.count_live_pylons() > 0 then
         local pbest = 1e9
@@ -4763,6 +4805,9 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
             end
         end
     end
+    local focus_t = (role_on and ar and ar.focus_target and ar.focus_target.alive) and ar.focus_target or nil
+    local foenx = (S.squad and S.squad[5] and S.squad[5].alive) and S.squad[5] or nil
+    local drdoom = (S.squad and S.squad[3] and S.squad[3].alive) and S.squad[3] or nil
     local best_score = 1e9
     for i = 1, #(S.enemies or {}) do
         local em = S.enemies[i]
@@ -4770,23 +4815,66 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
             local d = eng.math.dist3(m.x, 0, m.z, em.x, 0, em.z)
             local pri = 1.0
             if sk ~= "novice" then
-                if em.archetype == "SHADOW" then pri = 0.68
+                if em.archetype == "SHADOW" then pri = (role_on and m.callsign == "DRDOOM") and 0.42 or 0.68
                 elseif em.archetype == "LOCUST" and d < 36.0 then pri = 0.62
                 elseif em.is_boss and A.count_live_pylons() > 0 then pri = 1.65
-                elseif (em.shutdown_t or 0.0) > 0.0 then pri = 0.72 end
+                elseif (em.shutdown_t or 0.0) > 0.0 then pri = 0.68 end
+                if role_on then
+                    if m.callsign == "BLOODMAKER" then
+                        if (foenx and eng.math.dist3(em.x, 0, em.z, foenx.x, 0, foenx.z) <= 28.0)
+                            or (drdoom and eng.math.dist3(em.x, 0, em.z, drdoom.x, 0, drdoom.z) <= 26.0) then
+                            pri = pri * 0.42
+                        elseif em.archetype == "DREAD" or em.is_boss then
+                            pri = pri * 0.78
+                        end
+                    elseif m.callsign == "C6P" and ar and ar.squad_size > 1 and (em.archetype == "DREAD" or em.is_boss) then
+                        pri = pri * 0.78
+                    end
+                    if focus_t and em == focus_t and m.callsign ~= "DRDOOM" then
+                        pri = pri * ((m.callsign == "C6P") and 0.56 or 0.68)
+                    end
+                end
                 local ct = em.zones.CT
                 pri = pri * (0.72 + 0.28 * ((ct.a + ct.i) / math.max(1.0, ct.max_a + ct.max_i)))
             end
             if d * pri < best_score then best_score = d * pri; best_d = d; tgt = em end
         end
     end
+    if role_on and m.callsign == "XRAY" and ar and tgt then
+        if not (tgt.is_boss and A.count_live_pylons() > 0) then ar.focus_target = tgt end
+        local ctgt = (ar.focus_target and ar.focus_target.alive) and ar.focus_target or tgt
+        if ar.squad_size >= 3 and (S.focus_combo_cd or 0.0) <= 0.0 and ctgt and ctgt.alive and not (ctgt.is_boss and A.count_live_pylons() > 0) then
+            if A.trigger_wingman_focus_combo(ctgt, pid, 1) > 0 and rs then rs.combos = rs.combos + 1 end
+        end
+    end
+
+    -- 2. FOENX Medic Role: locate most wounded ally across ALL 8 armor zones so FOENX actively shadows & heals them!
+    local heal_tgt, heal_d = nil, 1e9
+    if m.spec.perk == "medic" and role_on then
+        local worst_f = 0.84
+        for k = 1, #(S.squad or {}) do
+            local sm = S.squad[k]
+            if sm.alive and sm ~= m then
+                local f = mech_min_armor_frac(sm)
+                if f < worst_f then
+                    worst_f = f
+                    heal_tgt = sm
+                    heal_d = eng.math.dist3(m.x, 0, m.z, sm.x, 0, sm.z)
+                end
+            end
+        end
+        if ((not heal_tgt) or worst_f > 0.52) and m.heat < 68.0 then
+            if (m.zones.CT.a / math.max(1.0, m.zones.CT.max_a)) < 0.62 then heal_tgt, heal_d = m, 0.0 end
+        end
+    end
+
     if not tgt and not tgt_pylon then
         A.step_mech_sim(m, dt, { pocket = pid, full_stop = true }, b_heat, false)
         if not skip_vis then sync_mech_visual(m) end
         return
     end
 
-    -- Check hazards: incoming enemy mortars, volcanic vents, and molten slag zones!
+    -- 3. Check hazards: incoming enemy mortars, volcanic vents, and molten slag zones!
     local in_danger, dgx, dgz = false, 0.0, 0.0
     for mi = 1, #(S.mortars or {}) do
         local mr = S.mortars[mi]
@@ -4816,33 +4904,37 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
         m.bot_orbit_t = (m.bot_orbit_t or 0.0) + math.max(dt, m.bot_cd)
         if m.bot_orbit_t >= 3.2 then m.bot_orbit_t = 0.0; m.orbit_dir = -(m.orbit_dir or 1.0) end
         local pref_min, pref_max = 36.0, 62.0
-        if m.callsign == "DRDOOM" then pref_min, pref_max = 56.0, 92.0
-        elseif m.callsign == "BLOODMAKER" then pref_min, pref_max = 20.0, 44.0
+        if m.callsign == "DRDOOM" then pref_min, pref_max = 58.0, 94.0
+        elseif m.callsign == "BLOODMAKER" then pref_min, pref_max = 16.0, 34.0
         elseif m.callsign == "C6P" then pref_min, pref_max = 34.0, 58.0
-        elseif m.callsign == "FOENX" then pref_min, pref_max = 36.0, 62.0 end
-        local leg_off = 0.0
+        elseif m.callsign == "FOENX" then pref_min, pref_max = 38.0, 64.0 end
         if in_danger and (sk ~= "novice" or eng.math.rand() < 0.25) then
             local away = math.atan2(-(m.x - dgx), -(m.z - dgz)) * (180.0 / math.pi)
             m.bot_leg_yaw = away
             m.bot_jet = (m.jet_fuel > 24.0)
             m.bot_dash = (sk ~= "novice" and (m.dash_t or 0.0) <= 0.0 and m.jet_fuel >= 36.0) and ((m.orbit_dir or 1.0) > 0 and 1 or -1) or 0
+        elseif heal_tgt and heal_tgt ~= m and heal_d > 42.0 then
+            -- FOENX stays at safe 38-46m Nano-Weld standoff behind the frontline instead of diving into melee!
+            m.bot_leg_yaw = math.atan2(-(heal_tgt.x - m.x), -(heal_tgt.z - m.z)) * (180.0 / math.pi)
+            m.bot_jet = (heal_d > 56.0 and m.jet_fuel > 34.0)
+            m.bot_dash = 0
         else
             m.bot_jet = false
             m.bot_dash = 0
+            local leg_off = 68.0 * (m.orbit_dir or 1.0)
             if aim_d > pref_max then leg_off = 22.0 * (m.orbit_dir or 1.0)
-            elseif aim_d < pref_min then leg_off = 124.0 * (m.orbit_dir or 1.0)
-            else leg_off = 68.0 * (m.orbit_dir or 1.0) end
+            elseif aim_d < pref_min then leg_off = 124.0 * (m.orbit_dir or 1.0) end
             m.bot_leg_yaw = bearing + leg_off
         end
         local jitter = (sk == "novice") and eng.math.range(-22.0, 22.0) or ((sk == "human") and eng.math.range(-5.0, 5.0) or 0.0)
         m.bot_aim_yaw = bearing + jitter
-        if m.callsign == "C6P" then m.fire_mode = (m.heat > 42.0 and sk ~= "novice") and "chain" or "alpha" end
+        if m.callsign == "C6P" then m.fire_mode = (m.heat > 40.0 and sk ~= "novice") and "chain" or "alpha" end
     end
 
     local leg_dy = (((m.bot_leg_yaw or bearing) - m.leg_yaw + 540.0) % 360.0) - 180.0
-    -- Shield-siding on human/ace FOENX while cannon is cooling down!
+    -- Shield-siding on FOENX while cannon is cooling down or while channeling Nano-Weld!
     local want_torso_world = m.bot_aim_yaw or bearing
-    if m.callsign == "FOENX" and sk ~= "novice" and m.fire_cd > 0.14 and not m.zones.LT.lost then
+    if m.callsign == "FOENX" and sk ~= "novice" and (m.fire_cd > 0.14 or (heal_tgt and heal_tgt ~= m and heal_d <= 48.0)) and not m.zones.LT.lost then
         want_torso_world = bearing - ((sk == "ace") and 68.0 or 58.0)
     end
     local want_torso = ((want_torso_world - m.leg_yaw + 540.0) % 360.0) - 180.0
@@ -4860,38 +4952,27 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
         pocket = pid,
     }, b_heat, false)
 
-    -- Emergency Cryo-Coolant Flush
+    -- 4. Emergency Cryo-Coolant Flush
     local cool_thr = (sk == "novice") and 94.0 or ((sk == "human") and 74.0 or 70.0)
     if (m.coolant or 0) > 0 and m.heat >= cool_thr then
         A.use_coolant_flush(m)
     end
 
-    -- FOENX Nano-Weld support on wounded teammates (or self-patch in Solo when CT < 55%)!
-    if m.spec.perk == "medic" and m.fire_cd <= 0.0 and sk ~= "novice" then
-        local hurt, worst_f = nil, 0.72
-        for k = 1, #(S.squad or {}) do
-            local sm = S.squad[k]
-            if sm.alive and sm ~= m and eng.math.dist3(m.x, 0, m.z, sm.x, 0, sm.z) <= 52.0 then
-                local ct = sm.zones.CT
-                local f = ct.a / math.max(1.0, ct.max_a)
-                if f < worst_f then worst_f = f; hurt = sm end
-            end
-        end
-        if (not hurt) and (S.arena and S.arena.squad_size == 1) and m.heat < 68.0 then
-            local ct = m.zones.CT
-            if (ct.a / math.max(1.0, ct.max_a)) < 0.62 then hurt = m end
-        end
-        if hurt and A.heal_weakest_zone(hurt, S.data.weapons.nano_weld.heal) then
-            m.fire_cd = (hurt == m) and 1.25 or 1.15
-            m.heat = m.heat + S.data.weapons.nano_weld.heat
-            if hurt ~= m then
-                spawn_beam(pid, m.x, 7.6, m.z, hurt.x, 7.6, hurt.z, { 0.25, 1.0, 0.72, 1.0 }, { 0.35, 1.8, 1.1 }, 0.22, 0.25)
+    -- 5. FOENX Active Nano-Weld Repair Beam (heals any wounded zone at real spec cadence!)
+    if heal_tgt and m.fire_cd <= 0.0 and m.heat < 82.0 and heal_d <= 48.0 then
+        local nw = S.data.weapons.nano_weld
+        if A.heal_weakest_zone(heal_tgt, nw.heal) then
+            m.fire_cd = (heal_tgt == m) and 1.20 or ((sk == "ace") and 0.55 or 0.72)
+            m.heat = m.heat + nw.heat
+            if rs then rs.heals = rs.heals + 1; rs.hp_healed = rs.hp_healed + nw.heal end
+            if heal_tgt ~= m then
+                spawn_beam(pid, m.x, 7.6, m.z, heal_tgt.x, 7.6, heal_tgt.z, { 0.25, 1.0, 0.72, 1.0 }, { 0.35, 1.8, 1.1 }, 0.22, 0.25)
             end
         end
     end
 
-    -- Tactical Mini-Nuke (respects squad-shared arena.nuke_cd so squads coordinate rather than carpet-nuke 1 pixel!)
-    local ar_ncd = (S.arena and S.arena.nuke_cd) or 0.0
+    -- 6. Tactical Mini-Nuke (C6P Weapons Specialist takes cluster/pylon priority; squad-shared nuke_cd prevents overlap!)
+    local ar_ncd = (ar and ar.nuke_cd) or 0.0
     if m.nukes > 0 and m.nuke_cd <= 0.0 and ar_ncd <= 0.0 and m.heat < 74.0 and sk ~= "novice" then
         local wkind, nx, nz = nil, nil, nil
         if tgt_pylon and aim_d <= 95.0 then
@@ -4902,20 +4983,21 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
                 local oe = S.enemies[ei]
                 if oe.alive and eng.math.dist3(tgt.x, 0, tgt.z, oe.x, 0, oe.z) <= 18.0 then near_n = near_n + 1 end
             end
-            local c6p_solo_nuke = (m.callsign == "C6P" and (S.arena and S.arena.squad_size == 1) and m.nukes >= 2 and (tgt.archetype == "DREAD" or tgt.archetype == "SHADOW"))
+            local c6p_solo_nuke = (m.callsign == "C6P" and ar and ar.squad_size == 1 and m.nukes >= 2 and (tgt.archetype == "DREAD" or tgt.archetype == "SHADOW"))
             if (near_n >= 2) or (tgt.is_boss and A.count_live_pylons() == 0) or c6p_solo_nuke or (sk == "ace" and tgt.archetype == "DREAD" and m.nukes >= 2) then
                 wkind = (tgt.archetype == "SHADOW" or (sk == "ace" and near_n >= 3 and m.heat > 56.0)) and "emp" or "fission"
                 nx, nz = tgt.x, tgt.z
             end
         end
         if wkind and nx then
-            if A.fire_mech_nuke(m, nx, nz, pid, skip_vis, wkind) and S.arena then
-                S.arena.nuke_cd = (S.arena.squad_size > 1) and 5.0 or 1.5
+            if A.fire_mech_nuke(m, nx, nz, pid, skip_vis, wkind) and ar then
+                ar.nuke_cd = (ar.squad_size > 1) and 5.0 or 1.5
+                if rs and m.callsign == "C6P" then rs.nukes_c6p = rs.nukes_c6p + 1 end
             end
         end
     end
 
-    -- Tactical Hazard Silo popping on ace/human!
+    -- 7. Tactical Hazard Silo popping on ace/human!
     if sk ~= "novice" and m.fire_cd <= 0.0 and m.heat < 82.0 then
         for si = 1, #(S.hazard_silos or {}) do
             local sl = S.hazard_silos[si]
@@ -4940,19 +5022,21 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
         end
     end
 
-    -- Close-range Heavy Metal Melee Cleave (zero heat!)
-    if tgt and best_d <= 18.5 and (m.melee_cd or 0.0) <= 0.0 and sk ~= "novice" then
-        A.fire_mech_melee(m, tgt, (tgt.shutdown_t > 0.0) and "HD" or "CT", pid)
+    -- 8. Close-range Heavy Metal Melee Cleave (zero heat! BLOODMAKER vanguard & peel specialist!)
+    if tgt and best_d <= 19.0 and (m.melee_cd or 0.0) <= 0.0 and sk ~= "novice" then
+        if A.fire_mech_melee(m, tgt, (tgt.shutdown_t > 0.0) and "HD" or "CT", pid) and rs and m.callsign == "BLOODMAKER" then
+            rs.peels = rs.peels + 1
+        end
     end
 
-    -- Primary Cannon Fire (honors real reticle aim cone & raycast cover!)
+    -- 9. Primary Cannon Fire (honors real reticle aim cone & raycast cover!)
     local max_h = (sk == "novice") and 94.0 or ((sk == "human") and 86.0 or 88.0)
     if m.fire_cd <= 0.0 and m.heat < max_h then
         if tgt_pylon and aim_d <= 122.0 then
             local py_yaw = math.atan2(-(tgt_pylon.x - m.x), -(tgt_pylon.z - m.z)) * (180.0 / math.pi)
             local diff_py = math.abs(((py_yaw - (m.leg_yaw + m.torso_yaw) + 540.0) % 360.0) - 180.0)
-            if diff_py <= 12.0 then
-                A.fire_mech_primary(m, nil, nil, pid, 1.0, false)
+            if diff_py <= 12.0 and A.fire_mech_primary(m, nil, nil, pid, 1.0, false) and rs and m.callsign == "DRDOOM" then
+                rs.snipes = rs.snipes + 1
             end
         elseif tgt then
             local zn = "CT"
@@ -4962,7 +5046,10 @@ function A.step_coreunit_bot(m, dt, b_heat, pid, skill, skip_vis)
             elseif sk == "novice" then
                 zn = ZONES[(math.floor((S.t or 0) * 5 + m.crew_idx) % #ZONES) + 1]
             end
-            A.fire_mech_primary(m, tgt, zn, pid, 1.0, false)
+            if A.fire_mech_primary(m, tgt, zn, pid, 1.0, false) and rs then
+                if m.callsign == "XRAY" then rs.marks = rs.marks + 1
+                elseif m.callsign == "DRDOOM" and (tgt.archetype == "SHADOW" or tgt.is_boss or best_d >= 52.0) then rs.snipes = rs.snipes + 1 end
+            end
         end
     end
     if not skip_vis then sync_mech_visual(m) end
@@ -5033,7 +5120,7 @@ function A.step_arena_sim(dt, skip_vis)
         end
     end
 
-    -- Step Live Enemy Mechs (real A.step_enemy_mech targeting nearest/active CoreUnit Mech!)
+    -- Step Live Enemy Mechs (real A.step_enemy_mech; SHADOW snipers prioritize support FOENX/XRAY!)
     local live_foes = 0
     for i = 1, #(S.enemies or {}) do
         local em = S.enemies[i]
@@ -5045,6 +5132,9 @@ function A.step_arena_sim(dt, skip_vis)
                 if sm.alive then
                     local d = eng.math.dist3(em.x, 0, em.z, sm.x, 0, sm.z)
                     local score = ((not ar.bot_watch) and sm == pmech) and (d * 0.72) or d
+                    if em.archetype == "SHADOW" and (sm.callsign == "FOENX" or sm.callsign == "XRAY") then
+                        score = score * 0.88
+                    end
                     if score < best_score then best_score = score; tgt = sm end
                 end
             end
@@ -5055,8 +5145,9 @@ function A.step_arena_sim(dt, skip_vis)
     -- Deploy queued mid-wave reinforcements when <= 3 enemies remain (keeps <= 5 live enemy rigs always!)
     local sc_map = S.data.arena_size_scale or {}
     local sz_sc = sc_map[ar.squad_size] or { hp = 1.0, dmg = 1.0, heal_mul = 1.0, nuke_cap = 4 }
+    local waves_src = ar.custom_waves or S.data.arena_waves
     if live_foes <= 3 and #(ar.reinforce_q or {}) > 0 then
-        local wd = S.data.arena_waves[ar.wave]
+        local wd = ar.active_wd or waves_src[ar.wave]
         local eff_hp = (wd and wd.hp_scale or 1.0) * (sz_sc.hp or 1.0)
         local eff_dmg = (wd and wd.dmg_scale or 1.0) * (sz_sc.dmg or 1.0)
         local r = ar.radius or 78.0
@@ -5105,7 +5196,7 @@ function A.step_arena_sim(dt, skip_vis)
             return
         end
         if ar.wave_pause_t <= 0.0 then
-            local wd = S.data.arena_waves[ar.wave]
+            local wd = ar.active_wd or waves_src[ar.wave]
             local res = wd and wd.resupply or {}
             local hmul = sz_sc.heal_mul or 1.0
             ar.score = ar.score + ar.wave * 500
